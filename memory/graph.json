@@ -1,0 +1,114 @@
+{
+  "collapse-filter": true,
+  "search": "",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": true,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:\"memory/Start here\"",
+      "color": {
+        "a": 1,
+        "rgb": 15909376
+      }
+    },
+    {
+      "query": "tag:#topic/inventory",
+      "color": {
+        "a": 1,
+        "rgb": 3059019
+      }
+    },
+    {
+      "query": "tag:#topic/people",
+      "color": {
+        "a": 1,
+        "rgb": 15022389
+      }
+    },
+    {
+      "query": "tag:#topic/output",
+      "color": {
+        "a": 1,
+        "rgb": 16748465
+      }
+    },
+    {
+      "query": "tag:#system",
+      "color": {
+        "a": 1,
+        "rgb": 16088064
+      }
+    },
+    {
+      "query": "tag:#how-to",
+      "color": {
+        "a": 1,
+        "rgb": 10798649
+      }
+    },
+    {
+      "query": "tag:#decision",
+      "color": {
+        "a": 1,
+        "rgb": 9323756
+      }
+    },
+    {
+      "query": "tag:#project",
+      "color": {
+        "a": 1,
+        "rgb": 12720219
+      }
+    },
+    {
+      "query": "tag:#code/module",
+      "color": {
+        "a": 1,
+        "rgb": 3111919
+      }
+    },
+    {
+      "query": "tag:#code/table",
+      "color": {
+        "a": 1,
+        "rgb": 44225
+      }
+    },
+    {
+      "query": "tag:#code/test",
+      "color": {
+        "a": 1,
+        "rgb": 9082016
+      }
+    },
+    {
+      "query": "tag:#code/overview",
+      "color": {
+        "a": 1,
+        "rgb": 9421311
+      }
+    },
+    {
+      "query": "-path:memory",
+      "color": {
+        "a": 1,
+        "rgb": 9268835
+      }
+    }
+  ],
+  "collapse-display": true,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1.2,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.5,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 1,
+  "close": false
+}

@@ -1,6 +1,6 @@
 ---
 kind: topic
-tags: [topic]
+tags: [topic/output]
 ---
 
 # Themes and page layout

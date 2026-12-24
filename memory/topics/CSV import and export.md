@@ -1,6 +1,6 @@
 ---
 kind: topic
-tags: [topic]
+tags: [topic/inventory]
 ---
 
 # CSV import and export

@@ -60,6 +60,28 @@ flowchart TD
 
 **The guides for people:** [README](../README.md) · [User guide](../docs/user-guide.md) · [Administrator guide](../docs/admin-guide.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Changes](../CHANGELOG.md)
 
+## Colors in the graph
+
+In Obsidian, press Ctrl+G to open the graph. Each category has its own color:
+
+| Category | Color |
+| --- | --- |
+| Start here | gold |
+| The inventory: items, stock, places, labels | green |
+| People and safety: roles, signing in, audit log | red |
+| Output and looks: PDF, email, themes | pink |
+| Running it: containers, backups, settings | orange |
+| Working on it: how-to notes | lime |
+| Decisions and their reasons | purple |
+| Past and future: versions, known issues, ideas | magenta |
+| Code modules | blue |
+| Database tables | turquoise |
+| Test files | gray |
+| Complete lists made from the code | light blue |
+| Guides for people, outside this folder | brown |
+
+The colors come from `memory/graph.json`. In a new copy of the vault, close Obsidian, copy that file to `.obsidian/graph.json` and open Obsidian again. This replaces the graph settings of that vault. A new note gets its color from the `tags` line at its top.
+
 ## Keep this up to date
 
 - The notes in `memory/code` are made from the source. After a change to the code, run `python memory/refresh.py` in the folder of the repository.
