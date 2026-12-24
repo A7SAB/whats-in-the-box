@@ -38,7 +38,7 @@ cat ~/.ssh/id_ed25519.pub
 
 ```
 sudo mkdir -p /opt/whats-in-the-box && sudo chown "$USER" /opt/whats-in-the-box
-git clone git@github.com:YOUR-NAME/whats-in-the-box.git /opt/whats-in-the-box
+git clone git@github.com:A7SAB/whats-in-the-box.git /opt/whats-in-the-box
 cd /opt/whats-in-the-box
 ```
 
