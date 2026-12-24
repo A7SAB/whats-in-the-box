@@ -89,4 +89,4 @@ The colors come from `memory/graph.json`. In a new copy of the vault, close Obsi
 - Every change to the project brings its notes along. [Instructions for agents](../AGENTS.md) has the steps.
 - The notes in `memory/code` and the list in [History](history/History.md) are made by a script. After a change, run `python memory/refresh.py` in the folder of the repository.
 - The other notes are written by hand. Change the note about a subject together with its code, and write down *why*. The code already says what.
-- For a new session with Claude: `CLAUDE.md` makes it start here by itself. Elsewhere, “Read AGENTS.md first” is enough.
+- For a new session with Claude: “Read AGENTS.md first” is enough. To make Claude Code do that by itself, put a file `CLAUDE.md` with the line `@AGENTS.md` in the folder of the repository. Git ignores it, so make it once on each computer.
