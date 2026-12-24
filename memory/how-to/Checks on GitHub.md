@@ -9,6 +9,7 @@ tags: [how-to]
 
 | Job | What it does |
 | --- | --- |
+| `memory` | `python memory/refresh.py --check`: whether the notes on the code and the list of the history are up to date, and every link in the notes works |
 | `test` | All [Tests](Tests.md) on PostgreSQL 17, and whether a migration is missing |
 | `security` | `scripts/security-check.sh`: ruff, bandit, pip-audit, and Trivy on three images |
 | `update` | Installs an earlier release with the real compose file, updates it, and goes back |

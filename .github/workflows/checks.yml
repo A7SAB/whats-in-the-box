@@ -5,6 +5,13 @@ on:
   schedule: [{cron: "0 4 * * 1"}]   # every Monday, to catch newly published vulnerabilities
 permissions: {contents: read}
 jobs:
+  memory:   # the notes in memory/ that are made from the code, and the links between all of them
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: python memory/refresh.py --check
   test:
     runs-on: ubuntu-latest
     services:

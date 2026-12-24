@@ -17,7 +17,10 @@ cd src
 python manage.py test
 python manage.py makemigrations --check
 ruff check ..
+python ../memory/refresh.py
 ```
+
+The last one updates the notes on the code in `memory`. For a change that others should know about, also [write a short note on it](memory/how-to/How%20to%20write%20history.md). Agents follow [AGENTS](AGENTS.md).
 
 What matters here:
 

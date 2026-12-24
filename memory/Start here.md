@@ -16,6 +16,7 @@ They describe version **1.6.1**, 24 December 2026. When a note and the code disa
 3. [Services and the Actor](system/Services%20and%20the%20Actor.md), the rule that every change follows.
 4. [Containers](system/Containers.md), what runs where.
 5. [Known issues](project/Known%20issues.md) and [Ideas that were not built](project/Ideas%20that%20were%20not%20built.md).
+6. [History](history/History.md): what changed and which issues were solved.
 
 ## The rules that matter most
 
@@ -52,13 +53,13 @@ flowchart TD
 
 **Running it:** [Containers](system/Containers.md) · [Configuration](system/Configuration.md) · [Address and host names](system/Address%20and%20host%20names.md) · [Backups](system/Backups.md) · [Partial backups and restores](system/Partial%20backups%20and%20restores.md) · [Command line](system/Command%20line.md) · [Path of a request](system/Path%20of%20a%20request.md) · [Services and the Actor](system/Services%20and%20the%20Actor.md)
 
-**Working on it:** [Set up for development](how-to/Set%20up%20for%20development.md) · [Tests](how-to/Tests.md) · [Checks on GitHub](how-to/Checks%20on%20GitHub.md) · [How to change things](how-to/How%20to%20change%20things.md) · [Make a release](how-to/Make%20a%20release.md)
+**Working on it:** [Set up for development](how-to/Set%20up%20for%20development.md) · [Tests](how-to/Tests.md) · [Checks on GitHub](how-to/Checks%20on%20GitHub.md) · [How to change things](how-to/How%20to%20change%20things.md) · [Make a release](how-to/Make%20a%20release.md) · [How to write history](how-to/How%20to%20write%20history.md)
 
-**Decisions:** [Decisions](decisions/Decisions.md) · **Past and future:** [Version history](project/Version%20history.md) · [Known issues](project/Known%20issues.md) · [Ideas that were not built](project/Ideas%20that%20were%20not%20built.md) · [Upgrade from 1.3 to 1.4](project/Upgrade%20from%201.3%20to%201.4.md)
+**Decisions:** [Decisions](decisions/Decisions.md) · **Past and future:** [History](history/History.md) · [Version history](project/Version%20history.md) · [Known issues](project/Known%20issues.md) · [Ideas that were not built](project/Ideas%20that%20were%20not%20built.md) · [Upgrade from 1.3 to 1.4](project/Upgrade%20from%201.3%20to%201.4.md)
 
 **From the code itself:** [Code index](code/Code%20index.md) lists every module and table. [Addresses](code/Addresses.md), [Capabilities](code/Capabilities.md), [Audit actions](code/Audit%20actions.md), [Templates](code/Templates.md), [Migrations](code/Migrations.md) and [Ready-made packs](code/Ready-made%20packs.md) are complete lists.
 
-**The guides for people:** [README](../README.md) · [User guide](../docs/user-guide.md) · [Administrator guide](../docs/admin-guide.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Changes](../CHANGELOG.md)
+**The guides for people:** [README](../README.md) · [User guide](../docs/user-guide.md) · [Administrator guide](../docs/admin-guide.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Instructions for agents](../AGENTS.md) · [Changes](../CHANGELOG.md)
 
 ## Colors in the graph
 
@@ -74,6 +75,7 @@ In Obsidian, press Ctrl+G to open the graph. Each category has its own color:
 | Working on it: how-to notes | lime |
 | Decisions and their reasons | purple |
 | Past and future: versions, known issues, ideas | magenta |
+| History: changes and solved issues | beige |
 | Code modules | blue |
 | Database tables | turquoise |
 | Test files | gray |
@@ -84,6 +86,7 @@ The colors come from `memory/graph.json`. In a new copy of the vault, close Obsi
 
 ## Keep this up to date
 
-- The notes in `memory/code` are made from the source. After a change to the code, run `python memory/refresh.py` in the folder of the repository.
+- Every change to the project brings its notes along. [Instructions for agents](../AGENTS.md) has the steps.
+- The notes in `memory/code` and the list in [History](history/History.md) are made by a script. After a change, run `python memory/refresh.py` in the folder of the repository.
 - The other notes are written by hand. Change the note about a subject together with its code, and write down *why*. The code already says what.
-- For a new session with Claude: “Read memory/Start here.md first” is enough. Follow the links from there, instead of reading everything.
+- For a new session with Claude: `CLAUDE.md` makes it start here by itself. Elsewhere, “Read AGENTS.md first” is enough.

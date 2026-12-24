@@ -1,25 +1,28 @@
-"""Rebuild the notes in memory/code from the source code.
+"""Rebuild the notes in memory/code from the source code, and the list of the history.
 
     python memory/refresh.py          from the folder of the repository
+    python memory/refresh.py --check  changes nothing, and fails if a note is out of date or a link is broken
 
 It needs Python 3.10 or newer and nothing else. It reads src/ without running it, and
 replaces only notes that it made itself. The other notes are written by hand.
 """
 import ast
 import re
-import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SRC = ROOT / "src"
 OUT = HERE / "code"
+HISTORY = HERE / "history"
 MARK = "generated: true"
 APPS = ["core", "accounts", "audit", "inventory", "documents", "config"]
 OVERVIEWS = ["Addresses", "Capabilities", "Audit actions", "Templates", "Migrations", "Ready-made packs"]
 FIELDS = {"ForeignKey", "ManyToManyField", "OneToOneField"}
+NOTES = {}  # file: text, for everything that this script makes
 
 
 def link(note, text=None):
@@ -98,7 +101,7 @@ class Module:
 
 def note(name, kind, body, **facts):
     front = "\n".join(["---", MARK, f"kind: {kind}", *(f"{k}: {v}" for k, v in facts.items()), f"tags: [code/{kind}]", "---"])
-    (OUT / f"{name}.md").write_text(f"{front}\n\n# {name}\n\n{body.strip()}\n", encoding="utf-8", newline="\n")
+    NOTES[OUT / f"{name}.md"] = f"{front}\n\n# {name}\n\n{body.strip()}\n"
 
 
 def read_modules():
@@ -312,13 +315,8 @@ def pack_note():
 
 
 def index_note(modules, tables):
-    try:
-        commit = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h, %cs"], capture_output=True,  # noqa: S607
-                                text=True, check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        commit = "unknown"
     version = ast.literal_eval(constants(modules["config.settings"], "APP_VERSION"))
-    body = [f"Made from version **{version}**, commit {commit}. Run `python memory/refresh.py` after the code changes.\n",
+    body = [f"Made from version **{version}**. Run `python memory/refresh.py` after the code changes.\n",
             "## Overviews\n",
             *(f"- {link(n)}" for n in OVERVIEWS)]
     for app in APPS:
@@ -332,13 +330,45 @@ def index_note(modules, tables):
     note("Code index", "overview", "\n".join(body), version=version)
 
 
+def history_note():
+    """The list of everything in memory/history, newest first."""
+    rows = []
+    for path in HISTORY.glob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        if MARK in text[:200]:
+            continue
+        facts = dict(re.findall(r"^(\w+): (.+)$", text.split("---")[1], re.MULTILINE)) if text.startswith("---") else {}
+        missing = [f for f in ("date", "type", "version", "summary") if f not in facts]
+        if missing or facts["type"] not in ("fix", "change") or not path.stem.startswith(facts["date"]):
+            raise SystemExit(f"{path.name}: the date, type, version or summary is missing or wrong. "
+                             "See memory/how-to/How to write history.md.")
+        title = path.stem.removeprefix(facts["date"]).strip()
+        rows.append((facts["date"], link(path.stem, title), "Solved" if facts["type"] == "fix" else "Changed",
+                     facts["version"], facts["summary"]))
+    rows.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    NOTES[HISTORY / "History.md"] = (
+        f"---\n{MARK}\nkind: history\ntags: [history]\n---\n\n# History\n\n"
+        "Changes and solved issues, newest first. What is still open is in [Known issues](../project/Known%20issues.md), "
+        "and what each release brought is in [Version history](../project/Version%20history.md). "
+        "[How to write history](../how-to/How%20to%20write%20history.md) says how to add to it.\n\n"
+        + table(["Date", "What", "Kind", "Version", "In short"], rows))
+
+
+def broken_links():
+    for path in sorted([*HERE.rglob("*.md"), ROOT / "AGENTS.md"]):
+        text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+        for target in re.findall(r"\]\(([^)#]+)[^)]*\)", text):
+            if "://" not in target and not (path.parent / unquote(target)).exists():
+                yield f"{path.relative_to(ROOT).as_posix()}: the link to {unquote(target)} leads nowhere"
+
+
+def made_before():
+    return {p for folder in (OUT, HISTORY) for p in folder.glob("*.md") if MARK in p.read_text(encoding="utf-8")[:200]}
+
+
 def main():
     if not SRC.is_dir():
         raise SystemExit("There is no src folder next to memory. Run this inside the repository.")
-    OUT.mkdir(exist_ok=True)
-    for old in OUT.glob("*.md"):
-        if MARK in old.read_text(encoding="utf-8")[:200]:
-            old.unlink()
     modules = read_modules()
     tables = read_tables(modules)
     module_notes(worth_a_note(modules), tables)
@@ -350,7 +380,24 @@ def main():
     migration_note()
     pack_note()
     index_note(worth_a_note(modules), tables)
-    print(f"{len(list(OUT.glob('*.md')))} notes in {OUT}")
+    history_note()
+    old = made_before()
+    if "--check" in sys.argv:
+        stale = {p for p in old | set(NOTES) if p not in NOTES or p not in old or p.read_text(encoding="utf-8") != NOTES[p]}
+        problems = [f"{p.relative_to(ROOT).as_posix()} is out of date" for p in sorted(stale)]
+        if problems:
+            problems.append("Run python memory/refresh.py and commit the result.")
+        problems += broken_links()
+        if problems:
+            raise SystemExit("\n".join(problems))
+        print(f"{len(NOTES)} notes match the code, and every link works")
+        return
+    OUT.mkdir(exist_ok=True)
+    for path in old - set(NOTES):
+        path.unlink()
+    for path, text in NOTES.items():
+        path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"{len(NOTES)} notes written")
 
 
 if __name__ == "__main__":

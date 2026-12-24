@@ -64,6 +64,13 @@
       }
     },
     {
+      "query": "tag:#history",
+      "color": {
+        "a": 1,
+        "rgb": 14268810
+      }
+    },
+    {
       "query": "tag:#code/module",
       "color": {
         "a": 1,
@@ -92,7 +99,7 @@
       }
     },
     {
-      "query": "-tag:#index -tag:#topic -tag:#system -tag:#how-to -tag:#decision -tag:#project -tag:#code",
+      "query": "-tag:#index -tag:#topic -tag:#system -tag:#how-to -tag:#decision -tag:#project -tag:#code -tag:#history",
       "color": {
         "a": 1,
         "rgb": 9268835

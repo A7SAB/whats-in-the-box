@@ -7,7 +7,7 @@ tags: [code/overview]
 
 # Code index
 
-Made from version **1.6.1**, commit a34cf56, 2026-12-24. Run `python memory/refresh.py` after the code changes.
+Made from version **1.6.1**. Run `python memory/refresh.py` after the code changes.
 
 ## Overviews
 
