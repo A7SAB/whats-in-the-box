@@ -1,6 +1,6 @@
 <img src="src/static/logo-wordmark.svg" alt="What's in the Box" width="420">
 
-A small, self-hosted inventory for a company branch. It answers three questions for the people in a branch: what do we have, how many, and where is it?
+A small, self-hosted inventory for an office, a lab, a workshop or a school. It answers three questions: what do we have, how many, and where is it?
 
 It runs on one Linux server with Docker, works without internet access once installed, and needs no outside services.
 
@@ -8,12 +8,13 @@ It runs on one Linux server with Docker, works without internet access once inst
 
 - Searches by name, brand, model, serial or part number, category, group or place, and saves the filters you use often.
 - Keeps stock in several places per item, with low-stock warnings, photos and PDFs.
-- Gives every shelf, box and drawer a number and a QR label. Anyone can scan to see what is inside; putting in and taking out needs an account.
+- Follows rooms, the cabinets and shelves in them, and the boxes and drawers in those. Gives each one a number and a QR label. Anyone can scan to see what is inside; putting in and taking out needs an account.
 - Has four roles, from View Only to Administrator, and lets you make your own. Adds optional two-step sign-in and an audit log that can't be edited.
 - Keeps shared details once per model. Five identical firewalls are one model with five numbered pieces; a box of pens is only counted.
 - Asks only for a name. Serial numbers and other details can wait, unless you make them required for a category.
+- Starts you off with [packs](docs/packs.md): ready-made lists for IT, university labs, electronics labs, workshops, offices, studios, clinics and kitchens. Add your own packs and logos, or share yours.
 - Collects things from any category in groups, such as “Spares” or “New branch kit”.
-- Prints labels at the size you choose and builds A4 reports, with a preview, print and email.
+- Prints labels at the size you choose, or as narrow strips for shelf edges, and builds A4 reports, with a preview, print and email.
 - Tracks what is on loan, to whom, and when it is due back.
 - Backs itself up daily. The inventory and the server configuration can also be saved and restored separately.
 - Imports and exports CSV.
@@ -25,9 +26,8 @@ It runs on one Linux server with Docker, works without internet access once inst
 You need a Linux server with Docker Engine and Docker Compose 2.24 or newer, 2 GB of memory, and internet access for the first build.
 
 1. Clone this repository on the server and open the folder. For Proxmox, see the [step-by-step guide](docs/proxmox.md).
-2. Run `./scripts/setup.sh`. It asks for the name or IP address people will type, and creates `.env` and the secret files.
-   **Choose the address carefully: it is printed in every QR label.**
-3. Check `.env`. In particular, set `BACKUP_PATH` to a different disk or a mounted network share.
+2. Run `./scripts/setup.sh`. It asks for the name or IP address people will type, and creates `.env` and the secret files. You can change the address later in the browser, under Settings.
+3. Check `.env`. In particular, set `TIME_ZONE`, and `BACKUP_PATH` to a different disk or a mounted network share.
 4. Start it: `docker compose up -d --build`
 5. Create your account: `./inventoryctl create-admin yourname`
 6. Make sure the name from step 2 points to the server, in your DNS or router. See [Names instead of IP addresses](docs/network.md).
@@ -66,11 +66,11 @@ The folder, containers and data volumes are still called `branch-inventory`, the
 
 ## Guides
 
-- [Handover: state of the project](HANDOVER.md)
 - [Deploying on Proxmox or another server](docs/proxmox.md)
 - [Architecture, database, permissions and risks](docs/architecture.md)
 - [User guide](docs/user-guide.md)
 - [Administrator guide](docs/admin-guide.md)
+- [Packs: lists and logos](docs/packs.md)
 - [Command line](docs/cli.md)
 - [Backup and recovery](docs/backup-and-recovery.md)
 - [Names instead of IP addresses, and QR codes](docs/network.md)
@@ -87,4 +87,12 @@ python manage.py test
 
 The database user needs the right to create databases for the tests, and `pg_dump`, `pg_restore` and `psql` must be on the path. After changing a palette in `core/appearance.py`, run `python manage.py build_assets`. `scripts/security-check.sh` runs the linter and the vulnerability scans.
 
-Third-party licences are in `licenses/`.
+See [CONTRIBUTING](CONTRIBUTING.md) before you change something, and [HANDOVER](HANDOVER.md) for the decisions behind the code. Report security problems [privately](SECURITY.md).
+
+## Help from Claude
+
+[`skills/inventory-packs`](skills/inventory-packs/SKILL.md) is a skill for Claude that makes packs, brings them up to date and corrects ones that were refused. Zip that folder and add it to your skills in Claude, or keep it in `.claude/skills/` for Claude Code. The Packs page also gives you a text to paste into any assistant.
+
+## Licence
+
+[MIT](LICENSE). The fonts, icons and Bootstrap have their own licences, in `licenses/`.

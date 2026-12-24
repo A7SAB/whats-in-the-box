@@ -1,0 +1,4 @@
+contact_links:
+  - name: Security problem
+    url: https://github.com/A7SAB/whats-in-the-box/security/advisories/new
+    about: Report it privately, not in an issue

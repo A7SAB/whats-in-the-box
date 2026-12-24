@@ -1,6 +1,6 @@
 # Plan for 1.4.0: models, pieces, groups and filters
 
-**Status:** built on the branch `v1.4.0-work`, waiting for the owner's approval.
+**Status:** built. Kept for the reasons behind it.
 
 ## Why
 

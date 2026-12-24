@@ -27,6 +27,8 @@ Passwords are typed at a prompt, or piped in with `--password-stdin`. They are n
 ```
 ./inventoryctl location add --room "IT Storage Room" --spot "Shelf A2"
 ./inventoryctl location add-boxes --room "IT Storage Room" --count 10
+./inventoryctl location add --room "Server Room" --spot "Cabinet 2" --kind cabinet
+./inventoryctl location add-boxes --room "Server Room" --cabinet "Cabinet 2" --kind drawer --count 6
 ./inventoryctl location list
 ./inventoryctl item add --name "Catalyst 9200" --category Switches --room "IT Storage Room" --spot "Shelf A2" --quantity 2
 ./inventoryctl item add --name "FortiGate 60F" --category Firewalls --group Spares --manufacturer Fortinet --model-number FG-60F --serial-number FGT60F123 --room "Network Cabinet" --quantity 1
@@ -52,7 +54,7 @@ The command runs inside a container, so pass files through `-`:
 ./inventoryctl export-csv > stock.csv
 ```
 
-An import is all or nothing. Rows with the same category, name, brand, model and part number belong to one model. A row with a `piece` number or a `serial_number` is one piece; any other row is an amount in one place. If it already exists, its quantity at that location is replaced. Files exported by version 1.3, with `group` and `type`, still work.
+An import is all or nothing. Rows with the same category, name, brand, model and part number belong to one model. A row with a `piece` number or a `serial_number` is one piece; any other row is an amount in one place. If it already exists, its quantity at that location is replaced. A `cabinet` column holds the cabinet, rack or shelf that the `spot` is in. Files exported by version 1.3, with `group` and `type`, still work.
 
 ## Maintenance
 
@@ -67,7 +69,7 @@ An import is all or nothing. Rows with the same category, name, brand, model and
 ./inventoryctl backup config
 ./inventoryctl restore-inventory inventory-only-20260101-120000.zip
 ./inventoryctl restore-config server-20260101-120000.config
-./inventoryctl site-name "Example Branch"
+./inventoryctl site-name "Main Office"
 ```
 
 `health` ends with an error code when something is broken, so a monitoring tool can use it. Commands work from cron. Add `--yes` to skip the questions that `item delete` and `restore` ask.

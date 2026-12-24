@@ -2,7 +2,7 @@
 
 ## Before going live
 
-- [ ] `SITE_HOST` is the real address and the certificate is installed, so nobody learns to click through warnings.
+- [ ] The address under Settings is the real one and the certificate is installed, so nobody learns to click through warnings.
 - [ ] Every administrator uses two-step sign-in, and Settings requires it.
 - [ ] `BIND_ADDRESS` is the server's LAN or VPN address, not `0.0.0.0`, if it has more than one network.
 - [ ] `ALLOWED_NETWORKS` lists only your own networks.

@@ -14,7 +14,7 @@ Do you use the same filters often? Select “Save this filter” and give it a n
 
 The catalogue has one line per model, with the total. Where there is more than one piece, select “5 pieces” under the name to see each of them.
 
-The bright label shows where something is. If it is in several places, each one shows its own count.
+The tag shows where something is, from large to small: the room, the cabinet or shelf, and the box or drawer. If it is in several places, each one shows its own count.
 
 ## Boxes, drawers and shelves
 
@@ -47,8 +47,8 @@ This part is for everyone except View Only accounts.
 - **Several of a kind that are only counted:** on the item's page, “Split into pieces” gives each its own number, place and borrower. This is useful for devices that were entered as “5 pcs” before version 1.4.
 - **Groups:** a group collects things from any category, for example “New branch kit”. Something can be in several groups, or in none. Tick items in the catalogue and select Groups to change many at once.
 - **Lend something:** on its page, choose “Lend to someone”. “On loan” at the top lists who has what, and overdue ones show on the dashboard. Select Returned when it is back.
-- **Reports:** tick items in the catalogue (your ticks stay while you search), then Report. Choose the details, look at the A4 preview, and print, save, share or email it. For a stock count, turn on the empty tick boxes and signature lines.
-- **Labels:** tick items and select Labels.
+- **Reports:** tick items in the catalogue (your ticks stay while you search), then Report. Choose the details, look at the A4 preview, and print, save, share or email it. Tick “Site name, totals, who made it and when” if that should be on the first page. For a stock count, turn on the empty tick boxes and signature lines.
+- **Labels:** tick items and select Labels. Choose “Shelf strip” for narrow labels that are as long as their text.
 - **Change a quantity:** on the item's page, use Take and Add. “Move to another location” keeps the total the same.
 - **Sort new things:** the dashboard tells you when items put in by scanning are waiting. Edit each one, give it a proper name, category or model, and it leaves “Unsorted”.
 - **Import from Excel:** Catalogue, Import. Save your sheet as “CSV UTF-8”, use the template's columns, and select “Check the file” first. If any row has a problem, nothing is imported. A row with a piece number or serial number is one piece; any other row is an amount. Files exported by version 1.3 still work.

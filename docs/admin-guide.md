@@ -4,8 +4,8 @@
 
 1. **Settings:** set the name at the top left, your logo, the default look and the idle time.
 2. **Two-step sign-in:** turn it on for yourself, then consider requiring it for everyone with administrative access.
-3. **Locations:** add rooms and shelves, or use “Add numbered boxes” to make several at once.
-4. **Categories and groups:** six categories are ready. Each can have a picture and decides what people are asked for. Groups are optional and can hold things from any category.
+3. **Locations:** add rooms, their cabinets and shelves, and the boxes and drawers in those. “Add numbered places” makes several at once.
+4. **Categories and groups:** six categories are ready, and a [pack](packs.md) adds more for your kind of place, such as a lab or a workshop. Each can have a picture and decides what people are asked for. Groups are optional and can hold things from any category.
 5. **Import** your spreadsheet, or start adding items.
 6. **Users:** create an account for each person. Don't share accounts, or the audit log loses its meaning.
 7. Make a backup and try restoring it. See [Backup and recovery](backup-and-recovery.md).
@@ -56,6 +56,23 @@ When you change how things are followed, what is already there stays as it is. U
 
 A group collects things from any category, for example “Spares” or “New branch kit”. An item can be in several, or in none. Add them under Administration, Groups, and put items in from the catalogue: tick them and select Groups.
 
+## Packs
+
+Under Administration, Packs, you find ready-made lists for eight kinds of places, and you can add packs and logos of your own. See [Packs](packs.md).
+
+## Locations
+
+A location has up to three levels: a room, a cabinet, rack or shelf in it, and what is in that. For example Server Room, Cabinet 2, Drawer 3. Only the room is needed, so Store and Store, Box 7 are fine too. When you rename a room or a cabinet, everything in it moves along, and the numbers on the labels stay the same.
+
+## The address of the site
+
+Set it under Settings, Address. It is what the QR labels contain.
+
+1. Let the name point to the server first, in your DNS or router.
+2. Type it under Settings, save, and open the new address. Its certificate is made at the first visit.
+
+The address you had before keeps working, so printed labels do too. The address from the installation always works, so you can't lock yourself out. With your own certificate (`TLS_MODE=files`), that must contain the new name.
+
 ## After updating from 1.3 to 1.4
 
 The update sorts what you have into models. Nothing is added up or dropped: quantities, places, loans, files, history, `/items/…` addresses and printed labels stay the same.
@@ -68,12 +85,17 @@ The update sorts what you have into models. Nothing is added up or dropped: quan
 
 ## QR labels
 
-Tick places under Locations, or items in the catalogue, and select Labels. Choose a ready-made size or type your own: from 45 × 22 mm, below which phones can't read the code reliably, to 194 × 281 mm, the most that fits on A4. The preview shows the real pages. Print at 100% or “Actual size”. If a label sheet is partly used, say how many are gone.
+Tick places under Locations, or items in the catalogue, and select Labels. There are two shapes:
+
+- **Every label the same size**, for boxes, drawers and label sheets.
+- **Shelf strip**, for the narrow front edge of a shelf. You choose the height, from 14 mm with a QR code and from 8 mm without, and each strip becomes as long as its text needs.
+
+For the first, choose a ready-made size or type your own: from 45 × 22 mm, below which phones can't read the code reliably, to 194 × 281 mm, the most that fits on A4. The preview shows the real pages. Print at 100% or “Actual size”. If a label sheet is partly used, say how many are gone.
 
 - The number never changes and is never reused, so renaming or moving a box doesn't need a new label. Edit its room after you move it.
 - **Anyone who scans a shelf or box label sees what is in it, without signing in:** names and quantities, nothing else. Putting in, taking out and checking need an account. To require an account for looking too, turn this off under Settings.
 - The code on the label contains a secret part, so nobody can look through your shelves by trying numbers. Labels printed before version 1.3 don't have it; they still work, but ask for a sign-in.
-- The address comes from `SITE_HOST`. If you change that, print the labels again. See [Names instead of IP addresses](network.md).
+- The address comes from Settings. After you change it, printed labels keep working for as long as the old name still points to the server. See [Names instead of IP addresses](network.md).
 
 ## Categories, groups and locations
 
@@ -93,7 +115,8 @@ If every address in the log is the same `172.…` address, Docker is hiding the 
 
 | Setting | Meaning |
 | --- | --- |
-| Name at the top left, and logo | Also on the sign-in page and on reports |
+| Name at the top left, and logo | Also on the sign-in page |
+| Address | The name that people type and that QR labels contain, and other names that also work |
 | Colour theme, font and so on | Used at sign-in and for people who haven't chosen their own |
 | Let people choose their own | Turn off to give everyone the same look |
 | Stay signed in for days | How long a remembered phone lasts. 0 turns the feature off and ends all of them |

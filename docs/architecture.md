@@ -68,9 +68,10 @@ erDiagram
 | loan | item, quantity, person, due, source, returned_at | at least one |
 | document, outgoing email | finished PDFs for a day; the email queue | |
 | restore job | an uploaded partial backup waiting for confirmation, encrypted if it is a configuration | |
-| category | name, icon, picture, colour, followed by piece or counted, what is asked for, is_archived | name unique, ignoring case |
+| pack, logo | an added pack as checked JSON, and its pictures | pack id unique; a logo unique in its pack |
+| category | name, icon, logo, picture, colour, followed by piece or counted, what is asked for, is_archived | name unique, ignoring case |
 | group | name, is_archived | name unique, ignoring case |
-| location | kind (place, box, drawer), room, spot, label code, checked_at, checked_by | room and spot unique together; its id is the number on the label and is never reused |
+| location | kind (place, cabinet, shelf, box, drawer), room, cabinet, spot, label code, checked_at, checked_by | room, cabinet and spot unique together; its id is the number on the label and is never reused |
 | item | product, piece number (empty when counted), serial number, groups, extra details, own description, notes, version | trigram indexes on every searched column |
 | stock | item, location, quantity | one row per pair; quantity never below zero |
 | attachment | item, file, name, content_type, size | removed with its item |
@@ -99,7 +100,7 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Print labels | | yes | yes | yes |
 | Make reports, import and export CSV | | yes | yes | yes |
 | Send reports by email | | yes | yes | yes |
-| Manage categories and groups | | yes | yes | yes |
+| Manage categories, groups and packs | | yes | yes | yes |
 | Manage locations, boxes and labels | | yes | yes | yes |
 | View the audit log | |  | yes | yes |
 | Create accounts, reset passwords, deactivate users | |  |  | yes |
@@ -125,6 +126,8 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Script injection | Automatic escaping, and a content security policy without inline code or outside sources |
 | Forged requests | CSRF tokens on every form |
 | Harmful uploads | Recognised by content; images re-encoded, which removes hidden data and location; random names on disk; served sandboxed and only when signed in |
+| Hostile pack | Read as data only, against a strict list of keys, sizes and values; nothing is unpacked to disk; pictures are re-encoded and SVG is refused; adding one changes nothing until someone picks rows |
+| Forged host name | Only names from the installation and Settings get an answer; any other is sent on. The proxy makes certificates for those names only |
 | Spreadsheet formulas in CSV | Cells that would run as formulas are neutralised on export |
 | Tampering with the log | Append-only trigger. A person with full control of the server can still bypass it; keep backups off the server if that matters |
 | Break-in through the application | Containers run as an ordinary user, read-only, without Linux capabilities or internet; the database role is not a superuser |

@@ -29,18 +29,13 @@ Run the next steps as root, or as a user in the `docker` group. That group has t
 
 ## 3. Get the code
 
-A private repository needs a key. Make one on the server, and add it to the repository as a **read-only** deploy key (GitHub: Settings, Deploy keys):
-
-```
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
-cat ~/.ssh/id_ed25519.pub
-```
-
 ```
 sudo mkdir -p /opt/whats-in-the-box && sudo chown "$USER" /opt/whats-in-the-box
-git clone git@github.com:A7SAB/whats-in-the-box.git /opt/whats-in-the-box
+git clone https://github.com/A7SAB/whats-in-the-box.git /opt/whats-in-the-box
 cd /opt/whats-in-the-box
 ```
+
+For a private copy, add the server's own SSH key to that repository as a **read-only** deploy key, and clone with its `git@github.com:` address.
 
 ## 4. Start it
 
