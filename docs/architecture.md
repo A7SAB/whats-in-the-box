@@ -65,14 +65,14 @@ erDiagram
 | product (a “model” on screen) | category, name, brand, model and part number, photo, unit, low_stock_at, next piece number, version | can't lose its category while used |
 | category field | category, label, kind, required | label unique in its category |
 | saved filter | user, name, query | |
-| loan | item, quantity, person, due, source, returned_at | at least one |
+| loan (“in use” on screen) | item, quantity, person, their account if they have one, what for, due, given for good, source, returned_at, how it ended | at least one |
 | document, outgoing email | finished PDFs for a day; the email queue | |
 | restore job | an uploaded partial backup waiting for confirmation, encrypted if it is a configuration | |
 | pack, logo | an added pack as checked JSON, and its pictures | pack id unique; a logo unique in its pack |
 | category | name, icon, logo, picture, colour, followed by piece or counted, what is asked for, is_archived | name unique, ignoring case |
 | group | name, is_archived | name unique, ignoring case |
 | location | kind (place, cabinet, shelf, box, drawer), room, cabinet, spot, label code, checked_at, checked_by | room, cabinet and spot unique together; its id is the number on the label and is never reused |
-| item | product, piece number (empty when counted), serial number, groups, extra details, own description, notes, version | trigram indexes on every searched column |
+| item | product, piece number (empty when counted), serial number, groups, extra details, owner (an account, or only a name), own description, notes, version | trigram indexes on every searched column |
 | stock | item, location, quantity | one row per pair; quantity never below zero |
 | attachment | item, file, name, content_type, size | removed with its item |
 | user | username, email, role, password (Argon2id), encrypted two-step secret, appearance | username and email unique, ignoring case; never deleted, only deactivated |
@@ -96,7 +96,9 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Edit details, photos and files | | yes | yes | yes |
 | Change quantities and move stock | | yes | yes | yes |
 | Archive and delete items | | yes | yes | yes |
-| Lend and take back | | yes | yes | yes |
+| Take for yourself or somebody, pass on, put back | | yes | yes | yes |
+| See who has what, and what was given out | |  | yes | yes |
+| Change owners, manage personal items, close taken-out entries | |  | yes | yes |
 | Print labels | | yes | yes | yes |
 | Make reports, import and export CSV | | yes | yes | yes |
 | Send reports by email | | yes | yes | yes |
@@ -137,4 +139,6 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Hostile content in a PDF | Text is escaped, and the PDF engine may load the bundled fonts and nothing else |
 | Stolen configuration backup | Always encrypted (scrypt and Fernet) with a passphrase of at least 12 characters |
 | Forged or damaged backup | Checksums on every part, an allow-list of tables and file names, and a password before anything changes |
+| Colleagues reading who has what | Names, reasons and reports need their own permission. Everybody else sees “someone”, except for their own things. The item page doesn't say who took it either |
+| Claiming company equipment | Only managers change an owner, and every change is logged. Others can only register new things as their own |
 | Two people editing | Version check and row locks |

@@ -45,7 +45,8 @@ class InventoryArchive(AppTestCase):
             serial_number="PF-1", extra={self.category.fields.get().key: "2028-03-31"}, stock=[(self.shelf, 1)])
         services.add_attachment(CLI, self.item, SimpleUploadedFile("manual.pdf", b"%PDF-1.7 the manual"))
         services.update_product(CLI, self.item.product, image=picture(), usual_location=self.shelf)
-        services.lend(CLI, self.item, self.shelf, 1, "Khalid", due=timezone.localdate() + timedelta(days=3))
+        services.take(CLI, self.item, self.shelf, 1, person="Khalid", reason="Repair",
+                      due=timezone.localdate() + timedelta(days=3))
         services.put_in_new(Actor.web(self.standard), self.box, "Odd thing", 2)
         services.check_contents(Actor.web(self.standard), self.box, {})
         Item.objects.update(created_at=timezone.now() - timedelta(days=400))

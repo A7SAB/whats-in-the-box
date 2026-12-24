@@ -1,6 +1,6 @@
 import secrets
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex, OpClass
@@ -244,8 +244,8 @@ class Location(models.Model):
 
 class ProductQuerySet(models.QuerySet):
     def with_totals(self):
-        """`total` counts what is in stock, without archived pieces."""
-        stock = Stock.objects.filter(item__product=OuterRef("pk"), item__is_archived=False).order_by() \
+        """`total` counts what is in stock, without archived pieces and without what belongs to a person."""
+        stock = Stock.objects.filter(item__product=OuterRef("pk"), item__is_archived=False, item__owner_name="").order_by() \
             .values("item__product").annotate(n=Sum("quantity")).values("n")
         return self.annotate(total=Coalesce(Subquery(stock), Value(0)))
 
@@ -253,6 +253,11 @@ class ProductQuerySet(models.QuerySet):
         """Not the ones whose every piece is archived."""
         items = Item.objects.filter(product=OuterRef("pk"))
         return self.filter(Exists(items.active()) | ~Exists(items))
+
+    def listed(self):
+        """What the lists show: also not the ones whose every piece was given out for good."""
+        items = Item.objects.filter(product=OuterRef("pk"))
+        return self.filter(Exists(items.listed()) | ~Exists(items))
 
     def low_stock(self):
         return self.current().with_totals().filter(low_stock_at__isnull=False, total__lte=F("low_stock_at"))
@@ -308,8 +313,17 @@ class ItemQuerySet(ArchivableQuerySet):
     def pieces(self):
         return self.exclude(number=None)
 
+    def given_out(self):
+        """Handed over for good, with nothing left here and nothing expected back."""
+        loans = Loan.objects.open().filter(item=OuterRef("pk"))
+        return self.filter(Exists(loans.filter(for_good=True)), ~Exists(loans.filter(for_good=False)),
+                           ~Exists(Stock.objects.filter(item=OuterRef("pk"), quantity__gt=0)))
+
+    def listed(self):
+        return self.active().exclude(pk__in=Item.objects.given_out().order_by().values("pk"))
+
     def with_product(self):
-        return self.select_related("product__category")
+        return self.select_related("product__category", "owner")
 
     def with_totals(self):
         return self.annotate(total=Coalesce(Sum("stock__quantity"), Value(0)))
@@ -334,6 +348,11 @@ class Item(models.Model):
     notes = models.TextField(blank=True, max_length=4000)
     extra = models.JSONField(default=dict, blank=True, editable=False)  # {CategoryField id: value}
     extra_text = models.TextField(blank=True, editable=False)  # the same values, for searching
+    # A personal thing: it isn't the company's, so it doesn't count as stock. The name is always
+    # filled in then; `owner` as well when that person has an account.
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                              related_name="owned_items", editable=False)
+    owner_name = models.CharField("Owned by", max_length=120, blank=True, editable=False)
     is_archived = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField("Date added", auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField("Last modified", auto_now=True, db_index=True)
@@ -360,6 +379,19 @@ class Item(models.Model):
     @property
     def is_piece(self):
         return self.number is not None
+
+    @property
+    def is_consumable(self):
+        """Used up when taken, such as cables and pens. Anything else is expected back, and so is what is somebody's own."""
+        return not self.is_piece and not self.category.by_piece and not self.is_personal
+
+    @property
+    def is_personal(self):
+        return bool(self.owner_name)
+
+    @property
+    def owned_by(self):
+        return self.owner.display_name if self.owner_id else self.owner_name
 
     def extra_details(self):
         """[(CategoryField, value)] for the details that are filled in."""
@@ -408,24 +440,53 @@ class Attachment(models.Model):
         return self.content_type.startswith("image/")
 
 
+LONG = timedelta(days=30)  # after this somebody should ask whether it is still needed
+
+
 class LoanQuerySet(models.QuerySet):
     def open(self):
         return self.filter(returned_at=None)
 
+    def in_use(self):
+        return self.open().filter(for_good=False)
+
+    def given(self):
+        return self.open().filter(for_good=True)
+
+    def late(self):
+        """Overdue, or out for so long that somebody should ask."""
+        return self.in_use().filter(Q(due__lt=timezone.localdate()) | Q(due=None, lent_at__lt=timezone.now() - LONG))
+
+    def with_people(self):
+        return self.select_related("item__product__category", "item__owner", "source", "holder", "lent_by")
+
 
 class Loan(models.Model):
-    """Something handed to a person. While it is out it isn't counted as stock."""
+    """Something that a person took or got. While it is out it isn't counted as stock.
+
+    An entry is open until the thing is back, goes on to somebody else, or a manager closes it.
+    """
+
+    class End(models.TextChoices):
+        RETURNED = "returned", "Put back"
+        PASSED = "passed", "Passed on"
+        CLOSED = "closed", "Closed"
 
     item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="loans")
     quantity = models.PositiveIntegerField()
+    # The name is always filled in, `holder` as well when that person has an account.
     person = models.CharField("Who has it", max_length=120)
+    holder = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                               related_name="holding")
+    for_good = models.BooleanField(default=False)  # given out: nobody expects it back
     source = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="+")
     due = models.DateField("Due back", null=True, blank=True)
-    note = models.CharField(max_length=200, blank=True)
+    note = models.CharField("What for", max_length=200, blank=True)
     lent_at = models.DateTimeField(auto_now_add=True)
     lent_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                 related_name="+")
-    returned_at = models.DateTimeField(null=True, blank=True)
+    returned_at = models.DateTimeField(null=True, blank=True)  # or passed on, or closed
+    ended = models.CharField(max_length=10, choices=End.choices, blank=True)
     returned_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                     related_name="+")
     objects = LoanQuerySet.as_manager()
@@ -437,6 +498,19 @@ class Loan(models.Model):
 
     def __str__(self):
         return f"{self.quantity} × {self.item} to {self.person}"
+
+    @property
+    def held_by(self):
+        return self.holder.display_name if self.holder_id else self.person
+
+    @property
+    def is_long(self):
+        return self.returned_at is None and not self.for_good and self.due is None and self.lent_at < timezone.now() - LONG
+
+    def shown_to(self, actor):
+        """Whether this person may know who has it: with the permission, or because it is about them."""
+        mine = {self.holder_id, self.lent_by_id, self.item.owner_id} - {None}
+        return actor.can("holders.view") or bool(actor.user and actor.user.pk in mine)
 
     @property
     def is_overdue(self):

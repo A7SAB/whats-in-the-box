@@ -40,7 +40,11 @@ The QR code on a shelf or box opens a read-only page with names and quantities. 
 
 ## Remembered phones
 
-People can stay signed in on their own phone. Such a phone can search, put, take and check, and, unless the account is View Only, add items and change quantities. Users, settings, exports, editing, deleting, backups and the audit log ask for the password, and for the two-step code if it is on. Set the days to 0 in Settings to turn this off.
+People can stay signed in on their own phone. Such a phone can search, put, take and check, see what its account may see about who has what, and, unless the account is View Only, add items and change quantities. Users, settings, exports, editing, deleting, backups and the audit log ask for the password, and for the two-step code if it is on. Set the days to 0 in Settings to turn this off.
+
+## Who may see who has what
+
+Names and reasons are hidden from people without “See who has what”, on every page and in reports. The audit log has them too, so give “View the audit log” only to people who may know. Whoever gives something to a person keeps seeing that name.
 
 ## Updates and scanning
 

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Take {{ item }}{% endblock %}
+{% block content %}<div class="narrow">
+<h1 dir="auto">Take {{ item }}</h1>
+{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}
+{% if places|length > 1 %}<div class="field"><label for="take_from">From</label><select name="location" id="take_from" class="form-select">{% for s in places %}<option value="{{ s.location.pk }}"{% if s.location == source %} selected{% endif %}>{{ s.location }} ({{ s.quantity|commas }})</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="location" value="{{ places.0.location.pk }}"><p>From {% include "partials/tag.html" with place=places.0.location %}</p>{% endif %}
+{% if item.is_piece %}<input type="hidden" name="amount" value="1">{% else %}<div class="field amount-field"><label for="take_amount">How many</label><input id="take_amount" type="number" inputmode="numeric" name="amount" min="1" value="{{ amount|default_if_none:'' }}"></div>{% endif %}
+{% include "inventory/take_fields.html" %}
+<div class="actions"><button class="btn btn-primary">{% icon "package-minus" %} Take</button><a class="btn btn-link" href="{% url 'item' item.pk %}">Cancel</a></div></form></div>{% endblock %}

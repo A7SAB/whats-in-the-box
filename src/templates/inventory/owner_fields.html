@@ -1,0 +1,3 @@
+  <fieldset><legend>Owned by</legend><div class="segments">{% for choice in form.owned %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div>
+    <p class="field-help">Personal things don't count as the company's. Only their owner or an inventory manager can take, change or delete them.</p></fieldset>
+  <div data-shown-with="owned=other"><div class="grid-2">{% field form.owner_user %}{% field form.owner_person %}</div></div>

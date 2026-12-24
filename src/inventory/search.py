@@ -19,7 +19,7 @@ from django.db.models.functions import Coalesce, Lower
 from .models import Item, Loan, Need, Product, Stock
 
 MODEL_TEXT = ["name", "manufacturer", "model_number", "part_number", "description", "category__name"]
-ITEM_TEXT = ["serial_number", "extra_text", "notes"]
+ITEM_TEXT = ["serial_number", "extra_text", "notes", "owner_name"]
 SORTS = {
     "name": [Lower("name")],
     "category": [Lower("category__name"), Lower("name")],
@@ -36,9 +36,16 @@ def _contains(fields, word, prefix=""):
 
 
 def find_items(*, text="", category=None, brand="", model=None, group=None, location=None, room="", cabinet="",
-               stock="", serial="", archived=False):
-    """The pieces and counted amounts that match. All filters can be combined."""
+               stock="", serial="", archived=False, with_given=False):
+    """The pieces and counted amounts that match. All filters can be combined.
+
+    What was given out for good isn't listed any more, unless `with_given` or `stock` asks for it.
+    """
     items = Item.objects.filter(is_archived=archived).with_product()
+    if stock == "given":
+        items = items.filter(Exists(Loan.objects.given().filter(item=OuterRef("pk"))))
+    elif not archived and not with_given:
+        items = items.exclude(pk__in=Item.objects.given_out().order_by().values("pk"))
     for word in text.split()[:8]:
         here = Stock.objects.filter(item=OuterRef("pk")).filter(
             _contains(["room", "cabinet", "spot"], word, "location__"))
@@ -70,7 +77,7 @@ def find_items(*, text="", category=None, brand="", model=None, group=None, loca
     elif stock == "out":
         items = items.filter(total=0)
     elif stock == "lent":
-        items = items.filter(Exists(Loan.objects.open().filter(item=OuterRef("pk"))))
+        items = items.filter(Exists(Loan.objects.in_use().filter(item=OuterRef("pk"))))
     elif stock == "low":  # a warning belongs to the model as a whole
         items = items.filter(product__in=Product.objects.low_stock().values("pk"))
     return items
@@ -80,6 +87,7 @@ def find_models(**filters):
     """One row for each model with something that matches.
 
     `total` and `records` count what matches, `whole` and `everything` count all that the model has.
+    What belongs to a person isn't in `total` and `whole`, because it isn't the company's.
     `changed` is the latest change to the model or to anything in it.
     """
     items = find_items(**filters)
@@ -93,7 +101,7 @@ def find_models(**filters):
     def summed(rows):
         return Coalesce(Subquery(rows.order_by().values("item__product").annotate(n=Sum("quantity")).values("n")), Value(0))
 
-    stock = Stock.objects.filter(item__product=OuterRef("pk"))
+    stock = Stock.objects.filter(item__product=OuterRef("pk"), item__owner_name="")
     per_model = matching.filter(product=OuterRef("pk")).order_by().values("product")
     return Product.objects.filter(wanted).select_related("category").annotate(
         total=summed(stock.filter(item__in=matching)),
@@ -105,8 +113,11 @@ def find_models(**filters):
 
 
 def _empty_models(filters):
-    """Models that have no pieces yet still show, with 0."""
-    models = Product.objects.filter(~Exists(Item.objects.filter(product=OuterRef("pk"))))
+    """Models that have no pieces yet still show, with 0. When looking for what runs low, so do
+    those whose every piece was given out."""
+    mine = Item.objects.filter(product=OuterRef("pk"))
+    models = Product.objects.current().filter(~Exists(mine.listed())) if filters.get("stock") == "low" \
+        else Product.objects.filter(~Exists(mine))
     for word in filters.get("text", "").split()[:8]:
         models = models.filter(_contains(MODEL_TEXT, word))
     if filters.get("category"):
@@ -116,14 +127,15 @@ def _empty_models(filters):
     if filters.get("model"):
         models = models.filter(pk=filters["model"])
     if filters.get("stock") == "low":
-        models = models.filter(low_stock_at__isnull=False)
+        models = models.filter(pk__in=Product.objects.low_stock().order_by().values("pk"))
     return models
 
 
 def with_pieces(models, filters):
     """Fetch the matching pieces with their places and loans, as `shown` on every model."""
     return models.prefetch_related(Prefetch("items", find_items(**filters).order_by("number", "pk").prefetch_related(
-        "stock__location", "groups", Prefetch("loans", Loan.objects.open(), to_attr="open_loans")), to_attr="shown"))
+        "stock__location", "groups", Prefetch("loans", Loan.objects.open().select_related("holder"),
+                                             to_attr="open_loans")), to_attr="shown"))
 
 
 def _by_relevance(rows, text, prefix=""):

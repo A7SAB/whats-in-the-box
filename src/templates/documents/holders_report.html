@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Who has what{% endblock %}
+{% block content %}<div class="page-head"><h1>Report on who has what</h1><div class="actions"><a class="btn btn-link" href="{% url 'loans' %}">Back to the list</a></div></div>
+{% include "partials/form_errors.html" %}
+<div class="builder"><div>
+<form method="post" class="panel" novalidate>{% csrf_token %}{% field form.title %}{% field form.show %}{% field form.group_by %}{% field form.signature %}
+<p class="field-help">It has people's names in it, so only pass it on to those who should know.</p>
+<button class="btn btn-primary btn-wide after-button">Update the preview</button></form>
+{% include "documents/send_panel.html" %}
+</div>{% include "documents/preview.html" %}</div>{% endblock %}

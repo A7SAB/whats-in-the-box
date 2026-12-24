@@ -46,8 +46,12 @@ def _lock_product(product):
 
 
 def _touch(actor, record_):
-    """For an item or a model that changed."""
-    record_.updated_by = actor.user
+    """For an item or a model that changed.
+
+    Without an actor nobody is named, for example when a thing was taken: the item page is
+    open to everybody, and who took it isn't. The audit log knows.
+    """
+    record_.updated_by = actor.user if actor else None
     record_.version += 1
     record_.save()
 
@@ -229,6 +233,8 @@ def _update_product(actor, product, expected_version, image, remove_image, value
         if product.category != category:
             _check_category(product.category)
             _change_category(product, category)
+    if changes or image or remove_image:
+        _check_model_owner(actor, product)
     if image or (remove_image and product.image):
         changes["picture"] = ["yes" if product.image else "no", "yes" if image else "no"]
         if product.image:
@@ -366,6 +372,8 @@ def _create_item(actor, stock, values, piece=None, number=None):
         values = {**values, "product": product, "description": values.pop("about", "")}
     category = values["product"].category
     _check_category(category)
+    if values.get("owner"):
+        values["owner_name"] = values["owner"].display_name
     item = Item(created_by=actor.user, updated_by=actor.user, extra=own["extra"],
                 **{k: _clean(v) for k, v in values.items()})
     amount = sum(quantity for _, quantity in stock if isinstance(quantity, int))
@@ -384,6 +392,8 @@ def _create_item(actor, stock, values, piece=None, number=None):
     changes.update({label: [None, value] for label, value in _extra_labels(item).items()})
     if names := _group_names(item):
         changes["groups"] = [None, names]
+    if item.is_personal:
+        changes["owned by"] = [None, item.owner_name]
     record(actor, "item.created", item, {**changes, "stock": [None, _describe(_stock_of(item))]})
     return item
 
@@ -431,8 +441,10 @@ def _top_up(actor, product, stock, values):
     """Counted things go onto the amount that is there, unless the new ones are described differently."""
     groups = set(values.get("groups", ()))
     special = values.get("notes") or values.get("description") or any((values.get("extra") or {}).values())
-    if not special and actor.can("stock.update"):
-        for item in product.items.active().filter(number=None, serial_number="", notes="", description="", extra={}):
+    owner = values.get("owner")
+    if not special and actor.can("stock.update") and (owner == actor.user if owner else not values.get("owner_name")):
+        for item in product.items.active().filter(number=None, serial_number="", notes="", description="", extra={},
+                                                  owner=owner, **({} if owner else {"owner_name": ""})):
             if set(item.groups.all()) == groups:
                 for place, quantity in stock:
                     if quantity:
@@ -492,6 +504,7 @@ def update_item(actor, item, *, stock=None, expected_version=None, extra=None, g
     if stock is not None or moved:
         _check_single(item)
     if changes or stock_after != stock_before:
+        _check_owner(actor, item)
         _touch(actor, item)
     if changes:
         record(actor, "item.updated", item, changes)
@@ -539,6 +552,7 @@ def change_groups(actor, items, *, add=(), remove=()):
         item.groups.set(_usable_groups((set(item.groups.all()) - set(remove)) | set(add), item))
         after = _group_names(item)
         if after != before:
+            _check_owner(actor, item)
             _touch(actor, item)
             record(actor, "item.updated", item, {"groups": [before, after]})
             changed += 1
@@ -575,6 +589,7 @@ def split_item(actor, item):
         raise ValidationError(f"“{item}” is already one piece.")
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it first.")
+    _check_owner(actor, item)
     before = _stock_of(item)
     places = [place for place, quantity in before.items() for _ in range(min(quantity, MAX_PIECES + 1))]
     if not places:
@@ -592,7 +607,8 @@ def split_item(actor, item):
     groups, made = list(item.groups.all()), []
     for place in places:
         piece = Item(product=item.product, description=item.description, notes=item.notes, extra=item.extra,
-                     extra_text=item.extra_text, created_by=actor.user, updated_by=actor.user)
+                     extra_text=item.extra_text, owner=item.owner,
+                     owner_name=item.owner_name, created_by=actor.user, updated_by=actor.user)
         _give_number(piece)
         piece.save()
         piece.groups.set(groups)
@@ -631,6 +647,7 @@ def _write_stock(item, rows, replace=False):
 def adjust_stock(actor, item, location, delta, note=""):
     """Add (positive) or take (negative) some of an item at one location."""
     actor.require("stock.update")
+    _check_owner(actor, item)
     return _adjust(actor, item, location, delta, note, "item.quantity")
 
 
@@ -647,7 +664,7 @@ def _adjust(actor, item, location, delta, note, action):
         raise ValidationError(f"There are only {before} at {location}, so you can't take {-delta}.")
     _write_stock(item, [(location, _quantity(after))])
     _check_single(item)
-    _touch(actor, item)
+    _touch(None if action in {"item.taken", "item.put"} else actor, item)
     record(actor, action, item, {str(location): [before, after]}, note=note)
     return after
 
@@ -662,6 +679,7 @@ def move_stock(actor, item, source, target, quantity, note=""):
     item = _lock(item)
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it before moving its stock.")
+    _check_owner(actor, item)
     before = _stock_of(item)
     here, there = before.get(source, 0), before.get(target, 0)
     if quantity > here:
@@ -685,7 +703,8 @@ def _set_archived(actor, item, archived):
     if not archived and item.category.is_archived:
         raise ValidationError(f"Restore the category “{item.category}” first.")
     if archived:
-        _nothing_lent(item, "archiving")
+        _check_owner(actor, item)
+        _nothing_lent(actor, item, "archiving")
     item.is_archived = archived
     _touch(actor, item)
     record(actor, "item.archived" if archived else "item.restored", item)
@@ -708,7 +727,8 @@ def delete_item(actor, item):
 
 def _delete_item(actor, item):
     item = _lock(item)
-    _nothing_lent(item, "deleting")
+    _check_owner(actor, item)
+    _nothing_lent(actor, item, "deleting")
     record(actor, "item.deleted", item, {
         **{k: [v, None] for k, v in snapshot(item, ITEM_FIELDS).items() if v not in ("", None)},
         "stock": [_describe(_stock_of(item)), None]})
@@ -722,55 +742,219 @@ def delete_files_after_commit(files):
         transaction.on_commit(lambda storage=storage, name=name: storage.delete(name))
 
 
-# --- Lending ----------------------------------------------------------------
+# --- What belongs to a person ------------------------------------------------
 
-def _nothing_lent(item, doing):
-    loan = item.loans.open().first()
-    if loan:
-        raise ValidationError(f"{loan.person} still has {loan.quantity} of this. Record the return before {doing} it.")
+def _check_owner(actor, item):
+    """A personal thing is changed by its owner, or by somebody who manages what belongs to people."""
+    if not item.is_personal or (actor.user and item.owner_id == actor.user.pk):
+        return
+    if not actor.can("holders.manage"):
+        raise ValidationError(f"“{item}” belongs to {item.owned_by}, so only they or an inventory manager can do this.")
+    actor.require("holders.manage")  # also asks for the password on a remembered phone
+
+
+def _check_model_owner(actor, product):
+    """A model that only has personal things in it belongs to those people as well."""
+    items = list(product.items.with_product())
+    if items and all(item.is_personal for item in items) \
+            and not (actor.user and any(item.owner_id == actor.user.pk for item in items)):
+        _check_owner(actor, items[0])
 
 
 @transaction.atomic
-def lend(actor, item, location, quantity, person, due=None, note=""):
-    actor.require("stock.update")
-    if _quantity(quantity) == 0:
-        raise ValidationError("Enter how many you are lending.")
+def set_owner(actor, item, owner=None, owner_name=""):
+    """Make this somebody's own, or with nothing given the company's.
+
+    People say so while they register something. After that it is up to a manager, so that
+    nobody can claim what is here already.
+    """
+    actor.require("holders.manage")
+    item = _lock(item)
+    before, name = item.owned_by, owner.display_name if owner else owner_name.strip()
+    if (item.owner, item.owned_by) == (owner, name):
+        return item
+    item.owner, item.owner_name = owner, name
+    item.full_clean(exclude=["product"])
+    _touch(actor, item)
+    record(actor, "item.owner", item, {"owned by": [before or "the company", name or "the company"]})
+    return item
+
+
+# --- Who has what -------------------------------------------------------------
+
+def _nothing_lent(actor, item, doing):
+    loan = item.loans.open().select_related("holder", "item").first()
+    if loan:
+        who = loan.held_by if loan.shown_to(actor) else "Someone"
+        raise ValidationError(f"{who} still has {loan.quantity} of this. Record the return before {doing} it.")
+
+
+def _recipient(holder, person):
+    if holder and not holder.is_active:
+        raise ValidationError({"user": f"The account of {holder.display_name} is deactivated. Choose somebody else."})
+    name = holder.display_name if holder else person.strip()
+    if not name:
+        raise ValidationError({"user": "Choose who it is for, or type a name."})
+    return name
+
+
+def _open_loan(actor, item, quantity, source, *, holder, person, reason, due, for_good):
+    """The entry that says who has it from now on."""
+    name, reason = _recipient(holder, person), reason.strip()
+    mine = bool(holder and actor.user and holder.pk == actor.user.pk)
+    if not reason and not (mine and item.owner_id == holder.pk):  # nobody explains taking their own things
+        raise ValidationError({"why": "Choose what it is for."})
     if due and due < timezone.localdate():
-        raise ValidationError("The due date is in the past.")
+        raise ValidationError({"due": "This date is in the past."})
+    for_good = for_good and not mine
+    loan = Loan(item=item, quantity=quantity, person=name, holder=holder, source=source, note=reason,
+                due=None if for_good else due, for_good=for_good, lent_by=actor.user)
+    loan.full_clean()
+    loan.save()
+    return loan
+
+
+def _loan_note(loan, start):
+    return start + (f": {loan.note}" if loan.note else "") + (f", back by {loan.due:%d %b %Y}" if loan.due else "") + (
+        ", not coming back" if loan.for_good else "")
+
+
+@transaction.atomic
+def take(actor, item, location, quantity, *, holder=None, person="", reason="", due=None, for_good=False):
+    """Take something for yourself, or hand it to somebody. It stays known who has it.
+
+    `holder` is a user, `person` the name of somebody without an account. With `for_good`
+    nobody expects it back, so it also leaves the lists.
+    """
+    actor.require("boxes.use", "stock.update")
+    if _quantity(quantity) == 0:
+        raise ValidationError("Enter how many you are taking.")
     item = _lock(item)
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it first.")
+    _check_owner(actor, item)
     here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
     if quantity > here:
-        raise ValidationError(f"There are only {here} at {location}, so you can't lend {quantity}.")
-    loan = Loan(item=item, quantity=quantity, person=person.strip(), source=location, due=due, note=note.strip(),
-                lent_by=actor.user)
-    loan.full_clean()
+        raise ValidationError(f"There are only {here} of “{item}” at {location}, so you can't take {quantity}.")
     _write_stock(item, [(location, here - quantity)])
-    loan.save()
-    _touch(actor, item)
-    record(actor, "item.lent", item, {str(location): [here, here - quantity]},
-           note=f"{quantity} to {loan.person}" + (f", due {due:%d %b %Y}" if due else ""))
+    loan = _open_loan(actor, item, quantity, location, holder=holder, person=person, reason=reason, due=due,
+                      for_good=for_good)
+    _touch(None, item)
+    mine = bool(holder and actor.user and holder.pk == actor.user.pk)
+    record(actor, "item.taken" if mine else "item.given", item, {str(location): [here, here - quantity]},
+           note=_loan_note(loan, f"{quantity} for own use" if mine else f"{quantity} to {loan.person}"))
     return loan
 
 
 @transaction.atomic
-def give_back(actor, loan, location=None):
-    """Record a return, to where it came from or to another place."""
-    actor.require("stock.update")
+def take_many(actor, location, picks, **details):
+    """Several things from one place, for one person and one reason. `picks` is [(item, quantity)]."""
+    if not picks:
+        raise ValidationError("Tick what you are taking first.")
+    return [take(actor, item, location, quantity, **details) for item, quantity in sorted(picks, key=lambda p: p[0].pk)]
+
+
+def _lock_loan(loan):
+    """The item first, as everywhere, so that two people can't wait for each other."""
     item = _lock(loan.item)
-    loan = Loan.objects.select_for_update().get(pk=loan.pk)
+    loan = Loan.objects.select_for_update(of=("self",)).with_people().get(pk=loan.pk)
     if loan.returned_at:
-        raise ValidationError("This return is already recorded.")
+        raise ValidationError("This is already back, or with somebody else.")
+    return item, loan
+
+
+def _end(actor, loan, how, quantity=None):
+    """Finish an entry, or only a part of it. The rest then stays open."""
+    quantity = loan.quantity if quantity is None else _quantity(quantity)
+    if not 0 < quantity <= loan.quantity:
+        raise ValidationError(f"Enter a number from 1 to {loan.quantity}.")
+    ending = {"returned_at": timezone.now(), "returned_by": actor.user, "ended": how}
+    if quantity < loan.quantity:
+        Loan.objects.filter(pk=loan.pk).update(quantity=loan.quantity - quantity)
+        since = loan.lent_at
+        loan.pk, loan._state.adding, loan.quantity = None, True, quantity
+        loan.save()
+        ending["lent_at"] = since  # saving something new sets it to now
+    Loan.objects.filter(pk=loan.pk).update(**ending)
+    return quantity
+
+
+@transaction.atomic
+def give_back(actor, loan, location=None, quantity=None):
+    """Put it back where it came from, or in another place. Anybody who finds it may do this."""
+    actor.require("boxes.use", "stock.update")
+    item, loan = _lock_loan(loan)
     location = location or loan.source
+    if location.is_archived:
+        raise ValidationError(f"{location} is archived. Choose another place.")
+    quantity = _end(actor, loan, Loan.End.RETURNED, quantity)
     here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
-    loan.returned_at, loan.returned_by = timezone.now(), actor.user
-    loan.save(update_fields=["returned_at", "returned_by"])
-    _write_stock(item, [(location, _quantity(here + loan.quantity))])
-    _touch(actor, item)
-    record(actor, "item.returned", item, {str(location): [here, here + loan.quantity]},
-           note=f"{loan.quantity} from {loan.person}")
+    _write_stock(item, [(location, _quantity(here + quantity))])
+    _check_single(item)
+    _touch(None, item)
+    record(actor, "item.returned", item, {str(location): [here, here + quantity]}, note=f"{quantity} from {loan.held_by}")
     return loan
+
+
+@transaction.atomic
+def pass_on(actor, loan, *, holder=None, person="", reason="", due=None, for_good=False, quantity=None):
+    """From one person to another, without going back to the shelf first."""
+    actor.require("boxes.use", "stock.update")
+    item, loan = _lock_loan(loan)
+    if not (actor.user and actor.user.pk in (loan.holder_id, loan.lent_by_id)):
+        if not actor.can("holders.manage"):
+            raise ValidationError("Only the person who has it or an inventory manager can give it to somebody.")
+        actor.require("holders.manage")
+    return _pass_on(actor, item, loan, quantity, holder=holder, person=person, reason=reason, due=due, for_good=for_good)
+
+
+def _pass_on(actor, item, loan, quantity, **details):
+    _check_owner(actor, item)
+    old, name = loan.held_by, _recipient(details["holder"], details["person"])
+    if (loan.holder, old.lower(), loan.for_good) == (details["holder"], name.lower(), details["for_good"]):
+        raise ValidationError(f"{name} has it already.")
+    quantity = _end(actor, loan, Loan.End.PASSED, quantity)
+    new = _open_loan(actor, item, quantity, loan.source, **details)
+    _touch(None, item)
+    record(actor, "item.passed", item, note=_loan_note(new, f"{quantity} from {old} to {new.person}"))
+    return new
+
+
+@transaction.atomic
+def take_over(actor, item):
+    """“I have it now”: a colleague handed over a piece, and whoever has it scans its label."""
+    actor.require("boxes.use", "stock.update")
+    loan = item.loans.in_use().first()
+    if not item.is_piece or not actor.user or loan is None:
+        raise ValidationError("Nobody has this at the moment. Take it from its place instead.")
+    item, loan = _lock_loan(loan)
+    return _pass_on(actor, item, loan, None, holder=actor.user, person="", reason="Got it from a colleague", due=None,
+                    for_good=False)
+
+
+@transaction.atomic
+def close_entry(actor, loan):
+    """Stop following something that was given out, or that is lost or broken. The audit log keeps it all.
+
+    A piece has nowhere left to be then, so it is archived.
+    """
+    actor.require("holders.manage")
+    item, loan = _lock_loan(loan)
+    quantity = _end(actor, loan, Loan.End.CLOSED)
+    _touch(actor, item)
+    record(actor, "item.closed", item, note=f"{quantity} with {loan.held_by}")
+    if item.is_piece and not item.is_archived:
+        _set_archived(actor, item, True)
+    return loan
+
+
+@transaction.atomic
+def place_for(actor, room, cabinet="", spot=""):
+    """Find or make the place where somebody puts a thing back."""
+    actor.require("boxes.use", "stock.update")
+    room, cabinet, spot = Location.tidy(room.strip(), cabinet.strip(), spot.strip())
+    return Location.objects.active().filter(room__iexact=room, cabinet__iexact=cabinet, spot__iexact=spot).first() \
+        or _save_entry(actor, Location, room=room, cabinet=cabinet, spot=spot)
 
 
 # --- Photos and files -------------------------------------------------------
@@ -779,6 +963,7 @@ def give_back(actor, loan, location=None):
 def add_attachment(actor, item, upload):
     if not actor.can("items.add"):
         actor.require("items.edit")
+    _check_owner(actor, item)
     return _attach(actor, item, upload)
 
 
@@ -803,6 +988,7 @@ def _attach(actor, item, upload):
 @transaction.atomic
 def delete_attachment(actor, attachment):
     actor.require("items.edit")
+    _check_owner(actor, attachment.item)
     record(actor, "attachment.removed", attachment.item, {"file": [attachment.name, None]})
     files = [(attachment.file.storage, attachment.file.name)]
     attachment.delete()
@@ -826,7 +1012,12 @@ def put_in(actor, location, item, quantity):
         raise ValidationError("Enter how many you are putting in.")
     if item.is_piece:
         return _bring(actor, location, item)
-    return _adjust(actor, item, location, quantity, "", "item.put")
+    for loan in item.loans.in_use().filter(holder=actor.user) if actor.user else []:
+        if quantity:  # first what this person took; only the rest is new
+            back = min(quantity, loan.quantity)
+            give_back(actor, loan, location, back)
+            quantity -= back
+    return _adjust(actor, item, location, quantity, "", "item.put") if quantity else None
 
 
 def _bring(actor, location, item):
@@ -834,24 +1025,27 @@ def _bring(actor, location, item):
     item = _lock(item)
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it before changing its stock.")
-    for loan in item.loans.open().select_for_update():
-        loan.returned_at, loan.returned_by = timezone.now(), actor.user
-        loan.save(update_fields=["returned_at", "returned_by"])
-        record(actor, "item.returned", item, note=f"{loan.quantity} from {loan.person}")
+    for loan in item.loans.open().select_for_update(of=("self",)).select_related("holder"):
+        _end(actor, loan, Loan.End.RETURNED)
+        record(actor, "item.returned", item, note=f"{loan.quantity} from {loan.held_by}")
     before = _stock_of(item)
     _write_stock(item, [*((place, 0) for place in before if place != location), (location, 1)])
     after = _stock_of(item)
     if after != before:
-        _touch(actor, item)
+        _touch(None, item)
         record(actor, "item.put", item, _stock_changes(before, after))
     return 1
 
 
 @transaction.atomic
 def take_out(actor, location, item, quantity):
+    """Something that is used up, such as cables. Nobody is asked anything, and it is only counted down."""
     location = _open_place(actor, location)
     if _quantity(quantity) == 0:
         raise ValidationError("Enter how many you are taking.")
+    if not item.is_consumable:
+        raise ValidationError(f"Say who “{item}” is for.")
+    _check_owner(actor, item)
     return _adjust(actor, item, location, -quantity, "", "item.taken")
 
 
@@ -978,8 +1172,12 @@ def _details_picture(category):
 @transaction.atomic
 def save_entry(actor, model, instance=None, *, image=None, remove_image=False, details=None, **values):
     """Create or change a category, group or location. Categories can have a picture and extra details."""
-    capability, label, fields = KINDS[model]
-    actor.require(capability)
+    actor.require(KINDS[model][0])
+    return _save_entry(actor, model, instance, image=image, remove_image=remove_image, details=details, **values)
+
+
+def _save_entry(actor, model, instance=None, *, image=None, remove_image=False, details=None, **values):
+    _, label, fields = KINDS[model]
     created = instance is None
     obj = model() if created else model.objects.select_for_update().get(pk=instance.pk)
     before = {} if created else snapshot(obj, fields)

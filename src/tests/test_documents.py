@@ -174,7 +174,7 @@ class Reports(AppTestCase):
                                     {**ReportForm.defaults(), **options})
 
     def test_each_category_gets_its_own_columns(self):
-        _, sections = reports.build([self.pen.pk, self.switch.pk], ReportForm.defaults())
+        _, sections = reports.build([self.pen.pk, self.switch.pk], ReportForm.defaults(), CLI)
         columns = {s.title: [k for k, _ in s.columns] for s in sections}
         self.assertNotIn("serial_number", columns["Stationery"])  # empty for all of them, so left out
         self.assertIn("serial_number", columns["Switches"])
@@ -198,7 +198,7 @@ class Reports(AppTestCase):
 
     def test_group_by_location_counts_each_place(self):
         inventory.adjust_stock(CLI, self.pen, self.box, 7)
-        _, sections = reports.build([self.pen.pk], {**ReportForm.defaults(), "group_by": "location"})
+        _, sections = reports.build([self.pen.pk], {**ReportForm.defaults(), "group_by": "location"}, CLI)
         self.assertEqual({s.title: s.units for s in sections}, {str(self.shelf): 48, str(self.box): 7})
 
     def test_long_reports_run_over_several_pages_with_headings(self):

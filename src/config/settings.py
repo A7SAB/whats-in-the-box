@@ -9,7 +9,7 @@ from pathlib import Path
 from .env import env, env_bool, optional_secret, secret
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.6.0"
 
 DEBUG = env_bool("DJANGO_DEBUG", False)
 SECRET_KEY = secret("DJANGO_SECRET_KEY")

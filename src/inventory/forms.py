@@ -1,6 +1,8 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
+from accounts.models import User
+
 from . import services
 from .csv_io import read_text
 from .icons import CATEGORY_ICONS
@@ -22,6 +24,17 @@ class ChoiceOrNew(forms.ModelChoiceField):
 
 def _numeric(value):
     return int(value) if value.isascii() and value.isdigit() and len(value) < 10 else 0
+
+
+class PersonChoice(forms.ModelChoiceField):
+    """People with an account, by the name that others know."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("empty_label", "Choose a person")
+        super().__init__(User.objects.filter(is_active=True), **kwargs)
+
+    def label_from_instance(self, user):
+        return user.display_name
 
 
 class GroupChoices(forms.ModelMultipleChoiceField):
@@ -110,6 +123,11 @@ class ItemForm(SharedForm):
     notes = forms.CharField(max_length=4000, required=False, widget=forms.Textarea(attrs={"rows": 3}))
     groups = GroupChoices(Group.objects.none(), required=False)
     new_group = forms.CharField(label="New group", max_length=80, required=False)
+    owned = forms.ChoiceField(label="Owned by", required=False, initial="company", widget=forms.RadioSelect,
+                              choices=[("company", "The company"), ("me", "Me"), ("other", "Somebody else")])
+    owner_user = PersonChoice(label="Their name", required=False)
+    owner_person = forms.CharField(label="Not in the list? Type a name", max_length=120, required=False,
+                                   widget=forms.TextInput(attrs={"autocomplete": "off"}))
 
     def __init__(self, *args, actor, product=None, held=(), **kwargs):
         super().__init__(*args, product=product, **kwargs)
@@ -132,6 +150,19 @@ class ItemForm(SharedForm):
     def own_details(self):
         """[(category, [fields])] for the parts of the form that belong to one category."""
         return [(c, [self[f"x_{own.key}"] for own in c.fields.all()]) for c in self.detailed]
+
+    def _clean_owner(self, data):
+        if data.get("owned") == "other" and bool(data.get("owner_user")) == bool(data.get("owner_person")):
+            self.add_error("owner_user", "Choose somebody from the list or type a name, not both."
+                           if data.get("owner_user") else "Choose who owns it, or type a name.")
+
+    def owner_values(self):
+        data = self.cleaned_data
+        if data.get("owned") == "me":
+            return {"owner": self.actor.user, "owner_name": ""}
+        if data.get("owned") == "other":
+            return {"owner": data["owner_user"], "owner_name": data["owner_person"]}
+        return {"owner": None, "owner_name": ""}
 
     def _need_name(self, data):
         if not data.get("name") and "name" not in self.errors:
@@ -183,6 +214,7 @@ class AddForm(ItemForm):
 
     def clean(self):
         data = forms.ModelForm.clean(self)
+        self._clean_owner(data)
         model = data.get("model")
         if isinstance(model, Product):
             data["category"] = model.category  # the model decides, whatever else was filled in
@@ -216,9 +248,17 @@ class EditForm(ItemForm):
             "about": item.description, "notes": item.notes, "model": item.product_id,
             # Whoever opens a scanned-in thing here is sorting it, so it leaves “Unsorted” unless ticked again.
             "groups": [g.pk for g in groups if g != unsorted],
+            "owned": "company" if not item.is_personal else "me" if item.owner == kwargs["actor"].user else "other",
+            "owner_user": item.owner_id, "owner_person": "" if item.owner_id else item.owner_name,
             **{f"x_{key}": value for key, value in item.extra.items()}}
         super().__init__(*args, product=item.product, held=groups, initial=initial, **kwargs)
         self.item, self.was_unsorted = item, unsorted in groups
+        if self.actor.can("holders.manage"):
+            if item.owner_id:  # an account that was deactivated stays in the list
+                self.fields["owner_user"].queryset |= User.objects.filter(pk=item.owner_id)
+        else:
+            for name in ("owned", "owner_user", "owner_person"):
+                del self.fields[name]
         self.shared = not item.product.items.exclude(pk=item.pk).exists()
         self.fields["model"].queryset = (
             Product.objects.filter(category__is_archived=False) | Product.objects.filter(pk=item.product_id)
@@ -237,6 +277,7 @@ class EditForm(ItemForm):
 
     def clean(self):
         data = forms.ModelForm.clean(self)
+        self._clean_owner(data)
         if data.get("model") == NEW:
             self.add_error("model", "Choose a model from the list.")
         elif self.shared and not self.moving():
@@ -434,10 +475,89 @@ def details_formset(data=None, category=None):
     return factory(data, prefix="own", initial=initial)
 
 
-class LendForm(AdjustForm):
-    person = forms.CharField(label="Who is it for", max_length=120, widget=forms.TextInput(
-        attrs={"autocomplete": "off", "list": "borrowers"}))
-    due = forms.DateField(label="Due back", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+OTHER = "other"
+REASONS = ["Daily work", "Repair", "Installation"]
+
+
+class TakeForm(forms.Form):
+    """Who gets it and what for. One tap each in the usual case, because typed answers become “asdf”."""
+
+    who = forms.ChoiceField(label="Who is it for", choices=[("me", "Me"), (OTHER, "Somebody else")], initial="me",
+                            widget=forms.RadioSelect)
+    user = PersonChoice(label="Their name", required=False)
+    person = forms.CharField(label="Not in the list? Type a name", max_length=120, required=False,
+                             widget=forms.TextInput(attrs={"autocomplete": "off"}))
+    back = forms.ChoiceField(label="Is it coming back?", required=False, widget=forms.RadioSelect,
+                             choices=[("yes", "Yes"), ("no", "No")])
+    why = forms.ChoiceField(label="What for", required=False, widget=forms.RadioSelect,
+                            choices=[*((reason, reason) for reason in REASONS), (OTHER, "Other")])
+    why_text = forms.CharField(label="In a few words", max_length=200, required=False)
+    due = forms.DateField(label="Back by", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+
+    def __init__(self, *args, actor, for_others=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.actor = actor
+        self.fields["user"].queryset = User.objects.filter(is_active=True).exclude(pk=actor.user.pk)
+        for name in ("user", "person", "back", "why", "why_text"):  # clean() asks for what applies
+            self.fields[name].must = True
+        if for_others:  # when somebody passes on what they have themselves
+            del self.fields["who"]
+
+    def clean(self):
+        data = super().clean()
+        if "who" in self.errors:
+            return data
+        if data.get("who") != "me":
+            if data.get("user") and data.get("person"):
+                self.add_error("person", "Choose somebody from the list or type a name, not both.")
+            elif not data.get("user") and not data.get("person"):
+                self.add_error("user", "Choose who it is for, or type a name.")
+            if not data.get("back"):
+                self.add_error("back", "Say whether it is coming back.")
+        if data.get("why") == OTHER and not data.get("why_text"):
+            self.add_error("why_text", "Say in a few words what it is for.")
+        return data
+
+    def details(self):
+        """As the service wants them."""
+        data = self.cleaned_data
+        mine = data.get("who") == "me"
+        return {"holder": self.actor.user if mine else data["user"], "person": "" if mine else data["person"],
+                "reason": data["why_text"] if data["why"] == OTHER else data["why"], "due": data["due"],
+                "for_good": not mine and data["back"] == "no"}
+
+
+class ReturnForm(forms.Form):
+    """Putting something back in another place, or only a part of it."""
+
+    amount = forms.IntegerField(label="How many", min_value=1, widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
+    location = LocationOrNew(label="Where to")
+    new_room = forms.CharField(label="Room", max_length=80, required=False, widget=forms.TextInput(
+        attrs={"list": "rooms", "autocomplete": "off"}))
+    new_cabinet = forms.CharField(label="Inside which cabinet, rack or shelf", max_length=80, required=False,
+                                  widget=forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"}))
+    new_spot = forms.CharField(label="Its own name", max_length=80, required=False)
+
+    def __init__(self, *args, loan, **kwargs):
+        kwargs.setdefault("initial", {"amount": loan.quantity, "location": loan.source_id})
+        super().__init__(*args, **kwargs)
+        self.fields["amount"].widget.attrs["max"] = loan.quantity
+        self.fields["location"].choices = [*self.fields["location"].choices, (NEW, "+ New location")]
+        self.fields["new_room"].must = True
+        if loan.quantity == 1:
+            del self.fields["amount"]
+
+    def clean(self):
+        data = super().clean()
+        if data.get("location") == NEW and not data.get("new_room"):
+            self.add_error("new_room", "Say which room it is.")
+        return data
+
+    def place(self, actor):
+        data = self.cleaned_data
+        if data["location"] != NEW:
+            return data["location"]
+        return services.place_for(actor, data["new_room"], data["new_cabinet"], data["new_spot"])
 
 
 class NumberedForm(forms.Form):

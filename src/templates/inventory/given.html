@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Given out{% endblock %}
+{% block content %}<nav class="crumbs" aria-label="Where this page belongs"><a href="{% url 'loans' %}">Who has what</a></nav>
+<div class="page-head"><h1>Given out</h1><div class="actions"><a class="btn btn-primary" href="{% url 'holders_report' %}?show=given">{% icon "file-check" %} Report</a></div></div>
+<p>These aren't expected back, so they are no longer in the catalogue. If one does come back, use Put back.</p>
+{% if loans %}<ul class="loan-list">{% for loan in loans %}{% include "inventory/loan_row.html" with next="given" show_holder=True %}{% endfor %}</ul>
+{% else %}<div class="empty"><h2>Nothing was given out</h2></div>{% endif %}{% endblock %}

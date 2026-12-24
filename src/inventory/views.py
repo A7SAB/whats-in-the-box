@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Prefetch, Q, Sum
 from django.db.models.functions import Lower
 from django.http import FileResponse, Http404, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
@@ -28,16 +28,17 @@ from .forms import (
     EditForm,
     GroupForm,
     ImportForm,
-    LendForm,
     LocationForm,
     MoveForm,
     ProductForm,
+    ReturnForm,
     SaveFilterForm,
+    TakeForm,
     details_formset,
     stock_formset,
 )
 from .icons import ICON_SETS
-from .models import COLOURS, Attachment, Category, Group, Item, Loan, Location, Logo, Pack, Product, SavedFilter
+from .models import COLOURS, Attachment, Category, Group, Item, Loan, Location, Logo, Pack, Product, SavedFilter, Stock
 from .places import by_room, place_names
 from .search import find_items, find_models, sort_models, with_pieces
 
@@ -70,7 +71,8 @@ def read_filters(request, given=None):
         "brand": get("brand", "").replace("\0", "").strip()[:120],
         # A location is either one exact spot (a number) or a whole room.
         "location": _number(place), **_room(place),
-        "stock": get("stock") if get("stock") in {"in", "low", "out", "lent"} else "",
+        "stock": get("stock") if get("stock") in {"in", "low", "out", "lent"}
+        or get("stock") == "given" and request.actor.can("holders.view") else "",
         "serial": get("serial") if get("serial") in {"missing", "known"} else "",
         "archived": get("archived") == "1" and request.actor.can("items.delete"),
     }
@@ -85,7 +87,7 @@ def _room(value):
 def _choices(filters):
     """What the filter lists offer. Brands and models follow the category and the brand."""
     rooms = by_room(Location.objects.active())
-    models = Product.objects.current()
+    models = Product.objects.listed()
     if filters["category"]:
         models = models.filter(category=filters["category"])
     brands = {}  # “Cisco” and “cisco” are one
@@ -108,11 +110,14 @@ def catalogue(request):
     found = with_pieces(sort_models(find_models(**filters), sort, filters["text"]), filters)
     page = paginate(request, found, SiteSettings.load().page_size)
     used = _tidy_query(request.GET)
+    matching = find_items(**filters).filter(owner_name="").order_by().values("pk")
     return render(request, "inventory/catalogue.html", {
         "page": page, "filters": filters, "sort": sort, **_choices(filters),
         "can_pick": any(request.actor.can(c) for c in ("inventory.export", "labels.print", "items.edit")),
         "location_value": request.GET.get("location", ""), "filtered": any(filters.values()),
         "narrowed": sum(1 for name in FILTERS[1:-1] if request.GET.get(name)),
+        "available": Stock.objects.filter(item__in=matching).aggregate(n=Sum("quantity"))["n"],
+        "in_use": Loan.objects.in_use().filter(item__in=matching).aggregate(n=Sum("quantity"))["n"],
         "saved": request.user.saved_filters.all(), "used": used, "nav": "catalogue"})
 
 
@@ -192,15 +197,19 @@ def model_detail(request, pk):
     product = get_object_or_404(Product.objects.with_totals().select_related(
         "category", "usual_location", "created_by", "updated_by"), pk=pk)
     items = list(product.items.with_totals().prefetch_related(
-        "stock__location", "groups", Prefetch("loans", Loan.objects.open(), to_attr="open_loans"))
-        .order_by("is_archived", "number", "pk"))
-    if len(items) == 1 and not items[0].is_piece:
+        "stock__location", "groups", Prefetch("loans", Loan.objects.open().select_related("holder"), to_attr="open_loans"))
+        .select_related("owner").order_by("is_archived", "number", "pk"))
+    gone = set(product.items.active().given_out().values_list("pk", flat=True))
+    given, items = [i for i in items if i.pk in gone], [i for i in items if i.pk not in gone]
+    if len(items) == 1 and not given and not items[0].is_piece:
         return redirect("item", items[0].pk)  # that page has everything about both
     current = [i for i in items if not i.is_archived]
     return render(request, "inventory/model.html", {
         "product": product, "items": current, "archived": items[len(current):], "nav": "catalogue",
+        "given": given if request.actor.can("holders.view") else [],
         "places": any(q.quantity for i in current for q in i.stock.all()),
-        "lent": sum(loan.quantity for i in current for loan in i.open_loans),
+        "lent": sum(loan.quantity for i in current if not i.is_personal for loan in i.open_loans if not loan.for_good),
+        "personal": sum(1 for i in current if i.is_personal),
         "without_serial": sum(1 for i in current if i.is_piece and not i.serial_number),
         "label_ids": ",".join(str(i.pk) for i in current[:MAX_TICKED]),
         "is_low": product.low_stock_at is not None and product.total <= product.low_stock_at,
@@ -298,14 +307,21 @@ def model_image(request, pk):
 @require_safe
 def item_detail(request, pk):
     item = get_object_or_404(Item.objects.with_totals().select_related(
-        "product__category", "product__usual_location", "created_by", "updated_by"), pk=pk)
+        "product__category", "product__usual_location", "owner", "created_by", "updated_by"), pk=pk)
     files = list(item.attachments.all())
     product = item.product
     siblings = product.items.exclude(pk=pk).count()
     whole = Product.objects.with_totals().get(pk=product.pk).total if siblings else item.total
-    may_change = not item.is_archived and request.actor.can("stock.update")
+    # Somebody else's own thing: looking is fine, and so is putting it back.
+    locked = item.is_personal and item.owner != request.user and not request.actor.can("holders.manage")
+    may_change = not item.is_archived and request.actor.can("stock.update") and not locked
+    loans = list(item.loans.open().with_people())
     return render(request, "inventory/item.html", {
-        "item": item, "product": product, "siblings": siblings, "whole": whole,
+        "item": item, "product": product, "siblings": siblings, "whole": whole, "locked": locked,
+        "may_take": may_take(request.actor) and not item.is_archived and not locked and item.total,
+        "may_return": may_take(request.actor),
+        "can_take_over": item.is_piece and not locked and any(
+            not loan.for_good and loan.holder != request.user for loan in loans) and may_take(request.actor),
         "groups": item.groups.all(), "stock": item.stock.select_related("location"),
         "history": _history(request, "item", [item.pk]), "nav": "catalogue",
         "images": [f for f in files if f.is_image], "documents": [f for f in files if not f.is_image],
@@ -313,9 +329,7 @@ def item_detail(request, pk):
         "can_split": may_change and request.actor.can("items.edit") and not item.is_piece and item.total
         and (item.total > 1 or product.category.by_piece),
         "move_form": MoveForm(item=item, auto_id="move_%s"), "add_form": AdjustForm(item=item, auto_id="add_%s"),
-        "loans": item.loans.open().select_related("source", "lent_by"), "lend_form": LendForm(item=item, auto_id="lend_%s"),
-        "borrowers": Loan.objects.order_by("person").values_list("person", flat=True).distinct()[:200]
-        if request.actor.can("stock.update") else []})
+        "loans": loans})
 
 
 @needs("items.add")
@@ -364,6 +378,8 @@ def _starting_point(request):
         start["category"] = get("category")
     if group := _number(get("group")):
         start["groups"] = [group]
+    if get("mine"):
+        start["owned"] = "me"
     return start, place
 
 
@@ -374,7 +390,7 @@ def _add(actor, form, stock):
     form.stock = stock.rows(actor, len(serials))
     product = data["model"] if isinstance(data.get("model"), Product) else _new_model(actor, form)
     items = services.add_items(actor, product, stock=form.stock, serials=serials, groups=form.chosen_groups(),
-                               notes=data["notes"], extra=form.extra_values())
+                               notes=data["notes"], extra=form.extra_values(), **form.owner_values())
     if serials and not items:
         raise ValidationError({"serials": "Say where these are, below."})
     return product, items
@@ -436,6 +452,8 @@ def _save(actor, item, form, stock):
         raise ValidationError("Someone else changed this item while you were editing it. "
                               "Open it again to see their changes, then redo yours.", code="conflict")
     try:
+        if data.get("owned"):
+            services.set_owner(actor, item, **form.owner_values())
         services.update_item(actor, item, stock=stock.rows(actor) if stock is not None else None, product=target,
                              groups=form.chosen_groups(), extra=form.extra_values(), **form.own_values())
     except ValidationError as exc:
@@ -464,6 +482,8 @@ def item_adjust(request, pk):
     if form.is_valid():
         data = form.cleaned_data
         take = request.POST.get("direction") == "take"
+        if take and not item.is_consumable:
+            return redirect("item_take", pk)  # there it is asked who gets it
         attempt(request, services.adjust_stock, request.actor, item, data["location"],
                 -data["amount"] if take else data["amount"], data["note"],
                 success=f"{'Took' if take else 'Added'} {data['amount']} at {data['location']}.")
@@ -472,36 +492,146 @@ def item_adjust(request, pk):
     return redirect("item", pk)
 
 
-@needs("stock.update")
+# --- Who has what -------------------------------------------------------------
+
+def may_take(actor):
+    return actor.can("boxes.use") or actor.can("stock.update")
+
+
+@needs("boxes.use", "stock.update")
+def item_take(request, pk):
+    """Take one thing, or give it to somebody, from its own page."""
+    item = get_object_or_404(Item.objects.with_product().with_totals(), pk=pk)
+    places = [s for s in item.stock.select_related("location") if s.quantity]
+    if not places or item.is_archived:
+        messages.error(request, f"There is no “{item}” in stock to take.")
+        return redirect("item", pk)
+    form = TakeForm(request.POST or None, actor=request.actor)
+    amount = _number(request.POST.get("amount")) if request.method == "POST" else 1
+    source = next((s.location for s in places if s.location_id == _number(request.POST.get("location"))), None) \
+        if request.method == "POST" else places[0].location
+    if request.method == "POST" and form.is_valid():
+        try:
+            if source is None or not amount:
+                raise ValidationError("Choose where you take it from, and how many.")
+            loan = services.take(request.actor, item, source, amount, **form.details())
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, taken_text([loan]))
+            return redirect("item", pk)
+    return render(request, "inventory/take.html", {
+        "item": item, "form": form, "places": places, "amount": amount, "source": source, "nav": "catalogue"})
+
+
+def taken_text(loans):
+    """What just happened, and what is expected now."""
+    names = ", ".join(str(loan.item) if loan.item.is_piece else f"{loan.quantity} × {loan.item}" for loan in loans[:4])
+    names += f" and {len(loans) - 4} more" if len(loans) > 4 else ""
+    first = loans[0]
+    if first.holder_id == first.lent_by_id:
+        return f"Took {names}. You find it under “My items” until you put it back."
+    return f"Gave {names} to {first.held_by}." + ("" if first.for_good else " It stays listed as in use.")
+
+
+@needs("boxes.use", "stock.update")
 @require_POST
-def item_lend(request, pk):
-    item = get_object_or_404(Item, pk=pk)
-    form = LendForm(request.POST, item=item)
-    if form.is_valid():
-        data = form.cleaned_data
-        attempt(request, services.lend, request.actor, item, data["location"], data["amount"], data["person"],
-                data["due"], data["note"], success=f"Lent {data['amount']} to {data['person']}.")
-    else:
-        messages.error(request, "Enter who it is for, how many, and a valid date.")
+def item_take_over(request, pk):
+    """“I have it now”, after scanning the label on something that a colleague had."""
+    item = get_object_or_404(Item.objects.with_product(), pk=pk)
+    attempt(request, services.take_over, request.actor, item, success=f"{item} is now under your name.")
     return redirect("item", pk)
 
 
-@needs("stock.update")
-@require_POST
+RETURN_TO = {"loans": "loans", "given": "given", "mine": "my_items"}
+
+
+def _after_loan(request, loan):
+    page = RETURN_TO.get(request.POST.get("next") or request.GET.get("next"))
+    return redirect(page) if page else redirect("item", loan.item_id)
+
+
+@needs("boxes.use", "stock.update")
 def loan_return(request, pk):
-    loan = get_object_or_404(Loan.objects.select_related("item__product", "source"), pk=pk)
-    place = Location.objects.active().filter(pk=_number(request.POST.get("location")) or 0).first()
-    attempt(request, services.give_back, request.actor, loan, place,
-            success=f"Returned to {place or loan.source}.")
-    return redirect("loans") if request.POST.get("next") == "loans" else redirect("item", loan.item_id)
+    """One tap puts it back where it came from. The page behind “Somewhere else” asks where, and how many."""
+    loan = get_object_or_404(Loan.objects.with_people(), pk=pk)
+    if request.method == "POST" and "location" not in request.POST:
+        attempt(request, services.give_back, request.actor, loan, success=f"Put back in {loan.source}.")
+        return _after_loan(request, loan)
+    form = ReturnForm(request.POST or None, loan=loan)
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():  # a new place isn't kept if the rest goes wrong
+                place = form.place(request.actor)
+                services.give_back(request.actor, loan, place, form.cleaned_data.get("amount"))
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, f"Put back in {place}.")
+            return _after_loan(request, loan)
+    return render(request, "inventory/return.html", {
+        "loan": loan, "form": form, "next": request.POST.get("next") or request.GET.get("next", ""), "nav": "loans",
+        **place_names()})
+
+
+@needs("boxes.use", "stock.update")
+def loan_pass(request, pk):
+    """Give what you have to somebody else."""
+    loan = get_object_or_404(Loan.objects.with_people().open(), pk=pk)
+    if request.user.pk not in (loan.holder_id, loan.lent_by_id):
+        request.actor.require("holders.manage")
+    form = TakeForm(request.POST or None, actor=request.actor, for_others=True)
+    amount = (_number(request.POST.get("amount")) or 0) if request.POST.get("amount") else loan.quantity
+    if request.method == "POST" and form.is_valid():
+        try:
+            new = services.pass_on(request.actor, loan, quantity=amount, **form.details())
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, f"{new.item} is now with {new.held_by}.")
+            return _after_loan(request, loan)
+    return render(request, "inventory/pass.html", {
+        "loan": loan, "form": form, "amount": amount, "next": request.POST.get("next") or request.GET.get("next", ""),
+        "nav": "loans"})
+
+
+@needs("holders.manage")
+@require_POST
+def loan_close(request, pk):
+    loan = get_object_or_404(Loan.objects.with_people(), pk=pk)
+    attempt(request, services.close_entry, request.actor, loan, success=f"Closed the entry for {loan.item}.")
+    return _after_loan(request, loan)
 
 
 @require_safe
 def loans(request):
+    """Everybody sees what is in use and where it belongs. Names are for those who may see them."""
+    ended = Loan.objects.exclude(returned_at=None).with_people().order_by("-returned_at")
     return render(request, "inventory/loans.html", {
-        "loans": Loan.objects.open().select_related("item__product", "source", "lent_by"), "nav": "loans",
-        "returned": Loan.objects.exclude(returned_at=None).select_related("item__product", "returned_by")
-                                .order_by("-returned_at")[:15]})
+        "loans": Loan.objects.in_use().with_people(), "nav": "loans", "names": request.actor.can("holders.view"),
+        "may_return": may_take(request.actor), "given_count": Loan.objects.given().count(),
+        "returned": ended[:15] if request.actor.can("holders.view") else []})
+
+
+@needs("holders.view")
+@require_safe
+def given(request):
+    return render(request, "inventory/given.html", {
+        "loans": Loan.objects.given().with_people().order_by("-lent_at"), "nav": "loans",
+        "may_return": may_take(request.actor)})
+
+
+@require_safe
+def my_items(request):
+    """What I took and should bring back, and what is my own."""
+    me = request.user
+    return render(request, "inventory/mine.html", {
+        "taken": Loan.objects.in_use().filter(holder=me).with_people(),
+        "handed": Loan.objects.in_use().filter(lent_by=me).exclude(holder=me).with_people(),
+        "owned": me.owned_items.active().with_product().with_totals().prefetch_related(
+            "stock__location", "groups", Prefetch("loans", Loan.objects.open().select_related("holder"),
+                                                  to_attr="open_loans")).order_by("product__name", "number", "pk"),
+        "may_return": may_take(request.actor), "nav": "mine"})
 
 
 @require_safe

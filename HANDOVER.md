@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 24 December 2026, version 1.5.0. Read this first when you continue, with or without Claude.
+State of the project on 24 December 2026, version 1.6.0. Read this first when you continue, with or without Claude.
 
 ## What it is
 
@@ -13,7 +13,8 @@ State of the project on 24 December 2026, version 1.5.0. Read this first when yo
 | Inventory | Categories with pictures, models with numbered pieces or counted stock, free groups, several locations per item, low stock, photos and PDFs, search, combined and saved filters, CSV in and out |
 | Packs | Ready-made lists and logos, own packs, sharing. One format, described in docs/packs.md |
 | Locations | Room, cabinet or shelf, then box, drawer or shelf. Numbered, with QR labels. Scanning opens Put, Take and Check. Unknown things go to “Unsorted” |
-| Lending | Who has it, when it is due, overdue list |
+| Who has what | Take for yourself, give to somebody, pass on, put back in part or elsewhere, given-out list, My items, report. Names need a permission |
+| Personal things | Owned by a user or a name, outside the stock, on the label |
 | Printing | Labels at a chosen size, shelf strips that grow with their text, reports with ticked details, all on A4 with a real preview. Reports can be emailed |
 | Access | View Only, Standard User, Inventory Manager, Administrator, and own roles. Two-step sign-in. Phones that stay signed in, with limited rights |
 | Look | 7 themes in light and dark, 7 fonts, 4 text sizes, own name and logo. The address is a setting |
@@ -22,8 +23,12 @@ State of the project on 24 December 2026, version 1.5.0. Read this first when yo
 
 ## Decisions worth knowing
 
-- **Standard User** does everything except accounts, roles, settings, backups and the audit log. That was the owner's request. Deleting items is included.
+- **Standard User** does everything except accounts, roles, settings, backups, the audit log, and the names of who has what. That was the owner's request. Deleting items is included.
 - **Category, model, piece.** The table for a model is called `Product`, because `Model` means something else in Django. `Item` is one piece (it has a `number`) or one counted record (it hasn't). `Item` kept its ids, so stock, loans, files, history and old addresses stay linked.
+- **Consumables aren't asked about.** Something is used up when its category is only counted. Anything else needs a person and a reason, with one-tap answers, because typed ones become gibberish. The owner asked for this in 1.6.
+- **A loan row ends, it is never deleted.** Returned, passed on or closed. A partial return splits the row. `person` always has the name as text; `holder` is there when it is a user.
+- **Names go through `Loan.shown_to`.** Use it, or the `holder_of` tag, wherever a name could show. `tests/test_who_has_what.py` walks through the pages.
+- **An owner is set when something is registered.** After that only managers change it, so nobody can claim company equipment. Personal things aren't in any total.
 - **Only the name is required.** A category can ask for more. People typed gibberish to get past required fields, so be careful with new ones.
 - **The upgrade from 1.3 is a plain function**, `inventory/upgrade_to_1_4.py`. The migration uses it, and so does restoring an inventory from 1.2 or 1.3. Don't let it use the models: they will change.
 - **Scanning a label needs no account for looking**, at the owner's request. The address has a random code, `/b/14-XXXXXXXXXX`; the plain `/b/14` asks for a sign-in.
@@ -41,13 +46,13 @@ State of the project on 24 December 2026, version 1.5.0. Read this first when yo
 
 ## How it was tested
 
-- 278 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
-- The upgrade to 1.5.0 on filled databases from 1.2.0 and 1.3.0. Stock, loans, files, locations, serial numbers, users and history were the same before and after. The tests restore inventory backups from 1.2 and 1.3.
+- 312 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
+- The upgrade to 1.6.0 on a filled 1.5.0: all 223 records compared before and after, with loans, stock and roles. The upgrade to 1.5.0 on filled databases from 1.2.0 and 1.3.0. Stock, loans, files, locations, serial numbers, users and history were the same before and after. The tests restore inventory backups from 1.2 and 1.3.
 - Changing the address with the real Caddy and its configuration: the new name got a certificate at the first visit, the old one kept working, and an unknown name got none.
 - The narrowest strip with a QR code, 14 mm, read back from a 300 dpi image.
 - GitHub installs the previous release from the real `docker-compose.yml` with the official images, fills it, updates it with `scripts/update.sh`, and goes back again, on every push.
 - For 1.3.0, on the real compose file with every restriction on: upgrades from 1.1.1 and 1.2.0 with data, email to a test mail server, both partial restores in a browser, rebuilding on empty servers in two ways (with 1.2.0), and printed labels that keep working after the server's IP address changes.
-- Every page of 1.3.0 at ten phone, tablet and text-size combinations in Chrome. 42 pages of 1.5.0: at 320 and 390 px, with normal and the largest text, light and dark, and OpenDyslexic.
+- Every page of 1.3.0 at ten phone, tablet and text-size combinations in Chrome. 42 pages of 1.5.0: at 320 and 390 px, with normal and the largest text, light and dark, and OpenDyslexic. The 19 pages of 1.6.0 about taking, giving and owning the same way.
 - Printed pages measured from the PDF: A4, and the smallest label read back from a 300 dpi image.
 
 ## Not tested, or still open
@@ -58,15 +63,15 @@ State of the project on 24 December 2026, version 1.5.0. Read this first when yo
 
 ## Ideas that were not built
 
-A camera scanner inside the page, a reminder email for overdue loans, history for ordinary users, an Arabic interface.
+A camera scanner inside the page, a reminder email for overdue things, history for ordinary users, an Arabic interface.
 
 An API for packs: a list of packs on the internet that an installation can read. The code is ready for it, but the web container has no way out on purpose, so another container would have to fetch them.
 
-**Last built:** version 1.5.0. See the [changes](CHANGELOG.md).
+**Last built:** version 1.6.0. See the [changes](CHANGELOG.md).
 
 ## The repository
 
-- `main` is what you deploy. Each release has a tag, such as `v1.3.0`. Versions 1.4.0 and 1.5.0 are on the branch `v1.4.0-work` until the owner approves them; then merge it and tag it `v1.5.0`.
+- `main` is what you deploy. Each release has a tag, such as `v1.3.0`. Versions 1.4.0 to 1.6.0 are on the branch `v1.4.0-work` until the owner approves them; then merge it and tag it `v1.6.0`.
 - Nothing that belongs to one server is in it: `.env`, `secrets/`, `certs/` and backups are ignored. Keep it that way. The files and the whole history were searched for secrets and personal details before publishing.
 - GitHub runs `.github/workflows/checks.yml` on every push and every Monday. On 24 December 2026 the application's own image is clean, after removing pip. The security job is still red because of the two official images: `gosu` in `postgres:17-trixie` (its maintainer doesn't rebuild for findings that can't affect it) and Alpine packages and Caddy itself in `caddy:2-alpine`, which need newer official images. Nothing is hidden: the exceptions are the owner's decision.
 - The licence is MIT. The owner makes the repository public, under Settings, General. Then turn on private vulnerability reporting under Settings, Security, because SECURITY.md points to it.

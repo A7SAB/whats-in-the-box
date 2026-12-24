@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Put back {{ loan.item }}{% endblock %}
+{% block content %}<div class="narrow">
+<h1 dir="auto">Put back {{ loan.item }}</h1>
+<p>It came from {% include "partials/tag.html" with place=loan.source %}</p>
+{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+{% if form.amount %}{% field form.amount %}{% endif %}
+<div class="field{% if form.location.errors %} has-error{% endif %}"><label for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>{{ form.location }}{% for e in form.location.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+<div class="create" data-shown-for="{{ form.location.id_for_label }}">{% field form.new_room %}{% field form.new_cabinet %}{% field form.new_spot %}</div></div>
+{% include "partials/place_names.html" %}
+<div class="actions"><button class="btn btn-primary">{% icon "package-plus" %} Put back</button><a class="btn btn-link" href="{% url 'item' loan.item_id %}">Cancel</a></div></form></div>{% endblock %}

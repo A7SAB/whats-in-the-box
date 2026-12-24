@@ -1,8 +1,11 @@
 """What opens when someone scans the QR label on a box, drawer or shelf."""
+import time
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
-from django.db.models import F, Sum
+from django.db import transaction
+from django.db.models import F, Prefetch, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare
@@ -12,11 +15,14 @@ from core.models import SiteSettings
 from core.web import apply_errors, needs
 
 from . import services
-from .forms import NumberedForm
-from .models import Category, Item, Location, Product, Stock
+from .forms import NumberedForm, TakeForm
+from .models import Category, Item, Loan, Location, Product, Stock
 from .places import place_names
 from .search import find_items, find_models, sort_items, sort_models
 from .services import MAX_QUANTITY
+from .views import taken_text
+
+UNDO_FOR = 600  # seconds
 
 
 def _amount(value):
@@ -27,7 +33,8 @@ def _amount(value):
 
 
 def _contents(place):
-    return Stock.objects.filter(location=place, item__is_archived=False).select_related("item__product__category") \
+    return Stock.objects.filter(location=place, item__is_archived=False) \
+        .select_related("item__product__category", "item__owner") \
         .order_by("item__product__name", "item__product", "item__number")
 
 
@@ -36,7 +43,8 @@ def _suggest(place, text):
     if len(text) < 2:
         return []
     here = set(_contents(place).values_list("item_id", flat=True))
-    found = list(sort_items(find_items(text=text), text)[:12])
+    found = list(sort_items(find_items(text=text, with_given=True), text).prefetch_related(
+        Prefetch("loans", Loan.objects.open().select_related("holder"), to_attr="open_loans"))[:12])
     return sorted(found, key=lambda item: item.pk not in here)
 
 
@@ -62,14 +70,22 @@ def place(request, number, action=""):
         "known": action == "put" and Product.objects.current().filter(name__iexact=text).exists(),
         # A model that is followed piece by piece gets new pieces through the normal form.
         "models": _models_to_add(text) if action == "put" and request.actor.can("items.add") else []}
+    if action == "put":
+        out = Loan.objects.in_use().with_people()
+        context["mine"] = out.filter(holder=request.user)
+        context["belongs"] = out.filter(source=spot).exclude(holder=request.user)[:30]
+    if action == "take":
+        context.update(_to_take(request, contents.filter(quantity__gt=0)), form=TakeForm(actor=request.actor))
+    context["undo"] = _undo(request, number)
     if request.GET.get("part"):  # live results while typing
         return render(request, "scan/matches.html", context)
     return render(request, "scan/place.html", context)
 
 
 def _public_contents(place):
-    """Names and quantities only. Piece and serial numbers are for people who sign in."""
-    return _contents(place).filter(quantity__gt=0).order_by().values(
+    """Names and quantities only. Piece and serial numbers are for people who sign in, and what
+    belongs to a person is nobody else's business."""
+    return _contents(place).filter(quantity__gt=0, item__owner_name="").order_by().values(
         name=F("item__product__name"), unit=F("item__product__unit")).annotate(
         quantity=Sum("quantity")).order_by("name", "unit")
 
@@ -95,7 +111,10 @@ def place_put(request, number):
     spot = get_object_or_404(Location, pk=number)
     try:
         amount = _amount(request.POST.get("amount"))
-        if request.POST.get("item"):
+        if request.POST.get("loan"):
+            item = services.give_back(request.actor, get_object_or_404(Loan, pk=_amount(request.POST["loan"])), spot,
+                                      amount).item
+        elif request.POST.get("item"):
             item = get_object_or_404(Item, pk=_amount(request.POST["item"]))
             services.put_in(request.actor, spot, item, amount)
         else:
@@ -108,17 +127,92 @@ def place_put(request, number):
     return redirect("place_action", number, "put")
 
 
+def _to_take(request, contents, ticked=()):
+    """What is here: things that are used up, things that somebody will have, and other people's own things."""
+    rows = {"consumables": [], "devices": [], "locked": []}
+    manager = request.actor.can("holders.manage")
+    for row in contents:
+        row.ticked = row.item_id in ticked
+        if row.item.is_personal and row.item.owner != request.user and not manager:
+            rows["locked"].append(row)
+        else:
+            rows["consumables" if row.item.is_consumable else "devices"].append(row)
+    if len(rows["devices"]) == 1 and not rows["consumables"]:
+        rows["devices"][0].ticked = True  # nothing else it could be
+    return rows
+
+
 @require_POST
 def place_take(request, number):
     spot = get_object_or_404(Location, pk=number)
+    if "item" not in request.POST:
+        return _take_devices(request, spot)
     try:
-        item = get_object_or_404(Item, pk=_amount(request.POST.get("item")))
+        item = get_object_or_404(Item.objects.with_product(), pk=_amount(request.POST.get("item")))
         amount = _amount(request.POST.get("amount"))
         left = services.take_out(request.actor, spot, item, amount)
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, f"Took {item}." if item.is_piece else f"Took {amount} × {item}. {left} left here.")
+        messages.success(request, f"Took {amount} × {item}. {left} left here.")
+        _can_undo(request, spot, stock=[item.pk, amount])
+    return redirect("place_action", number, "take")
+
+
+def _take_devices(request, spot):
+    """Everything that is ticked, for one person and one reason."""
+    request.actor.require("boxes.use", "stock.update")
+    form = TakeForm(request.POST, actor=request.actor)
+    ticked = [int(v) for v in request.POST.getlist("pick") if v.isascii() and v.isdigit() and len(v) < 10][:200]
+    if form.is_valid():
+        try:
+            picks = [(item, 1 if item.is_piece else _amount(request.POST.get(f"amount_{item.pk}")))
+                     for item in Item.objects.with_product().filter(pk__in=ticked)]
+            loans = services.take_many(request.actor, spot, picks, **form.details())
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, taken_text(loans))
+            _can_undo(request, spot, loans=[loan.pk for loan in loans])
+            return redirect("place", spot.pk)
+    contents = _contents(spot).filter(quantity__gt=0)
+    return render(request, "scan/place.html", {
+        "place": spot, "action": "take", "may_use": True, "contents": contents, "form": form,
+        **_to_take(request, contents, ticked)})
+
+
+def _can_undo(request, spot, **what):
+    request.session["undo"] = {"place": spot.pk, "until": int(time.time()) + UNDO_FOR, **what}
+
+
+def _undo(request, number):
+    """The last thing taken here, while it is fresh. It is kept on the server, so nobody can make one up."""
+    last = request.session.get("undo") or {}
+    return last if last.get("place") == number and last.get("until", 0) > time.time() else None
+
+
+@require_POST
+def place_undo(request, number):
+    spot = get_object_or_404(Location, pk=number)
+    request.actor.require("boxes.use", "stock.update")
+    last = _undo(request, number)
+    request.session.pop("undo", None)
+    if not last:
+        messages.error(request, "This can't be undone any more. Use Put instead.")
+        return redirect("place", number)
+    try:
+        with transaction.atomic():
+            for loan in Loan.objects.filter(pk__in=last.get("loans", [])):
+                services.give_back(request.actor, loan, spot)
+            if last.get("stock"):
+                item = Item.objects.with_product().filter(pk=last["stock"][0]).first()
+                if item is None:
+                    raise ValidationError("This item was deleted meanwhile.")
+                services.put_in(request.actor, spot, item, last["stock"][1])
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    else:
+        messages.success(request, "Undone. It's back in here.")
     return redirect("place_action", number, "take")
 
 

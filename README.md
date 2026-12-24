@@ -15,7 +15,8 @@ It runs on one Linux server with Docker, works without internet access once inst
 - Starts you off with [packs](docs/packs.md): ready-made lists for IT, university labs, electronics labs, workshops, offices, studios, clinics and kitchens. Add your own packs and logos, or share yours.
 - Collects things from any category in groups, such as “Spares” or “New branch kit”.
 - Prints labels at the size you choose, or as narrow strips for shelf edges, and builds A4 reports, with a preview, print and email.
-- Tracks what is on loan, to whom, and when it is due back.
+- Tracks who has what, with names only for those who should know. Things people use come back; things given out leave the list.
+- Lets people register their own things, apart from the company's stock.
 - Backs itself up daily. The inventory and the server configuration can also be saved and restored separately.
 - Imports and exports CSV.
 - Shows your own name and logo.

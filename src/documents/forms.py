@@ -25,6 +25,18 @@ class ReportForm(forms.Form):
                 "details": [key for key, _, on in reports.DETAILS if on]}
 
 
+class HoldersForm(forms.Form):
+    title = forms.CharField(max_length=100)
+    show = forms.ChoiceField(label="What to list", choices=reports.SHOWN)
+    group_by = forms.ChoiceField(label="Group by", choices=reports.HOLDER_GROUPS)
+    signature = forms.BooleanField(label="Lines for name, signature and date at the end", required=False)
+
+    @staticmethod
+    def defaults():
+        return {"title": f"Who has what, {timezone.localdate():%d %B %Y}", "show": "use", "group_by": "person",
+                "signature": False}
+
+
 class LabelForm(forms.Form):
     shape = forms.ChoiceField(label="Shape", choices=[
         ("fixed", "Every label the same size"), ("strip", "Shelf strip, as long as its text needs")],
@@ -43,6 +55,7 @@ class LabelForm(forms.Form):
     show = forms.MultipleChoiceField(label="Print on the label", required=False, widget=forms.CheckboxSelectMultiple,
                                      choices=[("number", "Box number"), ("serial", "Serial number"),
                                               ("model", "Brand and model"), ("place", "Room or location"),
+                                              ("owner", "Owner, on personal things"),
                                               ("category", "Category"), ("site", "Site name")])
     copies = forms.IntegerField(label="Copies of each", min_value=1, max_value=20)
     skip = forms.IntegerField(label="Labels already used on the first sheet", min_value=0, max_value=100)

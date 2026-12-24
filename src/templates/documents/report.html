@@ -6,8 +6,5 @@
 <fieldset><legend>Details to include</legend><div class="ticks">{% for box in form.details %}<label>{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div></fieldset>
 {% field form.group_by %}{% field form.layout %}{% field form.orientation %}{% field form.about %}{% field form.tick_boxes %}{% field form.signature %}{% field form.message %}
 <button class="btn btn-primary btn-wide">Update the preview</button></form>
-{% if document %}<section class="panel" id="send"><h2>Send by email</h2>
-{% if not caps|can:"reports.send" %}<p class="quiet">Your account can't send reports from here. Save the PDF instead.</p>
-{% elif mail_enabled %}<form method="post" action="{% url 'send' document.pk %}" novalidate>{% csrf_token %}{% field email_form.to %}{% field email_form.subject %}{% field email_form.body %}<button class="btn btn-primary">{% icon "mail" %} Send with the PDF</button></form><p class="quiet"><a href="{% url 'sent' %}">Emails you've sent</a></p>
-{% else %}<p>On a phone, select Share and pick your mail app: the PDF is attached for you. On a computer, save the PDF, then <a href="{{ mailto }}">start an email</a> and attach it.</p>{% endif %}</section>{% endif %}
+{% include "documents/send_panel.html" %}
 </div>{% include "documents/preview.html" %}</div>{% endblock %}

@@ -82,7 +82,7 @@ class CategoryDecides(LaptopTestCase):
 
     def test_requiring_serial_numbers_later_checks_what_is_there(self):
         item = self.make_item(quantity=2)
-        services.lend(CLI, item, self.shelf, 1, "Khalid")  # one here, one out: still two
+        services.take(CLI, item, self.shelf, 1, person="Khalid", reason="Repair")  # one here, one out: still two
         with self.assertRaisesMessage(ValidationError, "more than 1 piece"):
             services.save_entry(CLI, Category, self.category, serial_numbers="required")
         services.give_back(CLI, item.loans.get())
@@ -190,7 +190,7 @@ class Pieces(AppTestCase):
 
     def test_split_leaves_what_is_lent(self):
         item = self.make_item(quantity=3)
-        services.lend(CLI, item, self.shelf, 1, "Khalid")
+        services.take(CLI, item, self.shelf, 1, person="Khalid", reason="Repair")
         self.assertEqual(len(services.split_item(CLI, item)), 2)
         item.refresh_from_db()
         self.assertFalse(item.is_piece)
@@ -207,7 +207,7 @@ class Pieces(AppTestCase):
 
     def test_deleting_a_model_deletes_everything_in_it(self):
         made = self.make_pieces(3)
-        services.lend(CLI, made[0], self.shelf, 1, "Khalid")
+        services.take(CLI, made[0], self.shelf, 1, person="Khalid", reason="Repair")
         with self.assertRaisesMessage(ValidationError, "Khalid still has"):
             services.delete_product(CLI, made[0].product)
         services.give_back(CLI, made[0].loans.get())
@@ -383,7 +383,7 @@ class CombinedFilters(AppTestCase):
         services.update_product(CLI, self.gates[0].product, manufacturer="Fortinet")
         self.switch = self.make_item(manufacturer="Cisco", groups=[self.group], location=self.box)
         services.change_groups(CLI, self.gates[:2], add=[self.group])
-        services.lend(CLI, self.gates[1], self.shelf, 1, "Khalid")
+        services.take(CLI, self.gates[1], self.shelf, 1, person="Khalid", reason="Repair")
 
     def test_all_of_them_together(self):
         product = self.gates[0].product
@@ -461,7 +461,8 @@ class Lending(LaptopTestCase):
         item = self.make_item(quantity=5)
         self.sign_in(self.standard)
         due = timezone.localdate() + timedelta(days=7)
-        self.client.post(f"/items/{item.pk}/lend/", {"location": self.shelf.pk, "amount": 2, "person": "Khalid", "due": due})
+        self.client.post(f"/items/{item.pk}/take/", {"location": self.shelf.pk, "amount": 2, "who": "other", "person": "Khalid",
+                                                     "back": "yes", "why": "Repair", "due": due})
         loan = Loan.objects.get()
         self.assertEqual((loan.person, loan.lent_by, item.stock.get().quantity), ("Khalid", self.standard, 3))
         self.assertEqual([*find_items(stock="lent")], [item])
@@ -469,25 +470,26 @@ class Lending(LaptopTestCase):
         self.client.post(f"/loans/{loan.pk}/return/", {"next": "loans"})
         self.client.post(f"/loans/{loan.pk}/return/", {"next": "loans"})  # pressing twice changes nothing
         self.assertEqual(item.stock.get().quantity, 5)
-        self.assertEqual(list(AuditEvent.objects.filter(action__in=["item.lent", "item.returned"])
-                              .values_list("action", flat=True)), ["item.returned", "item.lent"])
+        self.assertEqual(list(AuditEvent.objects.filter(action__in=["item.given", "item.returned"])
+                              .values_list("action", flat=True)), ["item.returned", "item.given"])
 
     def test_limits(self):
         item = self.make_item(quantity=1)
         with self.assertRaises(ValidationError):
-            services.lend(CLI, item, self.shelf, 2, "Khalid")
+            services.take(CLI, item, self.shelf, 2, person="Khalid", reason="Repair")
         with self.assertRaises(ValidationError):
-            services.lend(CLI, item, self.shelf, 1, "Khalid", due=timezone.localdate() - timedelta(days=1))
+            services.take(CLI, item, self.shelf, 1, person="Khalid", reason="Repair",
+                          due=timezone.localdate() - timedelta(days=1))
         with self.assertRaises(PermissionDenied):
-            services.lend(Actor.web(self.viewer), item, self.shelf, 1, "Khalid")
-        services.lend(CLI, item, self.shelf, 1, "Khalid")
+            services.take(Actor.web(self.viewer), item, self.shelf, 1, person="Khalid", reason="Repair")
+        services.take(CLI, item, self.shelf, 1, person="Khalid", reason="Repair")
         for call in (lambda: services.delete_item(CLI, item), lambda: services.set_item_archived(CLI, item, True)):
             with self.assertRaisesMessage(ValidationError, "Khalid still has"):
                 call()
 
     def test_a_lent_device_is_still_the_only_one(self):
         item = self.make_laptop("A1")
-        services.lend(CLI, item, self.shelf, 1, "Khalid")
+        services.take(CLI, item, self.shelf, 1, person="Khalid", reason="Repair")
         with self.assertRaises(ValidationError):
             services.adjust_stock(CLI, item, self.shelf, 1)
         services.put_in(CLI, self.box, item, 1)  # it turned up in a box, so it is back
@@ -496,8 +498,8 @@ class Lending(LaptopTestCase):
 
     def test_overdue_shows_on_the_dashboard(self):
         item = self.make_item()
-        services.lend(CLI, item, self.shelf, 1, "Khalid")
+        services.take(CLI, item, self.shelf, 1, person="Khalid", reason="Repair")
         Loan.objects.update(due=timezone.localdate() - timedelta(days=1))
-        self.sign_in(self.viewer)
-        self.assertContains(self.client.get("/"), "Overdue loans")
+        self.sign_in(self.manager)
+        self.assertContains(self.client.get("/"), "ask for these back")
         self.assertContains(self.client.get("/loans/"), "overdue")

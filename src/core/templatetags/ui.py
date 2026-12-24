@@ -127,14 +127,32 @@ def picture(product, extra=""):
 @register.simple_tag
 def model_places(product, limit=3):
     """Where the listed pieces of a model are, added up by place, with the fullest place first."""
-    places, lent = {}, 0
+    places, lent, personal = {}, 0, 0
     for item in product.shown:
-        lent += sum(loan.quantity for loan in item.open_loans)
+        personal += item.is_personal
+        lent += sum(loan.quantity for loan in item.open_loans if not loan.for_good and not item.is_personal)
         for stock in item.stock.all():
             if stock.quantity:
                 places[stock.location] = places.get(stock.location, 0) + stock.quantity
     rows = sorted(places.items(), key=lambda row: (-row[1], str(row[0])))
-    return {"places": rows[:limit], "count": len(rows), "more": max(0, len(rows) - limit), "lent": lent}
+    return {"places": rows[:limit], "count": len(rows), "more": max(0, len(rows) - limit), "lent": lent,
+            "personal": personal}
+
+
+@register.simple_tag(takes_context=True)
+def holder_of(context, loan):
+    """Who has it, or nothing for people who may not know. Every page that shows a name goes through here."""
+    return loan.held_by if loan.shown_to(context["request"].actor) else ""
+
+
+@register.simple_tag
+def state(item):
+    """One piece in a word or two."""
+    if any(stock.quantity for stock in item.stock.all()):
+        return format_html('<span class="state state-free">{}</span>', "Available")
+    if any(not loan.for_good for loan in item.open_loans):
+        return format_html('<span class="state state-used">{}</span>', "In use")
+    return format_html('<span class="state">{}</span>', "Given out" if item.open_loans else "Not in stock")
 
 
 @register.filter

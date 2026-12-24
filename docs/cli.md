@@ -54,7 +54,7 @@ The command runs inside a container, so pass files through `-`:
 ./inventoryctl export-csv > stock.csv
 ```
 
-An import is all or nothing. Rows with the same category, name, brand, model and part number belong to one model. A row with a `piece` number or a `serial_number` is one piece; any other row is an amount in one place. If it already exists, its quantity at that location is replaced. A `cabinet` column holds the cabinet, rack or shelf that the `spot` is in. Files exported by version 1.3, with `group` and `type`, still work.
+An import is all or nothing. Rows with the same category, name, brand, model and part number belong to one model. A row with a `piece` number or a `serial_number` is one piece; any other row is an amount in one place. If it already exists, its quantity at that location is replaced. A `cabinet` column holds the cabinet, rack or shelf that the `spot` is in. An `owner` column holds a username or a name for personal things, and is empty for the company's. It is used for new rows and never changes the owner of something that exists. Files exported by version 1.3, with `group` and `type`, still work.
 
 ## Maintenance
 

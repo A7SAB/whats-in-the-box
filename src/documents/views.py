@@ -17,7 +17,7 @@ from inventory.search import find_items
 from inventory.views import read_filters, ticked
 
 from . import paper, reports, services
-from .forms import EmailForm, LabelForm, ReportForm
+from .forms import EmailForm, HoldersForm, LabelForm, ReportForm
 from .models import Document, OutgoingEmail
 from .render import page_picture
 
@@ -86,11 +86,27 @@ def report(request):
         "form": form, "document": document, "count": len(ids), "nav": "catalogue", **_sending(request, document)})
 
 
+@needs("holders.view")
+def holders_report(request):
+    options = HoldersForm.defaults()
+    if request.GET.get("show") in dict(reports.SHOWN):
+        options["show"] = request.GET["show"]
+    form = HoldersForm(request.POST or None, initial=options)
+    document = None
+    if request.method == "GET" or form.is_valid():
+        try:
+            document = services.make_holders_report(request.actor, form.cleaned_data if form.is_bound else options)
+        except ValidationError as exc:
+            messages.info(request, " ".join(exc.messages))
+    return render(request, "documents/holders_report.html", {
+        "form": form, "document": document, "nav": "loans", **_sending(request, document)})
+
+
 def _sending(request, document):
     """What the send section needs. Without a mail server, people use their own mail app."""
     if document is None:
         return {}
-    text = f"{document.title}\n{document.count} items. The report is attached as a PDF."
+    text = f"{document.title}\n{document.count} item{'' if document.count == 1 else 's'}. The report is attached as a PDF."
     return {
         "mail_enabled": settings.MAIL_ENABLED, "file_name": services.file_name(document),
         "email_form": EmailForm(initial={"subject": document.title, "body": text}),
@@ -143,6 +159,9 @@ def labels(request):
             request.session["label_targets"] = {"places": list(chosen.values_list("pk", flat=True)[:paper.MAX_LABELS])}
         elif items := _numbers(request.GET.get("item", "").split(",")):
             request.session["label_targets"] = {"items": items[:paper.MAX_LABELS]}
+            if request.GET.get("owner"):  # from “My items”: the label says whose it is
+                chosen = {**LabelForm.defaults(), **request.session.get("label_options", {})}
+                request.session["label_options"] = {**_plain(chosen), "show": [*{*chosen["show"], "owner"}]}
     targets = request.session.get("label_targets") or {}
     if not any(targets.values()):
         messages.info(request, "Tick the items or places you want labels for first.")

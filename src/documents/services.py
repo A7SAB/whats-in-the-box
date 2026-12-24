@@ -31,7 +31,7 @@ def _store(actor, kind, title, pdf, count):
 
 def make_report(actor, ids, options):
     actor.require("inventory.export")
-    items, sections = reports.build(ids, options)
+    items, sections = reports.build(ids, options, actor)
     if not items:
         raise ValidationError("Tick at least one item first.")
     now = timezone.localtime()
@@ -42,6 +42,22 @@ def make_report(actor, ids, options):
         "orientation": reports.orientation(sections, options), "show_title": options["group_by"] != "none"})
     document = _store(actor, "report", options["title"], pdf, len(items))
     record(actor, "report.created", note=f"{document.title}: {len(items)} items, {document.pages} pages")
+    return document
+
+
+def make_holders_report(actor, options):
+    """Who has what. Only for people who may know, whatever else they may do with reports."""
+    actor.require("holders.view")
+    count, sections = reports.build_holders(options)
+    if not count:
+        raise ValidationError("Nothing is out, so there is nothing to report.")
+    options = {**options, "layout": "table", "tick_boxes": False, "about": True, "orientation": "landscape", "message": ""}
+    pdf = render.make_pdf("pdf/report.html", {
+        "site_name": SiteSettings.load().site_name, "options": options, "sections": sections,
+        "made_at": timezone.localtime(), "made_by": actor.user.display_name, "orientation": "landscape",
+        "summary": f"{count} {'entry' if count == 1 else 'entries'}", "show_title": options["group_by"] != "none"})
+    document = _store(actor, "report", options["title"], pdf, count)
+    record(actor, "report.created", note=f"{document.title}: {count} entries, {document.pages} pages")
     return document
 
 
@@ -57,6 +73,8 @@ def _item_label(item, show):
         details.append(f"S/N {item.serial_number}")
     if "model" in show and (item.manufacturer or item.model_number):
         details.append(f"{item.manufacturer} {item.model_number}".strip())
+    if "owner" in show and item.is_personal:
+        details.insert(0, f"Belongs to {item.owned_by}")  # the last details go first when space runs out
     if "place" in show:
         details += [str(s.location) for s in item.stock.all() if s.quantity][:1]
     if "category" in show:

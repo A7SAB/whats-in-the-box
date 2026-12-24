@@ -304,7 +304,7 @@ class Scanning(AppTestCase):
         self.assertRedirects(client.get(self.at), f"/login/?next={self.at}")
 
     def test_put_take_check_by_a_standard_user(self):
-        item = self.make_item()
+        item = self.make_item(category=self.counted())
         self.client.post(f"{self.at}/do/put", {"item": item.pk, "amount": 3})
         self.client.post(f"{self.at}/do/take", {"item": item.pk, "amount": 1})
         self.assertEqual(Stock.objects.get(location=self.box).quantity, 2)

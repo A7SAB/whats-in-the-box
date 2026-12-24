@@ -28,14 +28,29 @@ Forgot the password? On the server: `./inventoryctl user reset-password yourname
 | --- | --- |
 | View Only | People who only need to look things up. Scanning a box shows its contents, without Put, Take or Check |
 | Standard User | People who run the inventory: items, stock, boxes, categories, locations, import and export |
-| Inventory Manager | The same, plus reading the audit log |
+| Inventory Manager | The same, plus the audit log, who has what, and changing owners |
 | Administrator | Everything, including accounts, roles, backups and settings |
 
 New users get a temporary password that they replace at first sign-in. Accounts are deactivated, not deleted, so their history stays readable. Deactivating signs the person out at once.
 
 To let one person do one more thing, tick it under “Extra permissions”. To change it for everyone with a role, edit the role. For example, to stop Standard Users from deleting, open Roles, Standard User, and clear “Archive and delete items”. “Add role” makes a new one with any mix of permissions.
 
+Before you deactivate somebody, their page shows how many things they still have to put back, and how many personal things are registered under their name.
+
 If someone loses the phone with their authenticator app, use “Turn off two-step sign-in” on their page. If they lose a phone that stays signed in, remove it from the same page.
+
+## Who has what
+
+Everybody sees that a thing is in use and where it belongs. The names, the reasons and the list of things given out are for people with **“See who has what, and what was given out”**. Inventory managers and administrators have it. To let one more person see them, tick it under “Extra permissions”. After the update from version 1.5, roles that could read the audit log have it as well, because the names are in there.
+
+With it, “In use” has two more buttons:
+
+- **Given out:** what left for good. “Put back” brings something back after all.
+- **Report:** a PDF of what is in use, given out, or both, by person or by category, with signature lines if you want them. Print, save, share or email it.
+
+**“Change owners, manage personal items, and close taken-out entries”** is a second permission, also for inventory managers. “Close” ends an entry for something that is lost, broken or no longer followed. Its piece is archived. Nothing is ever removed from the audit log.
+
+The dashboard lists what is overdue, or has been out for more than 30 days without a date.
 
 ## Categories: what people are asked for
 
@@ -43,7 +58,7 @@ Only the name is always needed. Everything else is optional until you say otherw
 
 | Setting | Meaning |
 | --- | --- |
-| How things are followed | *Piece by piece* gives each one its own number, place and borrower, for example devices. *Only counted* keeps an amount per place, for example pens |
+| How things are followed | *Piece by piece* gives each one its own number and place, and taking one asks who gets it, for example devices. *Only counted* keeps an amount per place, and taking only counts down, for example pens |
 | Serial numbers | Not asked, optional, or must be filled in. A piece's serial number can't be used twice |
 | Description, brand, model number, part number | Not asked, optional, or must be filled in |
 | Extra details | Your own, such as “Warranty until” or “MAC address”, optional or required |

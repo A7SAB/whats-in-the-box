@@ -21,12 +21,30 @@ The tag shows where something is, from large to small: the room, the cabinet or 
 Point your phone's camera at a QR label and open the link. You see what is in there straight away, without signing in. To change something, select one of the three buttons and sign in; on your own phone, tick “Keep me signed in” and you're only asked once every 30 days.
 
 - **Put:** start typing the name, choose the item, set how many, select Put. If it isn't in the list, select “Put in as new”. A photo helps whoever sorts it out later.
-- **Take:** set how many next to the item and select Take.
+- **Take:** things that are used up, such as pens, are only counted down: set how many and select Take. For anything else, tick what you take and say who it is for (see below).
+- **Undo:** for ten minutes after taking, Undo puts it all back.
 - **Check:** count what is really there, correct any number that is wrong, and save. The page then shows who checked it last.
 
 If a label won't scan, type its number in the search box with a #, such as `#14`.
 
 Everything you put or take is recorded under your name. With a View Only account you see what is inside, without the buttons.
+
+## Taking a device, and putting it back
+
+Scan the shelf and select Take, or open the item and select Take.
+
+- **For yourself:** choose what it is for, such as Daily work or Repair. It stays in the catalogue as “In use” and is on your **My items** page until you put it back.
+- **For somebody else:** choose the person, or type a name if they have no account. Then say whether it is coming back. If it isn't, it leaves the lists, and only the people who manage the inventory still see it.
+- **Put back:** every thing in use shows where it belongs. “Put back” returns it there. “Somewhere else” lets you choose or add another place, and bring back only some of several. You can also scan any shelf and select Put.
+- **A colleague gave it to you?** Scan the label on the thing, or open its page, and select “I have it now”. If you give yours away, select “Give to somebody”.
+
+“In use” at the top lists everything that is out. You see your own name there, and the names of people you gave something to. For everything else it says “Used by someone”, unless you have the permission “See who has what”.
+
+## My items
+
+**Taken, to put back** is what you still have. **My own things** are personal: a laptop or a tool that you bought yourself, for example. Select “Register something of mine”, or choose “Owned by: Me” when adding an item. Its label can say who it belongs to.
+
+Personal things don't count as the company's stock. Only you or an inventory manager can take, change or delete them. Anybody signed in can see whose they are; the page behind a shelf's QR label doesn't show them without an account. What is already registered can't be claimed: ask an inventory manager to change the owner. Registering needs an account that may add items, so not View Only.
 
 ## Theme and font
 
@@ -40,16 +58,15 @@ The same menu has “Change password”, “Two-step sign-in” and “Your devi
 
 This part is for everyone except View Only accounts.
 
-- **How it fits together:** a *category* (Firewalls) holds *models* (FortiGate 40F), and a model holds *pieces* (#1, #2). What is the same for all, such as the brand and the photo, belongs to the model and is entered once. Place, borrower and serial number belong to the piece. Pens and cables aren't followed piece by piece, only counted.
+- **How it fits together:** a *category* (Firewalls) holds *models* (FortiGate 40F), and a model holds *pieces* (#1, #2). What is the same for all, such as the brand and the photo, belongs to the model and is entered once. Place, user and serial number belong to the piece. Pens and cables aren't followed piece by piece, only counted.
 - **Add more of something you have:** open the model and select “Add more”, type how many, choose the place, save. That is all.
 - **Add something new:** select “Add item”, choose the category by its picture, and type a name. Everything else can wait, unless your administrator requires it. Not in the list? “New category” makes one on the spot. The Location list ends with “+ New” for the same reason.
 - **Serial numbers:** type or scan them while adding, one for each piece, or later with “Serial numbers” on the model's page. To see what is still open, filter the catalogue by Serial number, Missing.
-- **Several of a kind that are only counted:** on the item's page, “Split into pieces” gives each its own number, place and borrower. This is useful for devices that were entered as “5 pcs” before version 1.4.
+- **Several of a kind that are only counted:** on the item's page, “Split into pieces” gives each its own number and place, and shows who has it. This is useful for devices that were entered as “5 pcs” before version 1.4.
 - **Groups:** a group collects things from any category, for example “New branch kit”. Something can be in several groups, or in none. Tick items in the catalogue and select Groups to change many at once.
-- **Lend something:** on its page, choose “Lend to someone”. “On loan” at the top lists who has what, and overdue ones show on the dashboard. Select Returned when it is back.
 - **Reports:** tick items in the catalogue (your ticks stay while you search), then Report. Choose the details, look at the A4 preview, and print, save, share or email it. Tick “Site name, totals, who made it and when” if that should be on the first page. For a stock count, turn on the empty tick boxes and signature lines.
 - **Labels:** tick items and select Labels. Choose “Shelf strip” for narrow labels that are as long as their text.
-- **Change a quantity:** on the item's page, use Take and Add. “Move to another location” keeps the total the same.
+- **Change a quantity:** on the item's page, use Take and Add. Taking a device asks who it is for. “Move to another location” keeps the total the same.
 - **Sort new things:** the dashboard tells you when items put in by scanning are waiting. Edit each one, give it a proper name, category or model, and it leaves “Unsorted”.
 - **Import from Excel:** Catalogue, Import. Save your sheet as “CSV UTF-8”, use the template's columns, and select “Check the file” first. If any row has a problem, nothing is imported. A row with a piece number or serial number is one piece; any other row is an amount. Files exported by version 1.3 still work.
 - **Categories and locations:** open “Manage” at the top to add categories, groups, shelves and boxes, and to print labels.

@@ -8,7 +8,7 @@ from django.test import override_settings
 from accounts.models import Role, User
 from audit.models import AuditEvent
 from core.models import BackupJob
-from inventory.models import Group, Item, Location
+from inventory.models import Category, Group, Item, Location
 
 from .helpers import PASSWORD, AppTestCase
 
@@ -87,6 +87,7 @@ class AdministrationPages(AppTestCase):
         self.assertContains(send(check="1"), "No problems found in 1 rows")
         self.assertFalse(Item.objects.filter(product__name="Tape").exists())
         self.assertContains(send(), "Imported 1 rows")
+        Category.objects.filter(pk=self.category.pk).update(tracking=Category.Tracking.COUNTED)
         at = f"/items/{self.item.pk}"
         self.client.post(f"{at}/stock/", {"location": self.shelf.pk, "amount": 2, "direction": "take"})
         self.client.post(f"{at}/move/", {"location": self.shelf.pk, "target": self.box.pk, "amount": 1})

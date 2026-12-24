@@ -39,6 +39,11 @@ class AppTestCase(TestCase):
         self.assertEqual(response.status_code, 302, "sign-in failed")
         return client
 
+    @staticmethod
+    def counted():
+        """A category of things that are used up."""
+        return services.save_entry(CLI, Category, name="Cable ties", tracking=Category.Tracking.COUNTED)
+
     def make_item(self, name="Catalyst 9200", quantity=5, location=None, **values):
         """One counted amount, unless `piece` or a required serial number says otherwise."""
         values = {"category": self.category, "piece": None if values.get("serial_number") else False, **values}

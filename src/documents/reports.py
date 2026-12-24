@@ -1,8 +1,10 @@
 """Working out what goes into a report. The layout itself is in templates/pdf/report.html."""
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 
 from django.db.models import Prefetch
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from inventory.models import Item, Loan
 
@@ -18,10 +20,11 @@ DETAILS = [
     ("manufacturer", "Brand", True), ("model_number", "Model number", True),
     ("part_number", "Part number", False), ("serial_number", "Serial number", True),
     ("extra", "Extra details of the category", True), ("description", "Description", False),
-    ("loans", "Who has it on loan", False), ("low_stock_at", "Warning level", False), ("notes", "Notes", False),
+    ("owner", "Owner, for personal things", True), ("loans", "In use by", False),
+    ("low_stock_at", "Warning level", False), ("notes", "Notes", False),
     ("created_at", "Date added", False), ("updated_at", "Last modified", False), ("photo", "Photo", False),
 ]
-LABELS = {"extra": "Other details", "loans": "On loan to", "low_stock_at": "Warn at",
+LABELS = {"extra": "Other details", "loans": "In use by", "owner": "Owner", "low_stock_at": "Warn at",
           "created_at": "Added", "updated_at": "Modified", **{k: label for k, label, _ in DETAILS if k in {
               "category", "groups", "quantity", "locations", "manufacturer", "model_number", "part_number",
               "serial_number", "description", "notes", "photo"}}}
@@ -50,24 +53,35 @@ def _text(item, key, place=None):
     if key == "locations":
         rows = [s for s in item.stock.all() if s.quantity]
         if not rows:
-            return "On loan" if item.open_loans else ""
+            return "In use" if any(not loan.for_good for loan in item.open_loans) else "Given out" if item.open_loans else ""
         return "\n".join(f"{s.location} ({s.quantity:,})" if len(rows) > 1 else str(s.location) for s in rows)
     if key == "extra":
         return "\n".join(f"{f.label}: {v}" for f, v in item.shown_details())
     if key == "loans":
-        return "\n".join(f"{loan.quantity} × {loan.person}" + (f", due {loan.due:%d %b %Y}" if loan.due else "")
-                         for loan in item.open_loans)
+        return "\n".join(f"{loan.quantity} × {loan.held_by if loan.named else 'someone'}"
+                         + (f", back by {loan.due:%d %b %Y}" if loan.due else "") for loan in item.open_loans)
+    if key == "owner":
+        return item.owned_by
     if key in ("created_at", "updated_at"):
         return f"{getattr(item, key):%d %b %Y}"
     value = getattr(item, key)
     return "" if value is None else str(value)
 
 
-def _load(ids):
-    return list(Item.objects.filter(pk__in=ids[:MAX_ITEMS]).with_product()
-                .prefetch_related("stock__location", "product__category__fields", "groups", "attachments",
-                                  Prefetch("loans", Loan.objects.open(), to_attr="open_loans"))
-                .order_by(Lower("product__name"), "product", "number", "id"))
+def _units(item, place=None):
+    """What counts as the company's stock."""
+    return 0 if item.is_personal else place.quantity if place else sum(s.quantity for s in item.stock.all())
+
+
+def _load(ids, actor):
+    items = list(Item.objects.filter(pk__in=ids[:MAX_ITEMS]).with_product()
+                 .prefetch_related("stock__location", "product__category__fields", "groups", "attachments",
+                                   Prefetch("loans", Loan.objects.open().select_related("holder"), to_attr="open_loans"))
+                 .order_by(Lower("product__name"), "product", "number", "id"))
+    for item in items:
+        for loan in item.open_loans:
+            loan.named = loan.shown_to(actor)
+    return items
 
 
 def _split(items, group_by):
@@ -96,11 +110,11 @@ def _split(items, group_by):
     return [(key[1], rows, key[2]) for key, rows in sorted(groups.items(), key=lambda g: g[0][0])]
 
 
-def build(ids, options):
+def build(ids, options, actor):
     """Sections shaped to their contents: each category gets its own columns, and
     a column that would be empty for a whole section is left out."""
     chosen = [key for key, _, _ in DETAILS if key in options["details"]]
-    items = _load(ids)
+    items = _load(ids, actor)
     sections, photos = [], 0
     for title, rows, kind in _split(items, options["group_by"]):
         keys = [k for k in chosen if k not in ("photo", "extra")]
@@ -121,7 +135,7 @@ def build(ids, options):
                 if first:
                     photo, photos = photo_picture(first), photos + 1
             section.rows.append({"item": item, "values": values, "photo": photo})
-            section.units += place.quantity if place else sum(s.quantity for s in item.stock.all())
+            section.units += _units(item, place)
         section.columns = [(k, label) for k, label in columns if any(r["values"][k] for r in section.rows)]
         for row in section.rows:
             row["cells"] = [(k, label, row["values"][k]) for k, label in section.columns]
@@ -137,3 +151,40 @@ def orientation(sections, options):
         return "portrait"
     widest = max((len(s.columns) + (1 if s.has_photos else 0) for s in sections), default=0)
     return "landscape" if widest > 5 else "portrait"
+
+
+# --- Who has what -------------------------------------------------------------
+
+SHOWN = [("use", "In use, coming back"), ("given", "Given out for good"), ("both", "Both")]
+HOLDER_GROUPS = [("person", "Person"), ("category", "Category"), ("none", "Don't group")]
+
+
+def build_holders(options):
+    """(number of entries, sections). Personal things of people aren't the company's business unless somebody has them."""
+    loans = {"use": Loan.objects.in_use(), "given": Loan.objects.given()}.get(options["show"], Loan.objects.open())
+    groups = {}
+    for loan in loans.with_people().order_by(Lower("item__product__name"), "item__number", "lent_at"):
+        title = {"person": loan.held_by, "category": loan.item.category.name}.get(options["group_by"], "")
+        groups.setdefault((title.lower(), title), []).append(loan)
+    sections, count = [], 0
+    for (_, title), found in sorted(groups.items(), key=lambda g: g[0]):
+        section = Section(title)
+        for loan in found:
+            values = [
+                ("quantity", "Quantity", f"{loan.quantity:,} {loan.item.unit}"),
+                ("serial_number", "Serial number", loan.item.serial_number),
+                ("person", "Who has it", "" if options["group_by"] == "person" else loan.held_by),
+                ("since", "Since", f"{timezone.localtime(loan.lent_at):%d %b %Y}"),
+                ("note", "What for", loan.note),
+                ("due", "Back by", "Not coming back" if loan.for_good else f"{loan.due:%d %b %Y}" if loan.due else ""),
+                ("source", "Belongs in", "" if loan.for_good else str(loan.source))]
+            section.rows.append({"item": SimpleNamespace(name=str(loan.item)), "photo": "", "all": values})
+            section.units += loan.quantity
+        used = [key for at, (key, _, _) in enumerate(section.rows[0]["all"]) if any(r["all"][at][2] for r in section.rows)]
+        section.columns = [(key, label) for key, label, _ in section.rows[0]["all"] if key in used]
+        for row in section.rows:
+            row["cells"] = [cell for cell in row["all"] if cell[0] in used]
+        section.has_photos = False
+        sections.append(section)
+        count += len(section.rows)
+    return count, sections

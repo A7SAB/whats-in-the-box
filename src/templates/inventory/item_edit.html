@@ -17,6 +17,7 @@
   {% if stock is not None %}<fieldset data-rows="stock"><legend>Where it is{% if not item.is_piece %}, and how many{% endif %}</legend>{% include "inventory/stock_fields.html" %}</fieldset>{% endif %}
   {% include "inventory/group_fields.html" %}
   {% if not form.shared or form.about.value %}{% field form.about "Only what is different about this one, such as a scratch or a missing cable." %}{% endif %}
+  {% if form.owned %}{% include "inventory/owner_fields.html" %}{% endif %}
   {% field form.notes %}
   <div class="actions"><button class="btn btn-primary">Save changes</button><a class="btn btn-link" href="{% url 'item' item.pk %}">Cancel</a></div>
 </form></div>{% endblock %}

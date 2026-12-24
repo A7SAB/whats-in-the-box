@@ -19,7 +19,7 @@ from inventory.models import Category, Item, Location
 from .helpers import CLI, PASSWORD, AppTestCase
 
 PUBLIC = {"place_public", "healthz", "address_ok", "logo", "login", "login_code", "logout"}
-EVERYONE = {"model", "model_image", "filter_save", "filter_delete", "loans",
+EVERYONE = {"my_items", "place_undo", "model", "model_image", "filter_save", "filter_delete", "loans",
             "item_short", "category_image", "document", "document_page",
             "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
             "two_factor", "confirm", "my_devices", "device_remove", "administration", "place", "place_action",
@@ -30,7 +30,8 @@ RESTRICTED = {
     "attachment_delete": "sm", "export": "sm", "import": "sm", "import_template": "sm", "item_archive": "sm",
     "item_delete": "sm", "categories": "sm", "category_new": "sm", "category_edit": "sm", "group_new": "sm", "group_edit": "sm",
     "locations": "sm", "location_new": "sm", "location_edit": "sm", "labels": "sm", "add_numbered": "sm", "entry_action": "sm",
-    "item_lend": "sm", "loan_return": "sm", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
+    "item_take": "sm", "item_take_over": "sm", "loan_return": "sm", "loan_pass": "sm", "loan_close": "m",
+    "given": "m", "holders_report": "m", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
     "model_edit": "sm", "model_serials": "sm", "model_archive": "sm", "model_delete": "sm", "pick": "sm",
     "report": "sm", "send": "sm", "sent": "sm",
     "users": "", "user_new": "", "user_edit": "", "user_active": "", "user_password": "", "user_reset_2fa": "",
@@ -91,7 +92,8 @@ class EveryAddress(AppTestCase):
 
     def test_standard_users_lack_exactly_the_administrative_permissions(self):
         self.assertEqual(ALL - self.standard.capabilities,
-                         {"users.manage", "roles.manage", "audit.view", "backups.manage", "settings.manage"})
+                         {"users.manage", "roles.manage", "audit.view", "backups.manage", "settings.manage",
+                          "holders.view", "holders.manage"})
         self.assertFalse(self.standard.has_administrative_access)
         self.sign_in(self.standard)
         page = self.client.get("/manage/", follow=True)

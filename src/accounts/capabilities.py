@@ -17,6 +17,8 @@ CAPABILITIES = [
     ("labels.print", "Inventory", "Print labels"),
     ("catalogue.manage", "Inventory", "Manage categories and groups"),
     ("locations.manage", "Inventory", "Manage locations"),
+    ("holders.view", "Inventory", "See who has what, and what was given out"),
+    ("holders.manage", "Inventory", "Change owners, manage personal items, and close taken-out entries"),
     ("users.manage", "Administration", "Create, edit and deactivate users"),
     ("roles.manage", "Administration", "Manage roles and grant extra permissions"),
     ("audit.view", "Administration", "View the audit log"),
@@ -27,14 +29,16 @@ ALL = frozenset(code for code, _, _ in CAPABILITIES)
 ADMINISTRATIVE = frozenset(code for code, area, _ in CAPABILITIES if area == "Administration")
 
 # What a remembered phone may do without the password being typed again.
-REMEMBERED = frozenset({"boxes.use", "stock.update", "items.add", "labels.print"})
+REMEMBERED = frozenset({"boxes.use", "stock.update", "items.add", "labels.print", "holders.view"})
 
 ADMINISTRATOR, MANAGER, STANDARD, VIEWER = "administrator", "inventory-manager", "standard-user", "view-only"
-# Standard Users run the whole inventory; what they lack is everything in the "Administration" area.
-EVERYDAY = ALL - ADMINISTRATIVE
+# Standard Users run the whole inventory. They lack the "Administration" area, and what is about other people.
+ABOUT_PEOPLE = frozenset({"holders.view", "holders.manage"})
+EVERYDAY = ALL - ADMINISTRATIVE - ABOUT_PEOPLE
 DEFAULT_ROLES = [
     (ADMINISTRATOR, "Administrator", "Full access to everything, including accounts and roles.", ALL),
-    (MANAGER, "Inventory Manager", "Like a Standard User, and can read the audit log.", EVERYDAY | {"audit.view"}),
+    (MANAGER, "Inventory Manager", "Like a Standard User, and sees who has what and the audit log.",
+     EVERYDAY | ABOUT_PEOPLE | {"audit.view"}),
     (STANDARD, "Standard User", "Runs the inventory. No access to accounts, roles or system settings.", EVERYDAY),
     (VIEWER, "View Only", "Searches and looks. Can't change anything.", frozenset()),
 ]

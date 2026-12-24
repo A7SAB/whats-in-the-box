@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Give {{ loan.item }} to somebody{% endblock %}
+{% block content %}<div class="narrow">
+<h1 dir="auto">Give {{ loan.item }} to somebody</h1>
+<p>It is with <strong dir="auto">{{ loan.held_by }}</strong> now. The history keeps both names.</p>
+{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+{% if loan.quantity > 1 %}<div class="field amount-field"><label for="pass_amount">How many</label><input id="pass_amount" type="number" inputmode="numeric" name="amount" min="1" max="{{ loan.quantity }}" value="{{ amount }}"></div>{% endif %}
+{% include "inventory/take_fields.html" %}
+<div class="actions"><button class="btn btn-primary">{% icon "hand-helping" %} Give</button><a class="btn btn-link" href="{% url 'item' loan.item_id %}">Cancel</a></div></form></div>{% endblock %}

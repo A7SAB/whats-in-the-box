@@ -45,17 +45,20 @@ def healthz(request):
 
 def _shelves():
     """Categories with their largest models, sized for the rack drawing on the dashboard."""
-    rows = Stock.objects.filter(item__is_archived=False, quantity__gt=0).order_by().values(
+    rows = Stock.objects.filter(item__is_archived=False, item__owner_name="", quantity__gt=0).order_by().values(
         "item__product", "item__product__category", "item__product__name").annotate(n=Sum("quantity"))
     models = {}
     for row in rows:
         models.setdefault(row["item__product__category"], []).append(
             {"model": row["item__product"], "name": row["item__product__name"], "units": row["n"]})
     categories = list(Category.objects.active().annotate(records=Count(
-        "products", filter=Exists(Item.objects.active().filter(product=OuterRef("products"))) | Q(products__items=None),
+        "products", filter=Exists(Item.objects.listed().filter(product=OuterRef("products"))) | Q(products__items=None),
         distinct=True)))
     largest = max((box["units"] for boxes in models.values() for box in boxes), default=1)
+    used = dict(Loan.objects.in_use().filter(item__owner_name="", item__is_archived=False).order_by()
+                .values_list("item__product__category").annotate(Sum("quantity")))
     for category in categories:
+        category.in_use = used.get(category.pk, 0)
         boxes = sorted(models.get(category.pk, []), key=lambda box: (-box["units"], box["name"].lower()))
         category.units = sum(box["units"] for box in boxes)
         category.boxes, category.others = boxes[:BOXES], max(0, len(boxes) - BOXES)
@@ -66,12 +69,14 @@ def _shelves():
 
 @require_safe
 def dashboard(request):
-    items, models = Item.objects.active(), Product.objects.current()
+    items, models = Item.objects.listed(), Product.objects.listed()
+    late = Loan.objects.late().with_people()
+    names = request.actor.can("holders.view")
     low = Product.objects.low_stock().select_related("category").order_by("total", "name")
     unsorted_group = SiteSettings.load().unsorted_group
     return render(request, "dashboard.html", {
         "model_count": models.count(),
-        "unit_count": Stock.objects.filter(item__is_archived=False).aggregate(n=Sum("quantity"))["n"] or 0,
+        "unit_count": Stock.objects.filter(item__is_archived=False, item__owner_name="").aggregate(n=Sum("quantity"))["n"] or 0,
         "location_count": Stock.objects.filter(item__is_archived=False, quantity__gt=0)
                                        .values("location").distinct().count(),
         "shelves": _shelves(),
@@ -79,8 +84,8 @@ def dashboard(request):
         "unsorted": unsorted_group,
         "unsorted_count": items.filter(groups=unsorted_group).count()
         if unsorted_group and request.actor.can("items.edit") else 0,
-        "overdue": Loan.objects.open().filter(due__lt=timezone.localdate()).select_related("item__product")[:8],
-        "lent_count": Loan.objects.open().count(),
+        "names": names, "late": late[:8] if names else late.filter(holder=request.user)[:8],
+        "lent_count": Loan.objects.in_use().count(),
         "low": low[:8], "low_count": low.count(),
         "groups": Group.objects.active().exclude(pk=unsorted_group.pk if unsorted_group else None)
                                .annotate(records=Count("items", filter=Q(items__is_archived=False)))

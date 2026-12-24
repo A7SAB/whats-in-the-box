@@ -21,7 +21,8 @@
     <a class="brand" href="{% url 'dashboard' %}">{% site_logo %}<span dir="auto">{{ site.site_name }}</span></a>
     <nav class="topnav" aria-label="Main">
       <a href="{% url 'catalogue' %}"{% if nav == "catalogue" %} aria-current="page"{% endif %}>Catalogue</a>
-      <a href="{% url 'loans' %}"{% if nav == "loans" %} aria-current="page"{% endif %}>On loan</a>
+      <a href="{% url 'loans' %}"{% if nav == "loans" %} aria-current="page"{% endif %}>In use</a>
+      <a href="{% url 'my_items' %}"{% if nav == "mine" %} aria-current="page"{% endif %}>My items</a>
       {% admin_pages as manage_pages %}{% if manage_pages %}<a href="{% url 'administration' %}"{% if section %} aria-current="page"{% endif %}>{% if request.user.has_administrative_access %}Administration{% else %}Manage{% endif %}</a>{% endif %}
     </nav>
     {% block topsearch %}

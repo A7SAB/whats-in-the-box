@@ -302,6 +302,7 @@ def user_edit(request, pk):
             return redirect("users")
     return render(request, "manage/user_form.html", {
         "form": form, "person": person, "section": "users", "roles": _role_help(), "password_form": SetPasswordForm(),
+        "holding": person.holding.in_use().with_people(), "owned_count": person.owned_items.active().count(),
         "devices": person.devices.all()})
 
 

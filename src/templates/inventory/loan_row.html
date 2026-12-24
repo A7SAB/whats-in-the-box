@@ -1,0 +1,5 @@
+{% holder_of loan as who %}<li><div class="loan-what"><a class="item-name" href="{% url 'item' loan.item_id %}" dir="auto">{% if loan.quantity > 1 %}{{ loan.quantity|commas }} × {% endif %}{{ loan.item }}</a>
+<span class="quiet">{% if loan.item.serial_number %}S/N {{ loan.item.serial_number }}. {% endif %}Since {{ loan.lent_at|date:"j M Y" }}{% if who and loan.note %}, <span dir="auto">{{ loan.note }}</span>{% endif %}{% if loan.due %}, <span{% if loan.is_overdue %} class="low-count is-out"{% endif %}>back by {{ loan.due|date:"j M Y" }}{% if loan.is_overdue %}, overdue{% endif %}</span>{% endif %}</span>
+{% if show_holder %}<span class="lent">{% icon "hand-helping" %} {% if who %}<span dir="auto">{{ who }}</span>{% if loan.holder and not loan.holder.is_active %} <span class="low-count is-out">account deactivated</span>{% endif %}{% else %}Used by someone{% endif %}</span>{% endif %}</div>
+<div class="loan-home"><span class="quiet">{% if loan.for_good %}Came from{% else %}Belongs in{% endif %}</span> {% include "partials/tag.html" with place=loan.source %}</div>
+{% include "inventory/loan_buttons.html" %}</li>

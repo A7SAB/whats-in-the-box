@@ -5,13 +5,15 @@ import io
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from accounts.models import User
 from audit.log import record
 
 from . import services
 from .models import Category, Group, Item, Location, Product, Stock
 
 COLUMNS = ["name", "category", "groups", "description", "quantity", "unit", "room", "cabinet", "spot", "manufacturer",
-           "model_number", "part_number", "piece", "serial_number", "low_stock_at", "notes", "piece_description", "extra"]
+           "model_number", "part_number", "piece", "serial_number", "low_stock_at", "notes", "piece_description", "extra",
+           "owner"]
 OLDER = ["group", "type"]  # in files from version 1.3 and before
 REQUIRED = {"name", "category", "quantity", "room"}
 EXAMPLES = [  # in the template that people can download
@@ -63,7 +65,8 @@ def export_csv(actor, stream, items=None, empty=None):
             product.manufacturer, product.model_number, product.part_number, item.number if item else None,
             item.serial_number if item else "", product.low_stock_at, item.notes if item else "",
             item.description if item else "",
-            " | ".join(f"{field.label}: {value}" for field, value in item.extra_details()) if item else "")])
+            " | ".join(f"{field.label}: {value}" for field, value in item.extra_details()) if item else "",
+            (item.owner.username if item.owner_id else item.owner_name) if item else "")])
 
     query = items.with_product().prefetch_related("stock__location", "groups", "product__category__fields")
     for item in query.iterator(chunk_size=500):
@@ -276,6 +279,9 @@ def _find_item(row, product, groups, location, lookup):
         return sorted(items, key=lambda i: (i.notes != row.get("notes", i.notes), i.pk))
 
     mine = product.items.active()
+    if "owner" in row and not row.get("piece"):  # what belongs to a person is never mixed with the company's
+        owner = _owner(row)
+        mine = mine.filter(owner=owner["owner"], **({} if owner["owner"] else {"owner_name__iexact": owner["owner_name"]}))
     if row.get("piece"):
         return mine.filter(number=_whole_number(row, "piece")).first()
     if row.get("serial_number"):
@@ -291,6 +297,13 @@ def _find_item(row, product, groups, location, lookup):
         raise ValidationError(f"“{product}” is followed piece by piece. Say which piece this is, in the column "
                               "“piece” or “serial_number”.")
     return same[0] if same else None
+
+
+def _owner(row):
+    """A username, or the name of somebody without an account. Empty means the company."""
+    text = row.get("owner", "")
+    user = User.objects.filter(username__iexact=text).first() if text else None
+    return {"owner": user, "owner_name": "" if user else text[:120]}
 
 
 def _import_row(actor, row, lookup):
@@ -337,7 +350,7 @@ def _import_row(actor, row, lookup):
         number = _whole_number(row, "piece")
         piece = bool(number) or bool(
             serial and quantity <= 1 and (not _taken(serial) or not _is_older(row) or category.serial_numbers == "required"))
-        item = services.create_item(actor, product=product, serial_number=serial, piece=piece, number=number,
+        item = services.create_item(actor, product=product, serial_number=serial, piece=piece, number=number, **_owner(row),
                                     stock=[(location, quantity)] if location else [], **own)
         lookup.used.add((item.pk, location.pk if location else None))
         return "created"
