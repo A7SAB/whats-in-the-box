@@ -18,7 +18,7 @@ The tag shows where something is, from large to small: the room, the cabinet or 
 
 ## Boxes, drawers and shelves
 
-Point your phone's camera at a QR label and open the link. You see what is in there straight away, without signing in. To change something, select one of the three buttons and sign in; on your own phone, tick “Keep me signed in” and you're only asked once every 30 days.
+Point your phone's camera at a QR label and open the link. You see what is in there straight away, without signing in. The label on a thing shows what it is, whether it is in use, and where it belongs. To change something, select one of the three buttons and sign in; on your own phone, tick “Keep me signed in” and you're only asked once every 30 days.
 
 - **Put:** start typing the name, choose the item, set how many, select Put. If it isn't in the list, select “Put in as new”. A photo helps whoever sorts it out later.
 - **Take:** things that are used up, such as pens, are only counted down: set how many and select Take. For anything else, tick what you take and say who it is for (see below).

@@ -18,7 +18,7 @@ from inventory.models import Category, Item, Location
 
 from .helpers import CLI, PASSWORD, AppTestCase
 
-PUBLIC = {"place_public", "healthz", "address_ok", "logo", "login", "login_code", "logout"}
+PUBLIC = {"place_public", "item_public", "healthz", "address_ok", "logo", "login", "login_code", "logout"}
 EVERYONE = {"my_items", "place_undo", "model", "model_image", "filter_save", "filter_delete", "loans",
             "item_short", "category_image", "document", "document_page",
             "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",

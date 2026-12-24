@@ -106,6 +106,23 @@ def place_public(request, number, code):
     return redirect("place", number)
 
 
+@login_not_required
+@require_safe
+def item_public(request, pk, code):
+    """What the label on a thing says to anybody: what it is and where it belongs.
+
+    No names, serial number or notes. As with places, only the label has the code.
+    """
+    if not request.user.is_authenticated and SiteSettings.load().public_labels:
+        item = Item.objects.active().with_product().with_totals().filter(pk=pk).first()
+        if item and constant_time_compare(item.code, code.upper()):
+            return render(request, "scan/public_item.html", {
+                "item": item, "product": item.product, "used": item.loans.open().exists(),
+                "places": [s.location for s in item.stock.select_related("location") if s.quantity]
+                or list({loan.source for loan in item.loans.in_use().select_related("source")})})
+    return redirect("item", pk)
+
+
 @require_POST
 def place_put(request, number):
     spot = get_object_or_404(Location, pk=number)

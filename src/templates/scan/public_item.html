@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ item }}{% endblock %}
+{% block page %}<header class="topbar"><div class="topbar-inner"><span class="brand">{% site_logo %}<span dir="auto">{{ site.site_name }}</span></span><span class="topsearch-gap"></span><nav class="topnav"><a href="{% url 'login' %}?next={% url 'item' item.pk %}">Sign in</a></nav></div></header>
+<main id="main" class="page"><div class="bin">
+<h1 dir="auto">{{ item }}</h1>
+<p>{% if item.total %}<span class="state state-free">{% if item.is_piece %}Available{% else %}{{ item.total|commas }} {{ product.unit }} available{% endif %}</span>{% endif %}
+{% if used %}<span class="state state-used">Used by someone</span>{% elif not item.total %}<span class="state">Not in stock</span>{% endif %}
+{% if item.is_personal %}<span class="state state-own">Personal</span>{% endif %}</p>
+<dl class="facts"><dt>Category</dt><dd dir="auto">{{ product.category.name }}</dd>
+{% if product.manufacturer %}<dt>Brand</dt><dd dir="auto">{{ product.manufacturer }}</dd>{% endif %}
+{% if product.model_number %}<dt>Model number</dt><dd dir="auto">{{ product.model_number }}</dd>{% endif %}
+{% if places %}<dt>Belongs in</dt><dd>{% for place in places %}<span class="place">{% include "partials/tag.html" %}</span>{% endfor %}</dd>{% endif %}</dl>
+<h2>Taking it, or bringing it back?</h2>
+<p><a class="btn btn-primary btn-wide" href="{% url 'login' %}?next={% url 'item' item.pk %}">Sign in</a></p>
+<p class="quiet">Anything you do is recorded under your name. No account yet? Ask an administrator for one.</p></div></main>{% endblock %}

@@ -636,7 +636,7 @@ def my_items(request):
 
 @require_safe
 def item_short(request, pk):
-    """The short address printed on item labels."""
+    """The address on item labels from before version 1.6.1, and where the newer ones lead after signing in."""
     return redirect("item", pk)
 
 

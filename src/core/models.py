@@ -36,8 +36,9 @@ class SiteSettings(models.Model):
     allow_personal_appearance = models.BooleanField("Let people choose their own theme and font", default=True)
 
     public_labels = models.BooleanField(
-        "Scanning a label shows what is inside without signing in", default=True,
-        help_text="Only names and quantities. Putting in, taking out and everything else needs an account.")
+        "Scanning a label shows what is there without signing in", default=True,
+        help_text="A shelf or box shows names and quantities. An item shows what it is and where it belongs, never who has it. "
+                  "Putting in, taking out and everything else needs an account.")
     low_stock_enabled = models.BooleanField("Show low-stock warnings", default=True)
     page_size = models.PositiveSmallIntegerField("Items per page", default=25,
                                                  validators=[MinValueValidator(10), MaxValueValidator(200)])

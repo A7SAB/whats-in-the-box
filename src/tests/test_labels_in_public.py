@@ -3,9 +3,11 @@ from unittest import mock
 
 from accounts.models import User
 from core.models import SiteSettings
-from inventory.models import Location
+from documents.services import _item_label
+from inventory import services
+from inventory.models import Loan, Location
 
-from .helpers import PASSWORD, AppTestCase
+from .helpers import CLI, PASSWORD, AppTestCase
 
 
 class LookingWithoutAnAccount(AppTestCase):
@@ -74,3 +76,56 @@ class LookingWithoutAnAccount(AppTestCase):
         self.assertNotContains(self.client.get("/login/"), "create-admin")
         with mock.patch.object(User.objects.__class__, "exists", return_value=False, create=True):
             self.assertContains(self.client.get("/login/"), "there is no default password")
+
+
+class AnItemWithoutAnAccount(AppTestCase):
+    """What anybody sees who scans the label on a thing."""
+
+    def setUp(self):
+        self.item = services.create_item(
+            CLI, name="FortiGate 40F", category=self.category, stock=[(self.shelf, 1)], serial_number="SECRET-1", piece=True,
+            manufacturer="Fortinet", notes="private note", description="private words", owner_name="Khalid Harbi")
+        self.address = _item_label(self.item, set())["address"]
+
+    def test_says_what_it_is_and_no_more(self):
+        page = self.client.get(self.address)
+        for shown in ("FortiGate 40F #1", "Fortinet", "Switches", "Shelf A2", "Available",
+                      f"/login/?next=/items/{self.item.pk}/"):
+            self.assertContains(page, shown)
+        for hidden in ("SECRET-1", "private", "Khalid", "Catalogue", "csrfmiddlewaretoken"):
+            self.assertNotContains(page, hidden)
+
+    def test_not_who_has_it(self):
+        services.take(CLI, self.item, self.shelf, 1, holder=self.standard, person="", reason="Secret project")
+        page = self.client.get(self.address)
+        self.assertContains(page, "Used by someone")
+        self.assertContains(page, "Shelf A2")
+        for hidden in ("standard", "Secret project", "Available"):
+            self.assertNotContains(page, hidden)
+
+    def test_doing_anything_needs_an_account(self):
+        for action in ("take", "take-over", "stock", "edit", "delete"):
+            response = self.client.post(f"/items/{self.item.pk}/{action}/", {"who": "me", "why": "Repair"})
+            self.assertTrue(response.url.startswith("/login/"), action)
+        self.assertEqual(self.client.post(self.address).status_code, 405)
+        self.assertFalse(Loan.objects.exists())
+
+    def test_only_with_the_code_on_the_label(self):
+        other = self.make_pieces(1)[0]
+        for path in (f"/i/{self.item.pk}", f"/i/{self.item.pk}-AAAAAAAAAA", f"/i/{other.pk}-{self.item.code}", "/i/99999-AAAA"):
+            response = self.client.get(path, follow=True)
+            self.assertTrue(response.redirect_chain[-1][0].startswith("/login/"), path)
+            self.assertNotContains(response, "FortiGate")
+
+    def test_signed_in_people_get_the_full_page(self):
+        self.sign_in(self.standard)
+        self.assertRedirects(self.client.get(self.address), f"/items/{self.item.pk}/")
+
+    def test_can_be_switched_off(self):
+        SiteSettings.load()
+        SiteSettings.objects.update(public_labels=False)
+        self.assertTrue(self.client.get(self.address, follow=True).redirect_chain[-1][0].startswith("/login/"))
+
+    def test_archived_things_are_not_shown(self):
+        services.set_item_archived(CLI, self.item, True)
+        self.assertNotContains(self.client.get(self.address, follow=True), "FortiGate")

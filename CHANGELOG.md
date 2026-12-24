@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.1
+
+- **Anyone who scans an item's label sees what it is** and where it belongs, without signing in. It never says who has it or who owns it. Doing anything needs an account. The setting for shelf labels covers these too.
+
+Item labels printed earlier still work, but ask for a sign-in first, because they don't have the secret part. Print them again to let everybody read them. Shelf and box labels stay as they are.
+
 ## 1.6.0
 
 - **Taking things says who has them.** For yourself, with a reason in one tap, or for somebody else. Things that aren't coming back leave the lists and are under “Given out”. Pens and cables are still only counted down.

@@ -79,7 +79,7 @@ def _item_label(item, show):
         details += [str(s.location) for s in item.stock.all() if s.quantity][:1]
     if "category" in show:
         details.append(item.category.name)
-    return {"address": f"/i/{item.pk}", "number": "", "name": str(item), "details": details}
+    return {"address": f"/i/{item.pk}-{item.code}", "number": "", "name": str(item), "details": details}
 
 
 def make_labels(actor, targets, options, base_url):

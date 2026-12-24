@@ -15,6 +15,7 @@ urlpatterns = [
     path("items/", views.catalogue, name="catalogue"),
     path("items/new/", views.item_new, name="item_new"),
     path("i/<int:pk>", views.item_short, name="item_short"),
+    path("i/<int:pk>-<slug:code>", scan.item_public, name="item_public"),
     path("loans/", views.loans, name="loans"),
     path("loans/<int:pk>/return/", views.loan_return, name="loan_return"),
     path("loans/<int:pk>/pass/", views.loan_pass, name="loan_pass"),

@@ -108,8 +108,8 @@ Tick places under Locations, or items in the catalogue, and select Labels. There
 For the first, choose a ready-made size or type your own: from 45 × 22 mm, below which phones can't read the code reliably, to 194 × 281 mm, the most that fits on A4. The preview shows the real pages. Print at 100% or “Actual size”. If a label sheet is partly used, say how many are gone.
 
 - The number never changes and is never reused, so renaming or moving a box doesn't need a new label. Edit its room after you move it.
-- **Anyone who scans a shelf or box label sees what is in it, without signing in:** names and quantities, nothing else. Putting in, taking out and checking need an account. To require an account for looking too, turn this off under Settings.
-- The code on the label contains a secret part, so nobody can look through your shelves by trying numbers. Labels printed before version 1.3 don't have it; they still work, but ask for a sign-in.
+- **Anyone who scans a shelf or box label sees what is in it, without signing in:** names and quantities, nothing else. **An item's own label** shows its name, category, brand, model number, whether it is in use, and where it belongs. It never shows who has it, who owns it, its serial number or notes. Putting in, taking out and checking need an account. To require an account for looking too, turn this off under Settings.
+- The code on the label contains a secret part, so nobody can look through your shelves by trying numbers. Shelf labels from before version 1.3 and item labels from before 1.6.1 don't have it. They still work, but ask for a sign-in. Print them again if everybody should be able to read them.
 - The address comes from Settings. After you change it, printed labels keep working for as long as the old name still points to the server. See [Names instead of IP addresses](network.md).
 
 ## Categories, groups and locations

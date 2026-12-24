@@ -72,7 +72,7 @@ erDiagram
 | category | name, icon, logo, picture, colour, followed by piece or counted, what is asked for, is_archived | name unique, ignoring case |
 | group | name, is_archived | name unique, ignoring case |
 | location | kind (place, cabinet, shelf, box, drawer), room, cabinet, spot, label code, checked_at, checked_by | room, cabinet and spot unique together; its id is the number on the label and is never reused |
-| item | product, piece number (empty when counted), serial number, groups, extra details, owner (an account, or only a name), own description, notes, version | trigram indexes on every searched column |
+| item | product, piece number (empty when counted), serial number, groups, extra details, owner (an account, or only a name), label code, own description, notes, version | trigram indexes on every searched column |
 | stock | item, location, quantity | one row per pair; quantity never below zero |
 | attachment | item, file, name, content_type, size | removed with its item |
 | user | username, email, role, password (Argon2id), encrypted two-step secret, appearance | username and email unique, ignoring case; never deleted, only deactivated |
@@ -120,7 +120,7 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | --- | --- |
 | Password guessing | Argon2id; 5 tries per account and address, 25 per address, 25 per account, then 15 minutes' wait; same answer for unknown and wrong; optional two-step sign-in |
 | Stolen session | HttpOnly, Secure, SameSite cookies with the `__Host-` prefix; idle and absolute limits; deactivating ends sessions at once |
-| Shelf contents visible without an account | Chosen by the owner. Read-only, names and quantities only, behind a random code (about 50 bits) that is only on the label. Can be turned off |
+| Shelf contents and items visible without an account | Chosen by the owner. Read-only, no people, serial numbers or notes, behind a random code (about 50 bits) that is only on the label. Can be turned off |
 | Lost or shared phone | Remembered devices can only search, put, take and check. Anything else needs the password. Each can be removed by the owner or an administrator |
 | Copied device cookie | The token changes at each use; an old one coming back ends the device and is logged |
 | Privilege escalation | The rules above |

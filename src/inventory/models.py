@@ -336,7 +336,7 @@ def _from_product(name):
 class Item(models.Model):
     """What is really there: one piece with a number of its own, or a counted amount of a model.
 
-    The primary key is in printed labels (/i/12), so it never changes.
+    The primary key is in printed labels (/i/12-XXXXXXXXXX), so it never changes.
     """
 
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="items", verbose_name="Model")
@@ -353,6 +353,8 @@ class Item(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                               related_name="owned_items", editable=False)
     owner_name = models.CharField("Owned by", max_length=120, blank=True, editable=False)
+    # Only on the printed label, as for a location.
+    code = models.CharField(max_length=12, unique=True, default=new_code, editable=False)
     is_archived = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField("Date added", auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField("Last modified", auto_now=True, db_index=True)

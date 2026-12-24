@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 24 December 2026, version 1.6.0. Read this first when you continue, with or without Claude.
+State of the project on 24 December 2026, version 1.6.1. Read this first when you continue, with or without Claude.
 
 ## What it is
 
@@ -31,7 +31,7 @@ State of the project on 24 December 2026, version 1.6.0. Read this first when yo
 - **An owner is set when something is registered.** After that only managers change it, so nobody can claim company equipment. Personal things aren't in any total.
 - **Only the name is required.** A category can ask for more. People typed gibberish to get past required fields, so be careful with new ones.
 - **The upgrade from 1.3 is a plain function**, `inventory/upgrade_to_1_4.py`. The migration uses it, and so does restoring an inventory from 1.2 or 1.3. Don't let it use the models: they will change.
-- **Scanning a label needs no account for looking**, at the owner's request. The address has a random code, `/b/14-XXXXXXXXXX`; the plain `/b/14` asks for a sign-in.
+- **Scanning a label needs no account for looking**, at the owner's request. The address has a random code, `/b/14-XXXXXXXXXX` for a place and `/i/12-XXXXXXXXXX` for an item; without it they ask for a sign-in. Accounts are made by an administrator, there is no self-registration.
 - **There is no default administrator.** `./inventoryctl create-admin` makes the first one.
 - **Location numbers are database ids.** They are printed on labels, so they must never change or be reused. The inventory restore keeps them.
 - **A cabinet is a spot in a room.** `Location.cabinet` is only filled when something is inside one, so a cabinet and its label exist once, however it is entered. `Location.tidy` takes care of that.
@@ -46,7 +46,7 @@ State of the project on 24 December 2026, version 1.6.0. Read this first when yo
 
 ## How it was tested
 
-- 312 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
+- 319 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
 - The upgrade to 1.6.0 on a filled 1.5.0: all 223 records compared before and after, with loans, stock and roles. The upgrade to 1.5.0 on filled databases from 1.2.0 and 1.3.0. Stock, loans, files, locations, serial numbers, users and history were the same before and after. The tests restore inventory backups from 1.2 and 1.3.
 - Changing the address with the real Caddy and its configuration: the new name got a certificate at the first visit, the old one kept working, and an unknown name got none.
 - The narrowest strip with a QR code, 14 mm, read back from a 300 dpi image.
@@ -67,11 +67,11 @@ A camera scanner inside the page, a reminder email for overdue things, history f
 
 An API for packs: a list of packs on the internet that an installation can read. The code is ready for it, but the web container has no way out on purpose, so another container would have to fetch them.
 
-**Last built:** version 1.6.0. See the [changes](CHANGELOG.md).
+**Last built:** version 1.6.1. See the [changes](CHANGELOG.md).
 
 ## The repository
 
-- `main` is what you deploy. Each release has a tag, such as `v1.3.0`. Versions 1.4.0 to 1.6.0 are on the branch `v1.4.0-work` until the owner approves them; then merge it and tag it `v1.6.0`.
+- `main` is what you deploy. Each release has a tag, such as `v1.3.0`. Versions 1.4.0 to 1.6.1 are on the branch `v1.4.0-work` until the owner approves them; then merge it and tag it `v1.6.1`.
 - Nothing that belongs to one server is in it: `.env`, `secrets/`, `certs/` and backups are ignored. Keep it that way. The files and the whole history were searched for secrets and personal details before publishing.
 - GitHub runs `.github/workflows/checks.yml` on every push and every Monday. On 24 December 2026 the application's own image is clean, after removing pip. The security job is still red because of the two official images: `gosu` in `postgres:17-trixie` (its maintainer doesn't rebuild for findings that can't affect it) and Alpine packages and Caddy itself in `caddy:2-alpine`, which need newer official images. Nothing is hidden: the exceptions are the owner's decision.
 - The licence is MIT. The owner makes the repository public, under Settings, General. Then turn on private vulnerability reporting under Settings, Security, because SECURITY.md points to it.

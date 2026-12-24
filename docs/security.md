@@ -36,7 +36,7 @@ Docker opens ports past `ufw`. Limit access with `BIND_ADDRESS`, `ALLOWED_NETWOR
 
 ## Scanning without an account
 
-The QR code on a shelf or box opens a read-only page with names and quantities. It needs no sign-in, so treat a label like a list taped to the shelf: whoever can photograph it and is on your network can read it. Don't post photos of labels. Under Settings you can require an account for looking as well. The network filter applies either way.
+The QR code on a shelf or box opens a read-only page with names and quantities. The one on an item shows what it is and where it belongs, without names of people, serial number or notes. Neither needs a sign-in, so treat a label like a list taped to the shelf: whoever can photograph it and is on your network can read it. Don't post photos of labels. Under Settings you can require an account for looking as well. The network filter applies either way.
 
 ## Remembered phones
 
