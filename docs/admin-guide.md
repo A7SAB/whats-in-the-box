@@ -1,5 +1,7 @@
 # Administrator guide
 
+The pictures show made-up sample data.
+
 ## First steps
 
 1. **Settings:** set the name at the top left, your logo, the default look and the idle time.
@@ -67,6 +69,10 @@ Require as little as you can. People who don't know a number type something to g
 
 When you change how things are followed, what is already there stays as it is. Use “Split into pieces” on an item's page to follow it piece by piece from then on.
 
+<img src="images/add-item.png" alt="The Add item form: categories with pictures, the name, the place and the quantity" width="700">
+
+This is what people fill in. Only the name is required here.
+
 ## Groups
 
 A group collects things from any category, for example “Spares” or “New branch kit”. An item can be in several, or in none. Add them under Administration, Groups, and put items in from the catalogue: tick them and select Groups.
@@ -75,9 +81,13 @@ A group collects things from any category, for example “Spares” or “New br
 
 Under Administration, Packs, you find ready-made lists for eight kinds of places, and you can add packs and logos of your own. See [Packs](packs.md).
 
+<img src="images/packs.png" alt="The Packs page with eight ready-made packs" width="900">
+
 ## Locations
 
 A location has up to three levels: a room, a cabinet, rack or shelf in it, and what is in that. For example Server Room, Cabinet 2, Drawer 3. Only the room is needed, so Store and Store, Box 7 are fine too. When you rename a room or a cabinet, everything in it moves along, and the numbers on the labels stay the same.
+
+<img src="images/locations.png" alt="The list of locations: a store room with a cabinet, its shelves and boxes" width="900">
 
 ## The address of the site
 
@@ -106,6 +116,8 @@ Tick places under Locations, or items in the catalogue, and select Labels. There
 - **Shelf strip**, for the narrow front edge of a shelf. You choose the height, from 14 mm with a QR code and from 8 mm without, and each strip becomes as long as its text needs.
 
 For the first, choose a ready-made size or type your own: from 45 × 22 mm, below which phones can't read the code reliably, to 194 × 281 mm, the most that fits on A4. The preview shows the real pages. Print at 100% or “Actual size”. If a label sheet is partly used, say how many are gone.
+
+<img src="images/labels.png" alt="The label page, with sizes on the left and the A4 preview on the right" width="900">
 
 - The number never changes and is never reused, so renaming or moving a box doesn't need a new label. Edit its room after you move it.
 - **Anyone who scans a shelf or box label sees what is in it, without signing in:** names and quantities, nothing else. **An item's own label** shows its name, category, brand, model number, whether it is in use, and where it belongs. It never shows who has it, who owns it, its serial number or notes. Putting in, taking out and checking need an account. To require an account for looking too, turn this off under Settings.

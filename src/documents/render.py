@@ -1,6 +1,7 @@
 """Turning templates into A4 PDFs, and PDF pages into pictures for the preview."""
 import base64
 import io
+import threading
 from pathlib import Path
 
 import pypdfium2
@@ -10,6 +11,9 @@ from django.template.loader import render_to_string
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
+# PDFium can't do two things at once in one process. A preview asks for all its pages together,
+# and without this lock that can crash the web worker.
+PDFIUM = threading.Lock()
 FONTS = Path(settings.BASE_DIR) / "static" / "fonts"
 FACES = [("Label", "barlow-semi-condensed", 700), ("Text", "barlow", 400), ("Text", "barlow", 600)]
 
@@ -42,24 +46,18 @@ def make_pdf(template, context):
 
 
 def page_count(pdf):
-    document = pypdfium2.PdfDocument(pdf)
-    try:
+    with PDFIUM, pypdfium2.PdfDocument(pdf) as document:
         return len(document)
-    finally:
-        document.close()
 
 
 def page_picture(pdf, number, width=1000):
     """One page as PNG, exactly as it will print. `number` starts at 1."""
-    document = pypdfium2.PdfDocument(pdf)
-    try:
+    with PDFIUM, pypdfium2.PdfDocument(pdf) as document:
         page = document[number - 1]
-        image = page.render(scale=width / page.get_width()).to_pil()
-        out = io.BytesIO()
-        image.convert("RGB").quantize(128).save(out, "PNG")
-        return out.getvalue()
-    finally:
-        document.close()
+        image = page.render(scale=width / page.get_width()).to_pil().convert("RGB")
+    out = io.BytesIO()
+    image.quantize(128).save(out, "PNG")
+    return out.getvalue()
 
 
 def qr_picture(address, border=4):

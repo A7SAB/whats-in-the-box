@@ -2,6 +2,10 @@
 
 A small, self-hosted inventory for an office, a lab, a workshop or a school. It answers three questions: what do we have, how many, and where is it?
 
+**[See it](#how-it-looks)** · **[Install it](#install)** · **[Guides](#guides)**
+
+<img src="docs/images/dashboard.png" alt="The dashboard: a search box, a shelf for each category with what is on it, and what is running low" width="900">
+
 It runs on one Linux server with Docker, works without internet access once installed, and needs no outside services.
 
 **What it does**
@@ -21,6 +25,24 @@ It runs on one Linux server with Docker, works without internet access once inst
 - Imports and exports CSV.
 - Shows your own name and logo.
 - Offers seven colour themes in light and dark, seven fonts and four text sizes.
+
+## How it looks
+
+The people, brands, serial numbers and addresses in these pictures are made up.
+
+**Scan a shelf with your phone.** Anyone sees what is inside, without signing in. To take something, sign in, tick it and say what it is for. My items shows what you still have to put back.
+
+<img src="docs/images/phone-scan.png" alt="Three phone screens: a shelf after scanning its label, taking a notebook from it, and the My items page" width="900">
+
+**Find anything in the catalogue.** One line per model, which opens to show every piece, where it is or who has it.
+
+<img src="docs/images/catalogue.png" alt="The catalogue with filters on top; the Notebook 14 is open and shows five pieces with serial numbers" width="900">
+
+**Print QR labels** at any size, with a preview of the real A4 pages.
+
+<img src="docs/images/labels.png" alt="The label page, with a preview of QR labels for rooms, shelves, boxes and drawers" width="900">
+
+More pictures are in the [user guide](docs/user-guide.md) and the [administrator guide](docs/admin-guide.md).
 
 ## Install
 
@@ -76,6 +98,8 @@ The folder, containers and data volumes are still called `branch-inventory`, the
 - [Backup and recovery](docs/backup-and-recovery.md)
 - [Names instead of IP addresses, and QR codes](docs/network.md)
 - [Security configuration](docs/security.md)
+- [Decisions behind the code](docs/decisions.md)
+- [Changes in each version](CHANGELOG.md)
 
 ## Development
 
@@ -88,7 +112,7 @@ python manage.py test
 
 The database user needs the right to create databases for the tests, and `pg_dump`, `pg_restore` and `psql` must be on the path. After changing a palette in `core/appearance.py`, run `python manage.py build_assets`. `scripts/security-check.sh` runs the linter and the vulnerability scans.
 
-See [CONTRIBUTING](CONTRIBUTING.md) before you change something, and [HANDOVER](HANDOVER.md) for the decisions behind the code. Report security problems [privately](SECURITY.md).
+See [CONTRIBUTING](CONTRIBUTING.md) before you change something, and [Decisions](docs/decisions.md) for the decisions behind the code. Report security problems [privately](SECURITY.md).
 
 ## Help from Claude
 

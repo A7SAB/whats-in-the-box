@@ -1,5 +1,7 @@
+import io
 import re
 import smtplib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from unittest import mock
 
@@ -16,7 +18,7 @@ from documents import paper, reports, services
 from documents.forms import LabelForm, ReportForm
 from documents.management.commands.run_mailer import WAITS, deliver_one
 from documents.models import Document, OutgoingEmail
-from documents.render import FontsOnly
+from documents.render import FontsOnly, page_count, page_picture
 from inventory import services as inventory
 from inventory.models import Category, Item, Location
 
@@ -152,6 +154,19 @@ class Labels(AppTestCase):
         self.assertContains(self.client.get(f"/labels/?n={self.shelf.pk}"), 'value="120')
         page = self.client.post("/labels/", {**data, "width": 10})
         self.assertContains(page, "greater than or equal to 45")
+
+
+class Preview(SimpleTestCase):
+    def test_pages_can_be_asked_for_at_the_same_time(self):
+        document = pypdfium2.PdfDocument.new()
+        for _ in range(3):
+            document.new_page(200, 200)
+        out = io.BytesIO()
+        document.save(out)
+        pdf = out.getvalue()
+        with ThreadPoolExecutor(8) as pool:
+            found = list(pool.map(lambda n: (page_count(pdf), page_picture(pdf, n % 3 + 1, 100)[:4]), range(300)))
+        self.assertEqual(set(found), {(3, b"\x89PNG")})
 
 
 class Reports(AppTestCase):
