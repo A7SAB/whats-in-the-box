@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,7 +19,7 @@ from accounts import throttle, twofactor
 from accounts.forms import PasswordOnlyForm
 from accounts.models import User
 from audit.log import diff, record, snapshot
-from inventory.models import Category, Item, Loan, Stock
+from inventory.models import Category, Group, Item, Loan, Product, Stock
 from inventory.uploads import clean_logo
 
 from . import archives, backups
@@ -28,6 +28,7 @@ from .forms import AppearanceForm, LogoForm, PassphraseForm, RestoreForm, Settin
 from .models import BackupJob, RestoreJob, SiteSettings
 from .web import attempt, needs
 
+BOXES = 12  # drawn on one shelf of the dashboard
 
 @login_not_required
 @require_safe
@@ -42,41 +43,47 @@ def healthz(request):
 
 
 def _shelves():
-    """Categories with their groups, sized for the rack drawing on the dashboard."""
-    active = Q(groups__items__is_archived=False)
-    categories = list(Category.objects.active().prefetch_related("groups")
-                      .annotate(records=Count("groups__items", filter=active, distinct=True)))
-    units = {(row["item__group"]): row["n"] for row in
-             Stock.objects.filter(item__is_archived=False).values("item__group").annotate(n=Sum("quantity")).order_by()}
-    records = {row["group"]: row["n"] for row in
-               Item.objects.active().values("group").annotate(n=Count("id")).order_by()}
-    largest = max(records.values(), default=1)
+    """Categories with their largest models, sized for the rack drawing on the dashboard."""
+    rows = Stock.objects.filter(item__is_archived=False, quantity__gt=0).order_by().values(
+        "item__product", "item__product__category", "item__product__name").annotate(n=Sum("quantity"))
+    models = {}
+    for row in rows:
+        models.setdefault(row["item__product__category"], []).append(
+            {"model": row["item__product"], "name": row["item__product__name"], "units": row["n"]})
+    categories = list(Category.objects.active().annotate(records=Count(
+        "products", filter=Exists(Item.objects.active().filter(product=OuterRef("products"))) | Q(products__items=None),
+        distinct=True)))
+    largest = max((box["units"] for boxes in models.values() for box in boxes), default=1)
     for category in categories:
-        category.boxes = [
-            {"group": group, "records": records[group.pk], "units": units.get(group.pk, 0),
-             "size": max(1, round(records[group.pk] * 10 / largest))}
-            for group in category.groups.all() if records.get(group.pk)]
-        category.units = sum(box["units"] for box in category.boxes)
+        boxes = sorted(models.get(category.pk, []), key=lambda box: (-box["units"], box["name"].lower()))
+        category.units = sum(box["units"] for box in boxes)
+        category.boxes, category.others = boxes[:BOXES], max(0, len(boxes) - BOXES)
+        for box in category.boxes:  # by the root, or one pallet of paper would flatten everything else
+            box["size"] = max(1, round((box["units"] / largest) ** .5 * 10))
     return categories
 
 
 @require_safe
 def dashboard(request):
-    items = Item.objects.active()
-    low = items.low_stock().select_related("group__category").order_by("total", "name")
+    items, models = Item.objects.active(), Product.objects.current()
+    low = Product.objects.low_stock().select_related("category").order_by("total", "name")
+    unsorted_group = SiteSettings.load().unsorted_group
     return render(request, "dashboard.html", {
-        "record_count": items.count(),
+        "model_count": models.count(),
         "unit_count": Stock.objects.filter(item__is_archived=False).aggregate(n=Sum("quantity"))["n"] or 0,
         "location_count": Stock.objects.filter(item__is_archived=False, quantity__gt=0)
                                        .values("location").distinct().count(),
         "shelves": _shelves(),
-        "recent": items.with_totals().select_related("group__category").order_by("-created_at", "-id")[:6],
-        "unsorted": SiteSettings.load().unsorted_group,
-        "unsorted_count": items.filter(group=SiteSettings.load().unsorted_group_id or 0).count()
-        if request.actor.can("items.edit") else 0,
-        "overdue": Loan.objects.open().filter(due__lt=timezone.localdate()).select_related("item")[:8],
+        "recent": models.order_by("-created_at", "-id")[:6],
+        "unsorted": unsorted_group,
+        "unsorted_count": items.filter(groups=unsorted_group).count()
+        if unsorted_group and request.actor.can("items.edit") else 0,
+        "overdue": Loan.objects.open().filter(due__lt=timezone.localdate()).select_related("item__product")[:8],
         "lent_count": Loan.objects.open().count(),
         "low": low[:8], "low_count": low.count(),
+        "groups": Group.objects.active().exclude(pk=unsorted_group.pk if unsorted_group else None)
+                               .annotate(records=Count("items", filter=Q(items__is_archived=False)))
+                               .filter(records__gt=0)[:12],
     })
 
 
@@ -116,8 +123,8 @@ def switch_mode(request):
 ADMIN_PAGES = [  # capability, url name, icon, label
     ("users.manage", "users", "users", "Users"),
     ("roles.manage", "roles", "shield-check", "Roles"),
-    ("catalogue.manage", "categories", "layers", "Categories and groups"),
-    ("catalogue.manage", "types", "tag", "Object types"),
+    ("catalogue.manage", "categories", "layers", "Categories"),
+    ("catalogue.manage", "groups", "tag", "Groups"),
     ("locations.manage", "locations", "map-pin", "Locations"),
     ("audit.view", "audit", "history", "Audit log"),
     ("backups.manage", "backups", "database-backup", "Backups"),

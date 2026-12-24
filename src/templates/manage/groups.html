@@ -1,0 +1,5 @@
+{% extends "manage/base.html" %}{% block title %}Groups{% endblock %}
+{% block body %}<div class="page-head"><h1>Groups</h1><div class="actions"><a class="btn btn-primary" href="{% url 'group_new' %}">{% icon "plus" %} Add group</a></div></div>
+<p>A group collects things from any category, for example “Spares” or “New branch kit”. An item can be in several groups, or in none. Tick items in the catalogue to put them in a group.</p>
+{% if groups %}<ul class="ledger">{% for g in groups %}<li{% if g.is_archived %} class="is-off"{% endif %}><span><a href="{% url 'group_edit' g.pk %}" dir="auto">{{ g.name }}</a>{% if g.is_archived %} <span class="optional">archived</span>{% endif %}{% if g.description %}<span class="quiet group-about" dir="auto">{{ g.description }}</span>{% endif %}</span><a class="quiet" href="{% url 'catalogue' %}?group={{ g.pk }}">{{ g.records|commas }} item{{ g.records|pluralize }}</a>{% include "manage/entry_buttons.html" with kind="group" entry=g %}</li>{% endfor %}</ul>
+{% else %}<div class="empty"><h2>No groups yet</h2><p>They are optional. Categories and locations are often enough.</p></div>{% endif %}{% endblock %}

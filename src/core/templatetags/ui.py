@@ -31,9 +31,9 @@ def can(caps, code):
 
 
 @register.filter
-def rules(kind):
-    """An object type's rules, for the script on the item form."""
-    return " ".join(f"{name}:{need}" for name, need in kind.rules.items())
+def rules(category):
+    """A category's rules, for the script on the item form."""
+    return " ".join(f"{name}:{need}" for name, need in category.rules.items())
 
 
 @register.filter
@@ -96,11 +96,35 @@ def chip(category, extra=""):
     return format_html('<span class="chip {} c-{}">{}</span>', extra, category.colour, icon(category.icon))
 
 
+@register.simple_tag
+def picture(product, extra=""):
+    """The photo of a model, or else the picture of its category."""
+    if not product.image:
+        return chip(product.category, extra)
+    version = product.image.name.rsplit("/", 1)[-1][:12]
+    return format_html('<span class="chip {}"><img src="{}?v={}" alt="" loading="lazy"></span>', extra,
+                       reverse("model_image", args=[product.pk]), version)
+
+
+@register.simple_tag
+def model_places(product, limit=3):
+    """Where the listed pieces of a model are, added up by place, with the fullest place first."""
+    places, lent = {}, 0
+    for item in product.shown:
+        lent += sum(loan.quantity for loan in item.open_loans)
+        for stock in item.stock.all():
+            if stock.quantity:
+                places[stock.location] = places.get(stock.location, 0) + stock.quantity
+    rows = sorted(places.items(), key=lambda row: (-row[1], str(row[0])))
+    return {"places": rows[:limit], "count": len(rows), "more": max(0, len(rows) - limit), "lent": lent}
+
+
 @register.filter
-def must_fill(kind):
-    names = [kind._meta.get_field(f"need_{name}").verbose_name.lower() for name, need in kind.rules.items()
-             if need == "required"]
-    return ", ".join(names + [f.label for f in kind.fields.all() if f.required]) or "nothing extra"
+def must_fill(category):
+    """What people have to fill in besides the name, or nothing."""
+    names = [category._meta.get_field("serial_numbers" if name == "serial_number" else f"need_{name}").verbose_name.lower()
+             for name, need in category.rules.items() if need == "required"]
+    return ", ".join(names + [f.label for f in category.fields.all() if f.required])
 
 
 @register.simple_tag(takes_context=True)

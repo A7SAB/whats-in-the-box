@@ -26,7 +26,7 @@ from core.actor import Actor
 from core.models import BackupJob, SiteSettings
 from inventory import csv_io
 from inventory import services as inventory
-from inventory.models import Group, Item, ItemType, Location
+from inventory.models import Category, Group, Item, Location
 from inventory.search import find_items, sort_items
 
 
@@ -162,8 +162,7 @@ class Command(BaseCommand):
     def _item(parser, required):
         parser.add_argument("--name", required=required)
         parser.add_argument("--category", required=required)
-        parser.add_argument("--type", help="Object type, for example Device")
-        parser.add_argument("--group", default="General" if required else None)
+        parser.add_argument("--group", action="append", help="Repeat it for more groups; --group \"\" means none")
         for name in ("description", "unit", "manufacturer", "model-number", "part-number", "serial-number", "notes"):
             parser.add_argument(f"--{name}")
         parser.add_argument("--low-stock-at", type=int)
@@ -288,16 +287,23 @@ class Command(BaseCommand):
     # --- Items -------------------------------------------------------------
 
     def item(self, options):
-        item = Item.objects.with_totals().select_related("group__category").filter(pk=options["id"]).first()
+        item = Item.objects.with_totals().with_product().filter(pk=options["id"]).first()
         if item is None:
             raise CommandError(f"There is no item with number {options['id']}.")
         return item
 
-    def group(self, category, name):
-        group = Group.objects.filter(category__name__iexact=category, name__iexact=name).first()
-        if group is None:
-            raise CommandError(f"There is no group {name} in the category {category}.")
-        return group
+    def category(self, name):
+        category = Category.objects.filter(name__iexact=name).first()
+        if category is None:
+            raise CommandError(f"There is no category {name}.")
+        return category
+
+    def groups(self, names):
+        found = {group.name.lower(): group for group in Group.objects.all()}
+        for name in filter(None, names):
+            if name.lower() not in found:
+                raise CommandError(f"There is no group {name}.")
+        return [found[name.lower()] for name in names if name]
 
     def location(self, room, spot):
         location = Location.objects.filter(room__iexact=room, spot__iexact=spot).first()
@@ -305,31 +311,34 @@ class Command(BaseCommand):
             raise CommandError(f"There is no location {room}{', ' + spot if spot else ''}.")
         return location
 
-    @staticmethod
-    def _details(options):
+    def _details(self, options):
         names = ("name", "description", "unit", "manufacturer", "model_number", "part_number", "serial_number",
                  "notes", "low_stock_at")
         values = {k: options[k] for k in names if options[k] is not None}
-        if options["type"]:
-            values["type"] = ItemType.objects.active().filter(name__iexact=options["type"]).first()
-            if values["type"] is None:
-                known = ", ".join(ItemType.objects.active().values_list("name", flat=True))
-                raise CommandError(f"There is no object type called {options['type']}. Choose from: {known}")
+        if options["category"]:
+            values["category"] = self.category(options["category"])
+        if options["group"] is not None:
+            values["groups"] = self.groups(options["group"])
         return values
 
     def do_item_list(self, options):
         text = " ".join(options["text"])
-        items = sort_items(find_items(text=text), "", text).prefetch_related("stock__location")
+        items = sort_items(find_items(text=text), text).prefetch_related("stock__location")
         shown = items[:max(1, options["limit"])]
-        self.table(["ID", "ITEM", "GROUP", "QTY", "WHERE"], [
-            [i.pk, i.name, i.group, f"{i.total} {i.unit}", "; ".join(f"{s.location} ({s.quantity})" for s in i.stock.all())]
+        self.table(["ID", "ITEM", "CATEGORY", "SERIAL", "QTY", "WHERE"], [
+            [i.pk, i, i.category, i.serial_number, f"{i.total} {i.unit}",
+             "; ".join(f"{s.location} ({s.quantity})" for s in i.stock.all())]
             for i in shown])
         self.say(f"{items.count()} items")
 
     def do_item_show(self, options):
         item = self.item(options)
-        rows = [("Name", item.name), ("Group", item.group), ("Quantity", f"{item.total} {item.unit}")]
+        rows = [("Name", item), ("Category", item.category), ("Quantity", f"{item.total} {item.unit}")]
+        if names := ", ".join(str(g) for g in item.groups.all()):
+            rows.append(("Groups", names))
         rows += [("Location", f"{s.location}: {s.quantity}") for s in item.stock.select_related("location")]
+        if item.product.description:
+            rows.append(("Model", item.product.description))
         for field in ("description", "manufacturer", "model_number", "part_number", "serial_number", "notes"):
             if getattr(item, field):
                 rows.append((field.replace("_", " ").capitalize(), getattr(item, field)))
@@ -337,17 +346,25 @@ class Command(BaseCommand):
         self.table(["FIELD", "VALUE"], rows)
 
     def do_item_add(self, options):
-        item = inventory.create_item(
-            self.actor, group=self.group(options["category"], options["group"]),
-            stock=[(self.location(options["room"], options["spot"]), options["quantity"])], **self._details(options))
-        self.say(f"Added {item} with number {item.pk}.")
+        place, values = self.location(options["room"], options["spot"]), self._details(options)
+        with transaction.atomic():
+            product = inventory.product_for(self.actor, values)
+            serial = values.pop("serial_number", "")
+            values["description"] = values.pop("about", "")
+            made = inventory.add_items(self.actor, product, stock=[(place, options["quantity"])],
+                                       serials=[serial] if serial else [], **values)
+        for item in made:
+            self.say(f"Added {item} with number {item.pk}.")
+        if not made:
+            self.say(f"Added the model {product}. None are in stock yet.")
 
     def do_item_edit(self, options):
         item, values = self.item(options), self._details(options)
-        if options["category"] or options["group"]:
-            values["group"] = self.group(options["category"] or item.category.name, options["group"] or "General")
         if not values:
             raise CommandError("Nothing to change. See: item edit --help")
+        if "description" in values and not item.product.items.exclude(pk=item.pk).exists():
+            # The only one of its model, so this says something about the model.
+            item.product = inventory.update_product(self.actor, item.product, description=values.pop("description"))
         self.say(f"Saved {inventory.update_item(self.actor, item, **values)}.")
 
     def do_item_stock(self, options):

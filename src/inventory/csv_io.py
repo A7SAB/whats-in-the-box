@@ -8,12 +8,21 @@ from django.db import transaction
 from audit.log import record
 
 from . import services
-from .models import Category, Group, Item, ItemType, Location, Stock
+from .models import Category, Group, Item, Location, Product, Stock
 
-COLUMNS = ["name", "category", "group", "type", "description", "quantity", "unit", "room", "spot", "manufacturer",
-           "model_number", "part_number", "serial_number", "low_stock_at", "notes", "extra"]
+COLUMNS = ["name", "category", "groups", "description", "quantity", "unit", "room", "spot", "manufacturer",
+           "model_number", "part_number", "piece", "serial_number", "low_stock_at", "notes", "piece_description", "extra"]
+OLDER = ["group", "type"]  # in files from version 1.3 and before
 REQUIRED = {"name", "category", "quantity", "room"}
-TEXT = ["description", "unit", "manufacturer", "model_number", "part_number", "serial_number", "notes"]
+EXAMPLES = [  # in the template that people can download
+    {"name": "Cisco Catalyst 9200", "category": "Switches", "groups": "Head office | Spares", "quantity": 1,
+     "description": "24-port access switch", "unit": "pcs", "room": "IT Storage Room", "spot": "Shelf A2",
+     "manufacturer": "Cisco", "model_number": "C9200-24T", "piece": 1, "serial_number": "FOC2345X0AB"},
+    {"name": "Cisco Catalyst 9200", "category": "Switches", "quantity": 1, "unit": "pcs", "room": "Server Room",
+     "manufacturer": "Cisco", "model_number": "C9200-24T", "piece": 2},
+    {"name": "A4 paper", "category": "Stationery", "quantity": 20, "unit": "reams", "room": "Front Office",
+     "spot": "Cupboard", "manufacturer": "Double A", "low_stock_at": 5},
+]
 MAX_ROWS = 20_000
 _FORMULA = ("=", "+", "-", "@", "\t", "\r")
 
@@ -33,24 +42,36 @@ def _unguard(value):
     return text[1:] if text.startswith("'") and text[1:].startswith(_FORMULA) else text
 
 
-def export_csv(actor, stream, items=None):
-    """One row per item and location, in the same layout the import reads."""
+def export_csv(actor, stream, items=None, empty=None):
+    """One row per piece or counted amount and location, in the same layout the import reads.
+
+    `empty` are the models that have nothing yet. They get a row with quantity 0.
+    """
     actor.require("inventory.export")
-    items = Item.objects.active() if items is None else items
+    if items is None:
+        items, empty = Item.objects.active(), Product.objects.filter(items=None)
     writer = csv.writer(stream)
     writer.writerow(COLUMNS)
     count = 0
-    query = items.select_related("group__category", "type").prefetch_related("stock__location", "type__fields")
+
+    def write(product, item=None, stock=None):
+        writer.writerow([_guard(v) for v in (
+            product.name, product.category.name, " | ".join(g.name for g in item.groups.all()) if item else "",
+            product.description, stock.quantity if stock else 0, product.unit,
+            stock.location.room if stock else "", stock.location.spot if stock else "",
+            product.manufacturer, product.model_number, product.part_number, item.number if item else None,
+            item.serial_number if item else "", product.low_stock_at, item.notes if item else "",
+            item.description if item else "",
+            " | ".join(f"{field.label}: {value}" for field, value in item.extra_details()) if item else "")])
+
+    query = items.with_product().prefetch_related("stock__location", "groups", "product__category__fields")
     for item in query.iterator(chunk_size=500):
         count += 1
         for stock in list(item.stock.all()) or [None]:
-            writer.writerow([_guard(v) for v in (
-                item.name, item.group.category.name, item.group.name, item.type.name, item.description,
-                stock.quantity if stock else 0, item.unit,
-                stock.location.room if stock else "", stock.location.spot if stock else "",
-                item.manufacturer, item.model_number, item.part_number, item.serial_number,
-                item.low_stock_at, item.notes,
-                " | ".join(f"{field.label}: {value}" for field, value in item.extra_details()))])
+            write(item.product, item, stock)
+    for product in empty.select_related("category") if empty is not None else []:
+        count += 1
+        write(product)
     record(actor, "inventory.exported", note=f"{count} items")
     return count
 
@@ -69,9 +90,10 @@ def read_text(data):
 def import_csv(actor, text, *, dry_run=False, create_missing=False):
     """Import everything or nothing.
 
-    Rows describing the same item (name, group, model, part and serial number)
-    become one item with several locations. If the item already exists, its
-    quantity at that location is replaced and non-empty columns are updated.
+    Rows with the same name, brand, model and part number belong to one model. A row with
+    a piece number or a serial number is one piece; any other is a counted amount, which can
+    be in several locations. What already exists gets its quantity at that location replaced
+    and its non-empty columns updated. Files from version 1.3 work too.
     """
     actor.require("inventory.import")
     rows = _parse(text)
@@ -117,7 +139,7 @@ def _parse(text):
     if missing:
         raise ImportFailed(f"Missing columns: {', '.join(sorted(missing))}. "
                            "Download the template to see the expected layout.")
-    unknown = [h for h in headers if h and h not in COLUMNS]
+    unknown = [h for h in headers if h and h not in COLUMNS + OLDER]
     if unknown:
         raise ImportFailed(f"Unknown columns: {', '.join(unknown)}.")
     reader.fieldnames = headers
@@ -144,10 +166,12 @@ class _Lookup:
     def __init__(self, actor, create_missing):
         self.actor, self.create_missing = actor, create_missing
         self.known, self.new = {}, []
+        self.models = set()  # the models that this file already said something about
+        self.used = set()  # (item, location) pairs that already had their row
         for category in Category.objects.all():
             self.known["category", category.name.lower()] = category
-        for group in Group.objects.select_related("category"):
-            self.known["group", group.category_id, group.name.lower()] = group
+        for group in Group.objects.all():
+            self.known["group", group.name.lower()] = group
         for location in Location.objects.all():
             self.known["location", location.room.lower(), location.spot.lower()] = location
 
@@ -169,20 +193,25 @@ class _Lookup:
             self.new.append(key)
         return self.known[key]
 
-    def group(self, category_name, group_name):
-        if not category_name:
+    def category(self, name):
+        if not name:
             raise ValidationError("category: This field is required.")
-        group_name = group_name or "General"
-        category = self._get(("category", category_name.lower()), f"Category “{category_name}”",
-                             lambda: services.save_entry(self.actor, Category, name=category_name))
-        key = ("group", category.pk, group_name.lower())
-        if key not in self.known:
-            existing = Group.objects.filter(category=category, name__iexact=group_name).first()
-            if existing:
-                self.known[key] = existing
-                self.new.append(key)
-        return self._get(key, f"Group “{group_name}” in {category}",
-                         lambda: services.save_entry(self.actor, Group, category=category, name=group_name))
+        return self._get(("category", name.lower()), f"Category “{name}”",
+                         lambda: services.save_entry(self.actor, Category, name=name))
+
+    def groups(self, row, category):
+        """The groups in this row, or None when the file doesn't say."""
+        if "groups" in row:
+            names = [name.strip() for name in row["groups"].split("|") if name.strip()]
+        elif "group" in row:  # 1.3 had one for every item, and “General” meant none
+            names = [row["group"]] if row["group"] and row["group"].lower() != "general" else []
+            # The update to 1.4 put the category in front where two groups had the same name.
+            names = [f"{category.name} – {n}" if ("group", f"{category.name} – {n}".lower()) in self.known else n
+                     for n in names]
+        else:
+            return None
+        return [self._get(("group", name.lower()), f"Group “{name}”",
+                          lambda name=name: services.save_entry(self.actor, Group, name=name)) for name in names]
 
     def location(self, room, spot):
         if not room:
@@ -203,45 +232,128 @@ def _whole_number(row, column, blank=None):
     return int(value)
 
 
-def _extra(text, kind):
+def _extra(text, category, lookup):
     """Read “MAC address: aa:bb | Warranty until: 2027-01-31”."""
     values = {}
-    known = {field.label.lower(): field.key for field in kind.fields.all()} if text else {}
+    known = {field.label.lower(): field.key for field in category.fields.all()} if text else {}
     for part in filter(None, (p.strip() for p in text.split("|"))):
         label, colon, value = part.partition(":")
-        if not colon or label.strip().lower() not in known:
-            raise ValidationError(f"extra: “{part}” isn't a detail of the type “{kind}”. Write it as “Name: value”.")
-        values[known[label.strip().lower()]] = value.strip()
+        label = label.strip()
+        if colon and label.lower() not in known and lookup.create_missing and lookup.actor.can("catalogue.manage"):
+            details = [{"id": f.pk, "label": f.label, "kind": f.kind, "required": f.required}
+                       for f in category.fields.all()]
+            services.save_entry(lookup.actor, Category, category, details=[*details, {"label": label, "kind": "text"}])
+            known[label.lower()] = category.fields.get(label=label).key
+        if not colon or label.lower() not in known:
+            raise ValidationError(f"extra: “{part}” isn't a detail of the category “{category}”. Write it as "
+                                  "“Name: value”, and add the name to the category first.")
+        values[known[label.lower()]] = value.strip()
     return values
+
+
+def _find_model(row, category, lookup):
+    """The model this row is about, or None.
+
+    Best is the same brand and unit. Otherwise the only one with this name and numbers will do,
+    so that a file can add a brand; but not if this file already has a row for that one, because
+    then the two are different on purpose.
+    """
+    numbers = {f"{f}__iexact": row[f] for f in ("model_number", "part_number") if f in row}
+    alike = list(Product.objects.filter(category=category, name__iexact=row["name"], **numbers).order_by("pk"))
+    for product in alike:
+        if row.get("manufacturer", product.manufacturer).lower() == product.manufacturer.lower() \
+                and (row.get("unit") or product.unit).lower() == product.unit.lower():
+            return product
+    return alike[0] if len(alike) == 1 and alike[0].pk not in lookup.models else None
+
+
+def _find_item(row, product, groups, location, lookup):
+    """The record this row is about, or None."""
+    def free(items):
+        items = [i for i in items if (i.pk, location.pk if location else None) not in lookup.used]
+        return sorted(items, key=lambda i: (i.notes != row.get("notes", i.notes), i.pk))
+
+    mine = product.items.active()
+    if row.get("piece"):
+        return mine.filter(number=_whole_number(row, "piece")).first()
+    if row.get("serial_number"):
+        return next(iter(free(mine.filter(serial_number__iexact=row["serial_number"]))), None)
+    counted = free(mine.filter(number=None, serial_number="").prefetch_related("groups"))
+    if groups is None:
+        same = counted
+    else:
+        same = [i for i in counted if set(i.groups.all()) == set(groups)]
+        if not same and len(counted) == 1 and product.pk not in lookup.models:
+            same = counted  # the file puts it in other groups
+    if not same and product.pk not in lookup.models and mine.pieces().exists():
+        raise ValidationError(f"“{product}” is followed piece by piece. Say which piece this is, in the column "
+                              "“piece” or “serial_number”.")
+    return same[0] if same else None
 
 
 def _import_row(actor, row, lookup):
     if not row["name"]:
         raise ValidationError("name: This field is required.")
     quantity, low = _whole_number(row, "quantity"), _whole_number(row, "low_stock_at")
-    group = lookup.group(row["category"], row.get("group", ""))
-    location = lookup.location(row["room"], row.get("spot", ""))
-    given = {name: row[name] for name in TEXT if row.get(name)}
-    if low is not None:
-        given["low_stock_at"] = low
-    kind = None
-    if row.get("type"):
-        kind = ItemType.objects.active().filter(name__iexact=row["type"]).first()
-        if kind is None:
-            raise ValidationError(f"type: There is no object type called “{row['type']}”.")
-        given["type"] = kind
-    match = Item.objects.active().filter(
-        name__iexact=row["name"], group=group,
-        **{f"{f}__iexact": row.get(f, "") for f in ("model_number", "part_number", "serial_number")})
-    item = match.first()
-    extra = _extra(row.get("extra", ""), kind or (item.type if item else services.general_type()))
+    category = lookup.category(row["category"])
+    groups = lookup.groups(row, category)
+    location = None if quantity == 0 and not row["room"] else lookup.location(row["room"], row.get("spot", ""))
+    extra = _extra(row.get("extra", ""), category, lookup)
+    serial, about = row.get("serial_number", ""), row.get("description", "")
+
+    product = _find_model(row, category, lookup)
+    found = product is not None
+    if not found:
+        product = services.create_product(actor, category=category, name=row["name"], low_stock_at=low, **{
+            f: row[f] for f in ("manufacturer", "model_number", "part_number", "unit", "description") if row.get(f)})
+    item = _find_item(row, product, groups, location, lookup) if found else None
+    before = (product.version, item.version if item else None)
+    seen = product.pk in lookup.models
+    lookup.models.add(product.pk)
+
+    own = {f: row[c] for f, c in (("notes", "notes"), ("description", "piece_description")) if row.get(c)}
+    if found:
+        shared = {f: row[f] for f in ("manufacturer", "unit") if row.get(f)}
+        if about and about not in (product.description, item.description if item else ""):
+            # In 1.3 every item had its own description. The first one is the model's, others stay with their piece.
+            (own if seen or (item and item.description) else shared)["description"] = about
+        if low is not None:
+            shared["low_stock_at"] = max(low, product.low_stock_at or 0) if seen else low
+        shared = {f: v for f, v in shared.items() if str(v).lower() != str(getattr(product, f)).lower()
+                  or f == "description"}
+        if shared:
+            product = services.update_product(actor, product, **shared)
     if extra:
-        given["extra"] = extra
+        own["extra"] = extra
+    if groups is not None:
+        own["groups"] = groups
+
     if item is None:
-        services.create_item(actor, name=row["name"], group=group, stock=[(location, quantity)], **given)
+        if location is None and not serial and not row.get("piece") and not any(own.values()):
+            return "unchanged" if found and product.version == before[0] else "updated" if found else "created"
+        number = _whole_number(row, "piece")
+        piece = bool(number) or bool(
+            serial and quantity <= 1 and (not _taken(serial) or not _is_older(row) or category.serial_numbers == "required"))
+        item = services.create_item(actor, product=product, serial_number=serial, piece=piece, number=number,
+                                    stock=[(location, quantity)] if location else [], **own)
+        lookup.used.add((item.pk, location.pk if location else None))
         return "created"
-    old_version = item.version
+    if row.get("piece") and serial:
+        own["serial_number"] = serial
     stock = {s.location: s.quantity for s in Stock.objects.filter(item=item).select_related("location")}
-    stock[location] = quantity
-    item = services.update_item(actor, item, stock=list(stock.items()), **given)
-    return "updated" if item.version != old_version else "unchanged"
+    if location:
+        if item.is_piece and quantity:
+            stock = dict.fromkeys(stock, 0)  # one piece can't be in two places: this is where it is now
+        stock[location] = quantity
+    lookup.used.add((item.pk, location.pk if location else None))
+    item = services.update_item(actor, item, stock=list(stock.items()), **own)
+    return "unchanged" if (Product.objects.get(pk=product.pk).version, item.version) == before else "updated"
+
+
+def _is_older(row):
+    return "group" in row or "type" in row
+
+
+def _taken(serial):
+    """Before 1.4 the same serial number could be on several items, often nonsense such as “n/a”."""
+    return Item.objects.pieces().filter(serial_number__iexact=serial).exists()

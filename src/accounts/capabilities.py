@@ -15,7 +15,7 @@ CAPABILITIES = [
     ("inventory.export", "Inventory", "Make reports and export to CSV"),
     ("reports.send", "Inventory", "Send reports by email"),
     ("labels.print", "Inventory", "Print labels"),
-    ("catalogue.manage", "Inventory", "Manage categories, groups and object types"),
+    ("catalogue.manage", "Inventory", "Manage categories and groups"),
     ("locations.manage", "Inventory", "Manage locations"),
     ("users.manage", "Administration", "Create, edit and deactivate users"),
     ("roles.manage", "Administration", "Manage roles and grant extra permissions"),

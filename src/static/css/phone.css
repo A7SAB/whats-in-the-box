@@ -79,3 +79,11 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
 .picture-field { align-items: flex-start; }
 .cell-qty { white-space: normal; max-width: 38vw; overflow-wrap: anywhere; }
 [data-font="dyslexic"][data-size="larger"] .cell-item .chip { display: none; }
+/* The pieces of a model, under it. */
+.stocklist .piece-row { display: none; }
+.stocklist tbody:has([data-opener]:checked) .piece-row { display: grid; background: var(--bg); }
+.stocklist tbody + tbody > tr:first-child { border-top: 1px solid var(--line); }
+.piece-row .cell-item { display: block; padding-left: 0; }
+.pieces li, .serial-list li { grid-template-columns: minmax(0, 1fr); }
+.save-filter form { flex-wrap: wrap; }
+.save-filter form .btn { flex: 1; }

@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
+from django.db.models import F, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare
@@ -12,8 +13,8 @@ from core.web import apply_errors, needs
 
 from . import services
 from .forms import NumberedForm
-from .models import Item, Location, Stock
-from .search import find_items, sort_items
+from .models import Category, Item, Location, Product, Stock
+from .search import find_items, find_models, sort_items, sort_models
 from .services import MAX_QUANTITY
 
 
@@ -25,8 +26,8 @@ def _amount(value):
 
 
 def _contents(place):
-    return Stock.objects.filter(location=place, item__is_archived=False).select_related("item__group__category") \
-        .order_by("item__name")
+    return Stock.objects.filter(location=place, item__is_archived=False).select_related("item__product__category") \
+        .order_by("item__product__name", "item__product", "item__number")
 
 
 def _suggest(place, text):
@@ -34,8 +35,15 @@ def _suggest(place, text):
     if len(text) < 2:
         return []
     here = set(_contents(place).values_list("item_id", flat=True))
-    found = list(sort_items(find_items(text=text), "", text)[:12])
+    found = list(sort_items(find_items(text=text), text)[:12])
     return sorted(found, key=lambda item: item.pk not in here)
+
+
+def _models_to_add(text):
+    if len(text) < 2:
+        return []
+    models = find_models(text=text).filter(category__tracking=Category.Tracking.PIECES, category__is_archived=False)
+    return sort_models(models, text=text)[:4]
 
 
 @require_safe
@@ -50,10 +58,19 @@ def place(request, number, action=""):
         "place": spot, "action": action, "may_use": may_use, "q": text,
         "contents": contents if action == "check" else contents.filter(quantity__gt=0),
         "matches": _suggest(spot, text) if action == "put" else [],
-        "known": action == "put" and Item.objects.active().filter(name__iexact=text).exists()}
+        "known": action == "put" and Product.objects.current().filter(name__iexact=text).exists(),
+        # A model that is followed piece by piece gets new pieces through the normal form.
+        "models": _models_to_add(text) if action == "put" and request.actor.can("items.add") else []}
     if request.GET.get("part"):  # live results while typing
         return render(request, "scan/matches.html", context)
     return render(request, "scan/place.html", context)
+
+
+def _public_contents(place):
+    """Names and quantities only. Piece and serial numbers are for people who sign in."""
+    return _contents(place).filter(quantity__gt=0).order_by().values(
+        name=F("item__product__name"), unit=F("item__product__unit")).annotate(
+        quantity=Sum("quantity")).order_by("name", "unit")
 
 
 @login_not_required
@@ -68,7 +85,7 @@ def place_public(request, number, code):
         spot = Location.objects.active().filter(pk=number).first()
         if spot and constant_time_compare(spot.code, code.upper()):
             return render(request, "scan/public.html", {
-                "place": spot, "contents": _contents(spot).filter(quantity__gt=0)})
+                "place": spot, "contents": _public_contents(spot)})
     return redirect("place", number)
 
 
@@ -86,7 +103,7 @@ def place_put(request, number):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, f"Put in {amount} × {item}.")
+        messages.success(request, f"Put in {item}." if item.is_piece else f"Put in {amount} × {item}.")
     return redirect("place_action", number, "put")
 
 
@@ -100,7 +117,7 @@ def place_take(request, number):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, f"Took {amount} × {item}. {left} left here.")
+        messages.success(request, f"Took {item}." if item.is_piece else f"Took {amount} × {item}. {left} left here.")
     return redirect("place_action", number, "take")
 
 

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Serial numbers of {{ product.name }}{% endblock %}
+{% block content %}<div class="narrow">
+<nav class="crumbs"><a href="{% url 'model' product.pk %}" dir="auto">{{ product.name }}</a></nav>
+<h1>Serial numbers</h1><p>Fill in the ones you know. The others can wait.</p>
+{% if problem %}<div class="notices" role="alert"><p class="notice notice-error">{% icon "circle-alert" %}<span>{{ problem }}</span></p></div>{% endif %}
+{% if pieces %}<form method="post" class="panel" novalidate>{% csrf_token %}<ul class="serial-list">{% for p in pieces %}<li><label for="s{{ p.pk }}"><span class="piece-no">#{{ p.number }}</span> <span class="quiet" dir="auto">{% for s in p.stock.all %}{% if s.quantity %}{{ s.location }}{% endif %}{% endfor %}</span></label><input class="form-control" id="s{{ p.pk }}" name="serial_{{ p.pk }}" value="{{ p.serial_number }}" maxlength="120" autocomplete="off" spellcheck="false" data-next></li>{% endfor %}</ul>
+<div class="actions"><button class="btn btn-primary">Save serial numbers</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div></form>
+{% else %}<p class="quiet">This model has no separate pieces.</p>{% endif %}</div>{% endblock %}

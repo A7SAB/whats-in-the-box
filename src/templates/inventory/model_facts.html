@@ -1,0 +1,5 @@
+{% if product.manufacturer %}<dt>Brand</dt><dd dir="auto">{{ product.manufacturer }}</dd>{% endif %}
+    {% if product.model_number %}<dt>Model number</dt><dd>{{ product.model_number }}</dd>{% endif %}
+    {% if product.part_number %}<dt>Part number</dt><dd>{{ product.part_number }}</dd>{% endif %}
+    {% if product.usual_location %}<dt>Usual location</dt><dd dir="auto">{{ product.usual_location }}</dd>{% endif %}
+    {% if product.low_stock_at is not None %}<dt>Warns at</dt><dd>{{ product.low_stock_at|commas }} {{ product.unit }}</dd>{% endif %}

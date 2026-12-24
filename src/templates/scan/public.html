@@ -3,7 +3,7 @@
 <main id="main" class="page"><div class="bin">
 <header class="bin-label"><span class="bin-number">{{ place.number }}</span><span><span class="bin-name" dir="auto">{{ place.short_name }}</span>{% if place.spot %}<span class="bin-room" dir="auto">{{ place.room }}</span>{% endif %}</span></header>
 <h1>In here now</h1>
-{% if contents %}<ul class="bin-list">{% for s in contents %}<li><span class="bin-item item-name" dir="auto">{{ s.item.name }}</span><strong class="place-qty">{{ s.quantity|commas }}</strong><span class="quiet">{{ s.item.unit }}</span></li>{% endfor %}</ul>
+{% if contents %}<ul class="bin-list">{% for s in contents %}<li><span class="bin-item item-name" dir="auto">{{ s.name }}</span><strong class="place-qty">{{ s.quantity|commas }}</strong><span class="quiet">{{ s.unit }}</span></li>{% endfor %}</ul>
 {% else %}<p>Nothing is recorded in here.</p>{% endif %}
 <h2>Putting something in, or taking it out?</h2>
 <nav class="bin-actions" aria-label="Sign in to">

@@ -1,3 +1,3 @@
 {% extends "manage/base.html" %}{% block title %}{{ heading|default:"Add group" }}{% endblock %}
 {% block body %}<div class="page-head"><h1 dir="auto">{{ heading|default:"Add group" }}</h1></div>{% include "partials/form_errors.html" %}
-<form method="post" class="panel" novalidate>{% csrf_token %}{% field form.category %}{% field form.name %}<div class="actions"><button class="btn btn-primary">Save group</button><a class="btn btn-link" href="{% url 'categories' %}">Cancel</a></div></form>{% endblock %}
+<form method="post" class="panel" novalidate>{% csrf_token %}{% field form.name "For example: New branch kit" %}{% field form.description %}<div class="actions"><button class="btn btn-primary">Save group</button><a class="btn btn-link" href="{% url 'groups' %}">Cancel</a></div></form>{% endblock %}

@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 
 from django.db.models import Prefetch
+from django.db.models.functions import Lower
 
 from inventory.models import Item, Loan
 
@@ -12,18 +13,20 @@ MAX_PHOTOS = 200
 
 # key, label on the tick list, ticked at first
 DETAILS = [
-    ("category", "Category and group", True), ("quantity", "Quantity", True), ("locations", "Locations", True),
-    ("manufacturer", "Manufacturer", True), ("model_number", "Model number", True),
+    ("category", "Category", True), ("groups", "Groups", False), ("quantity", "Quantity", True),
+    ("locations", "Locations", True),
+    ("manufacturer", "Brand", True), ("model_number", "Model number", True),
     ("part_number", "Part number", False), ("serial_number", "Serial number", True),
-    ("extra", "Details of its type", True), ("description", "Description", False),
+    ("extra", "Extra details of the category", True), ("description", "Description", False),
     ("loans", "Who has it on loan", False), ("low_stock_at", "Warning level", False), ("notes", "Notes", False),
     ("created_at", "Date added", False), ("updated_at", "Last modified", False), ("photo", "Photo", False),
 ]
-LABELS = {"category": "Group", "extra": "Other details", "loans": "On loan to", "low_stock_at": "Warn at",
+LABELS = {"extra": "Other details", "loans": "On loan to", "low_stock_at": "Warn at",
           "created_at": "Added", "updated_at": "Modified", **{k: label for k, label, _ in DETAILS if k in {
-              "quantity", "locations", "manufacturer", "model_number", "part_number", "serial_number", "description",
-              "notes", "photo"}}}
-GROUPINGS = [("type", "Object type"), ("category", "Category"), ("location", "Location"), ("none", "Don't group")]
+              "category", "groups", "quantity", "locations", "manufacturer", "model_number", "part_number",
+              "serial_number", "description", "notes", "photo"}}}
+GROUPINGS = [("category", "Category"), ("model", "Model"), ("group", "Group"), ("location", "Location"),
+             ("none", "Don't group")]
 
 
 @dataclass
@@ -36,7 +39,11 @@ class Section:
 
 def _text(item, key, place=None):
     if key == "category":
-        return f"{item.group.category.name} / {item.group.name}"
+        return item.category.name
+    if key == "groups":
+        return ", ".join(g.name for g in item.groups.all())
+    if key == "description":
+        return "\n".join(filter(None, [item.product.description, item.description]))
     if key == "quantity":
         amount = place.quantity if place else sum(s.quantity for s in item.stock.all())
         return f"{amount:,} {item.unit}"
@@ -57,21 +64,26 @@ def _text(item, key, place=None):
 
 
 def _load(ids):
-    return list(Item.objects.filter(pk__in=ids[:MAX_ITEMS]).select_related("group__category", "type")
-                .prefetch_related("stock__location", "type__fields", "attachments",
+    return list(Item.objects.filter(pk__in=ids[:MAX_ITEMS]).with_product()
+                .prefetch_related("stock__location", "product__category__fields", "groups", "attachments",
                                   Prefetch("loans", Loan.objects.open(), to_attr="open_loans"))
-                .order_by("name", "serial_number", "id"))
+                .order_by(Lower("product__name"), "product", "number", "id"))
 
 
 def _split(items, group_by):
-    """[(title, [(item, place)], type or None)]"""
+    """[(title, [(item, place)], category or None)]"""
     groups = {}
     for item in items:
-        if group_by == "type":
-            groups.setdefault((item.type.name.lower(), item.type.name, item.type), []).append((item, None))
-        elif group_by == "category":
-            name = item.group.category.name
-            groups.setdefault((name.lower(), name, None), []).append((item, None))
+        if group_by == "category":
+            name = item.category.name
+            groups.setdefault((name.lower(), name, item.category), []).append((item, None))
+        elif group_by == "model":
+            product = item.product
+            title = " ".join(filter(None, [product.name, product.model_number and f"({product.model_number})"]))
+            groups.setdefault((f"{title.lower()} {product.pk}", title, item.category), []).append((item, None))
+        elif group_by == "group":  # in two groups means on two lists
+            for name in [g.name for g in item.groups.all()] or [""]:
+                groups.setdefault((name.lower() or "\uffff", name or "In no group", None), []).append((item, None))
         elif group_by == "location":
             for place in item.stock.all():
                 if place.quantity:
@@ -85,7 +97,7 @@ def _split(items, group_by):
 
 
 def build(ids, options):
-    """Sections shaped to their contents: each object type gets its own columns, and
+    """Sections shaped to their contents: each category gets its own columns, and
     a column that would be empty for a whole section is left out."""
     chosen = [key for key, _, _ in DETAILS if key in options["details"]]
     items = _load(ids)

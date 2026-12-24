@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Edit {{ heading }}{% endblock %}
+{% block content %}<div class="narrow">
+<h1 dir="auto">Edit {{ heading }}</h1>
+{% if count > 1 %}<p>Changes here are for all {{ count }} of them.</p>{% endif %}
+{% include "partials/form_errors.html" %}
+<form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}{{ form.version }}
+  <fieldset><legend>Category</legend>{% include "inventory/tiles.html" %}</fieldset>
+  {% field form.name %}
+  <div data-needed></div>
+  {% include "inventory/shared_fields.html" %}
+  <div class="actions"><button class="btn btn-primary">Save model</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div>
+</form></div>{% endblock %}

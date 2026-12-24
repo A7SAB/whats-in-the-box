@@ -1,36 +1,23 @@
-{% extends "base.html" %}{% block title %}{% if item %}Edit {{ heading }}{% else %}Add item{% endif %}{% endblock %}
+{% extends "base.html" %}{% block title %}Add item{% endblock %}
 {% block content %}<div class="narrow">
-<h1 dir="auto">{% if item %}Edit {{ heading }}{% else %}Add item{% endif %}</h1>
+<h1>Add item</h1>
 {% include "partials/form_errors.html" %}
 {% if not has_locations and not caps|can:"locations.manage" %}<p class="notice notice-info">{% icon "map-pin" %}<span>There are no locations yet, so there is nowhere to put this item. Ask someone who manages locations to create one.</span></p>{% endif %}
-<form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}{{ form.version }}
-  <fieldset><legend>Category</legend>
-    <div class="tiles">{% if form.new_category %}<label class="tile"><input type="radio" name="category" value="new"{% if form.category.value == "new" %} checked{% endif %}><span class="tile-card"><span class="chip chip-lg chip-new">{% icon "plus" %}</span><span>New category</span></span></label>{% endif %}{% for c in form.categories %}<label class="tile"><input type="radio" name="category" value="{{ c.pk }}" data-type="{{ c.default_type_id|default:'' }}" data-serials="{{ c.serial_numbers }}"{% if form.category.value|stringformat:"s" == c.pk|stringformat:"s" %} checked{% endif %}><span class="tile-card">{% chip c "chip-lg" %}<span dir="auto">{{ c.name }}</span></span></label>{% endfor %}</div>
-    {% for e in form.category.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
-  </fieldset>
-  {% if form.new_category %}<fieldset class="create" data-new-category><legend>New category</legend><div class="grid-2">{% field form.new_category %}{% field form.new_category_image "Optional. Shown instead of an icon." %}</div>{% field form.new_category_serials "Choose Required for things like switches or laptops. Pens and cables don't need it." %}</fieldset>{% endif %}
-  <div class="grid-2">
-    <div class="field{% if form.group.errors %} has-error{% endif %}" data-group><label for="id_group">Group <span class="optional">optional</span></label><select name="group" id="id_group"><option value="">General</option>{% for c, groups in form.sections %}<optgroup label="{{ c.name }}" data-category="{{ c.pk }}">{% for g in groups %}<option value="{{ g.pk }}"{% if form.group.value|stringformat:"s" == g.pk|stringformat:"s" %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</optgroup>{% endfor %}{% if form.new_group %}<option value="new"{% if form.group.value == "new" %} selected{% endif %}>+ New group</option>{% endif %}</select>{% if form.new_group %}<div class="create" data-shown-for="id_group">{% field form.new_group %}</div>{% endif %}{% for e in form.group.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-    <div class="field{% if form.type.errors %} has-error{% endif %}"><label for="id_type">Object type</label><select name="type" id="id_type">{% for t in form.types %}<option value="{{ t.pk }}" data-rules="{{ t|rules }}"{% if t.one_of_a_kind %} data-single{% endif %} data-about="{{ t.description }}"{% if form.type.value|stringformat:"s" == t.pk|stringformat:"s" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select><p class="field-help" data-type-about></p>{% for e in form.type.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-  </div>
+<form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}
+  <fieldset><legend>Category</legend>{% include "inventory/tiles.html" %}</fieldset>
+  {% if form.new_category %}<fieldset class="create" data-new-category><legend>New category</legend><div class="grid-2">{% field form.new_category %}{% field form.new_category_image "Optional. Shown instead of an icon." %}</div>{% field form.new_category_tracking "You can change this later." %}</fieldset>{% endif %}
+  <div class="field{% if form.model.errors %} has-error{% endif %}" data-models><label for="id_model">Model</label><select name="model" id="id_model"><option value="new">+ New model</option>{% for c, models in form.sections %}<optgroup label="{{ c.name }}" data-category="{{ c.pk }}">{% for m in models %}<option value="{{ m.pk }}" data-place="{{ m.usual_location_id|default:'' }}"{% if form.model.value|stringformat:"s" == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.model_number %} ({{ m.model_number }}){% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
+    <p class="field-help">Do you have this already? Choose it, and only say where the new ones are.</p>{% for e in form.model.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  <fieldset data-new-model><legend class="visually-hidden">New model</legend>
   {% field form.name %}
   <div data-needed></div>
-  {% for kind, fields in form.own_details %}<fieldset class="own" data-own="{{ kind.pk }}"><legend>Details for “{{ kind.name }}”</legend><div class="grid-2">{% for f in fields %}{% field f %}{% endfor %}</div></fieldset>{% endfor %}
-  {% if stock is not None %}
-  <fieldset data-rows="stock"><legend>Where it is, and how many</legend>
-    {{ stock.management_form }}
-    {% for error in stock.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-    {% for row in stock %}{% include "inventory/stock_row.html" %}{% endfor %}
-    <template>{% include "inventory/stock_row.html" with row=stock.empty_form %}</template>
-    <button type="button" class="btn btn-outline-primary btn-sm needs-js" data-add-row hidden>{% icon "plus" %} Another location</button>
-  </fieldset>{% endif %}
-  <datalist id="rooms">{% for name in room_names %}<option value="{{ name }}">{% endfor %}</datalist>
-  {% if form.photo %}{% field form.photo %}{% endif %}
-  <details class="more"{% if form.more_open %} open{% endif %}><summary>More details</summary>
-    <div class="grid-2" data-optional>{% for f in form.typed_fields %}<div data-rule="{{ f.name }}">{% if f.name == "serial_number" and not item %}{% field f "Adding several devices? Enter one serial number per line." %}{% else %}{% field f %}{% endif %}</div>{% endfor %}</div>
-    <div class="grid-2">{% field form.unit %}{% field form.low_stock_at %}</div>{% field form.notes %}
-    <datalist id="units"><option value="pcs"><option value="box"><option value="pack"><option value="roll"><option value="metres"><option value="set"><option value="pair"></datalist></details>
-  <div class="actions"><button class="btn btn-primary">{% if item %}Save changes{% else %}Add item{% endif %}</button>
-    {% if not item %}<button class="btn btn-outline-primary" name="another" value="1">Add, then add a similar one</button>{% endif %}
-    <a class="btn btn-link" href="{% if item %}{% url 'item' item.pk %}{% else %}{% url 'catalogue' %}{% endif %}">Cancel</a></div>
+  {% include "inventory/shared_fields.html" %}</fieldset>
+  <fieldset data-rows="stock"><legend>Where, and how many <span class="optional">optional</span></legend>{% include "inventory/stock_fields.html" %}</fieldset>
+  <div data-serials>{% field form.serials "One on each line, or scan them one after the other. You can also do this later." %}</div>
+  {% include "inventory/own_fields.html" %}
+  {% include "inventory/group_fields.html" %}
+  {% field form.notes %}
+  <div class="actions"><button class="btn btn-primary">Add item</button>
+    <button class="btn btn-outline-primary" name="another" value="1">Add, then add more</button>
+    <a class="btn btn-link" href="{% url 'catalogue' %}">Cancel</a></div>
 </form></div>{% endblock %}

@@ -1,0 +1,4 @@
+<fieldset class="group-field"><legend>Groups <span class="optional">optional</span></legend>
+    {% if form.groups.field.queryset.exists %}<div class="chips">{% for box in form.groups %}<label class="group-tick">{{ box.tag }}<span dir="auto">{{ box.choice_label }}</span></label>{% endfor %}</div>{% endif %}
+    {% for e in form.groups.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    {% if form.new_group %}{% field form.new_group %}{% endif %}</fieldset>

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Groups{% endblock %}
+{% block content %}<div class="narrow"><h1>Groups for {{ items|length }} item{{ items|length|pluralize }}</h1>
+{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="items" value="{{ ids }}">
+<fieldset class="group-field"><legend>Put them in</legend>{% if form.add.field.queryset.exists %}<div class="chips">{% for box in form.add %}<label class="group-tick">{{ box.tag }}<span dir="auto">{{ box.choice_label }}</span></label>{% endfor %}</div>{% endif %}{% if form.new_group %}{% field form.new_group %}{% endif %}</fieldset>
+{% if form.remove.field.queryset.exists %}<fieldset class="group-field"><legend>Take them out of</legend><div class="chips">{% for box in form.remove %}<label class="group-tick">{{ box.tag }}<span dir="auto">{{ box.choice_label }}</span></label>{% endfor %}</div></fieldset>{% endif %}
+<div class="actions"><button class="btn btn-primary" name="save" value="1">Save</button><a class="btn btn-link" href="{% url 'catalogue' %}">Cancel</a></div></form>
+<details class="more"><summary>The {{ items|length }} item{{ items|length|pluralize }}</summary><ul>{% for item in items %}<li dir="auto">{{ item }}</li>{% endfor %}</ul></details></div>{% endblock %}

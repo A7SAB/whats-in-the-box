@@ -11,9 +11,9 @@ from django.views.decorators.http import require_POST, require_safe
 
 from core.models import SiteSettings
 from core.web import apply_errors, needs
-from inventory.models import Item, Location
+from inventory.models import Location
 from inventory.search import find_items
-from inventory.views import read_filters
+from inventory.views import read_filters, ticked
 
 from . import paper, reports, services
 from .forms import EmailForm, LabelForm, ReportForm
@@ -35,10 +35,10 @@ def _plain(options):
 def pick(request):
     """The tick boxes in the catalogue end up here, on their way to a report or to labels."""
     if request.POST.get("all"):
-        ids = list(find_items(**read_filters(request)).order_by("name").values_list("pk", flat=True)[:reports.MAX_ITEMS])
+        ids = list(find_items(**read_filters(request)).order_by("product__name", "number", "pk")
+                   .values_list("pk", flat=True)[:reports.MAX_ITEMS])
     else:
-        ids = list(dict.fromkeys(_numbers(request.POST.getlist("item") + request.POST.get("items", "").split(","))))
-        ids = list(Item.objects.filter(pk__in=ids[:reports.MAX_ITEMS]).values_list("pk", flat=True))
+        ids = ticked(request)
     if not ids:
         messages.error(request, "Tick at least one item first.")
         return redirect("catalogue")
@@ -61,6 +61,8 @@ def report(request):
         messages.info(request, "Tick the items you want in the report, then select Report.")
         return redirect("catalogue")
     options = {**ReportForm.defaults(), **request.session.get("report_options", {})}
+    if options["group_by"] not in dict(reports.GROUPINGS):  # kept from before an update
+        options["group_by"] = "category"
     form = ReportForm(request.POST or None, initial=options)
     problem = None
     if request.method == "GET" or form.is_valid():
@@ -142,8 +144,8 @@ def labels(request):
                 "places": list(chosen.filter(room=request.GET["room"]).values_list("pk", flat=True))}
         elif request.GET.get("all"):
             request.session["label_targets"] = {"places": list(chosen.values_list("pk", flat=True)[:paper.MAX_LABELS])}
-        elif item := _numbers([request.GET.get("item", "")]):
-            request.session["label_targets"] = {"items": item}
+        elif items := _numbers(request.GET.get("item", "").split(",")):
+            request.session["label_targets"] = {"items": items[:paper.MAX_LABELS]}
     targets = request.session.get("label_targets") or {}
     if not any(targets.values()):
         messages.info(request, "Tick the items or places you want labels for first.")

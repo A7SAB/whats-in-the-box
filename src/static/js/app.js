@@ -16,7 +16,8 @@ document.querySelectorAll("form[data-autosubmit]").forEach((form) => {
   }
   form.querySelectorAll("select, input[type=date]").forEach((input) => {
     input.addEventListener("change", () => {
-      if (input.name === "category" && form.elements.group) form.elements.group.value = "";
+      // The list of models follows the category and the brand, so an old choice may no longer fit.
+      if (["category", "brand"].includes(input.name) && form.elements.model) form.elements.model.value = "";
       form.requestSubmit();
     });
   });
@@ -46,7 +47,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Rows that can be added: locations on the item form, details on the object type form.
+// Rows that can be added: locations on the item form, details on the category form.
 document.querySelectorAll("[data-rows]").forEach((rows) => {
   const total = rows.querySelector("[name$=TOTAL_FORMS]");
   const template = rows.querySelector("template");
@@ -83,85 +84,109 @@ document.addEventListener("change", (event) => {
 });
 showCreate(document);
 
-// The item form asks for what the chosen object type needs. Without this script
+// A part of a form that only matters with one choice: data-shown-with="name=value".
+document.querySelectorAll("[data-shown-with]").forEach((part) => {
+  const [name, value] = part.dataset.shownWith.split("=");
+  const list = part.closest("form").elements[name];
+  const show = () => { part.hidden = list.value !== value; };
+  list.addEventListener("change", show);
+  show();
+});
+
+// The item form asks for what the chosen category and model need. Without this script
 // every field is simply visible, and the server applies the same rules.
 document.querySelectorAll("form[data-item-form]").forEach((form) => {
-  const type = form.elements.type;
-  const group = form.elements.group;
-  const sections = [...group.querySelectorAll("optgroup")];
+  const model = form.elements.model;
+  const adding = form.querySelector("[data-models]"); // only when adding, not when editing
+  const sections = adding ? [...model.querySelectorAll("optgroup")] : [];
   const needed = form.querySelector("[data-needed]");
   const optional = form.querySelector("[data-optional]");
-  const typed = [...form.querySelectorAll("[data-rule]")];
   const fresh = form.querySelector("[data-new-category]");
-  let typeTouched = false;
+  const about = form.querySelector("[data-new-model]");
+  const serials = form.elements.serials;
+  const amount = () => form.elements["stock-0-quantity"];
+  let amountTyped = Boolean(amount() && amount().value);
 
-  function showGroups() {
-    const chosen = form.querySelector("[name=category]:checked");
-    const value = chosen ? chosen.value : "";
-    if (fresh) fresh.hidden = value !== "new";
-    form.querySelector("[data-group]").hidden = value === "new";
-    const kept = group.value;
+  const tile = () => form.querySelector("[name=category]:checked");
+
+  // The list of models only has those of the chosen category.
+  function showModels() {
+    if (!adding) return;
+    const chosen = tile();
+    const kept = model.value;
+    let some = false;
     sections.forEach((section) => {
-      if (section.dataset.category === value) group.append(section);
+      const fits = chosen && section.dataset.category === chosen.value;
+      if (fits) model.append(section);
       else section.remove();
+      some = some || fits;
     });
-    group.value = kept;
-    if (group.selectedIndex < 0) group.value = "";
+    model.value = kept;
+    if (model.selectedIndex < 0) model.value = "new";
+    adding.hidden = !some;
+    if (fresh) fresh.hidden = !chosen || chosen.value !== "new";
   }
 
-  function showType() {
-    const option = type.selectedOptions[0];
-    const rules = Object.fromEntries(option.dataset.rules.split(" ").map((rule) => rule.split(":")));
-    if (single()) rules.serial_number = "required";
-    else if (serials() === "hidden" && rules.serial_number !== "required") rules.serial_number = "hidden";
-    form.querySelector("[data-type-about]").textContent = option.dataset.about;
-    typed.forEach((box) => {
+  function showFields() {
+    const chosen = tile();
+    const option = model && model.selectedOptions[0];
+    const existing = option && (adding ? option.value !== "new" : !("ownModel" in option.dataset));
+    if (about) about.hidden = Boolean(existing);
+    let category = chosen ? chosen.value : form.dataset.category;
+    if (existing && !adding) category = option.dataset.category;
+    const source = category && form.querySelector(`[name=category][value="${category}"]`);
+    const rules = Object.fromEntries(((source && source.dataset.rules) || "").split(" ").filter(Boolean)
+      .map((rule) => rule.split(":")));
+    form.querySelectorAll("[data-rule]").forEach((box) => {
       const rule = rules[box.dataset.rule];
       const input = box.querySelector("input, textarea");
-      (rule === "required" ? needed : optional).append(box);
+      const mark = box.querySelector(".optional");
+      if (optional && box.dataset.rule !== "serial_number") (rule === "required" ? needed : optional).append(box);
       box.hidden = rule === "hidden" && !input.value;
-      box.querySelector(".optional").hidden = rule === "required";
+      if (mark) mark.hidden = rule === "required";
     });
-    form.querySelectorAll("[data-own]").forEach((own) => { own.hidden = own.dataset.own !== type.value; });
-    const amount = form.elements["stock-0-quantity"];
-    if (single() && amount && !amount.value) amount.value = 1;
+    form.querySelectorAll("[data-own]").forEach((own) => { own.hidden = own.dataset.own !== category; });
+    if (serials) {
+      const pieces = category === "new" ? form.elements.new_category_tracking.value === "pieces"
+        : source && source.dataset.tracking === "pieces";
+      const box = form.querySelector("[data-serials]");
+      box.hidden = !serials.value && (!pieces || rules.serial_number === "hidden");
+      box.querySelector(".optional").hidden = rules.serial_number === "required";
+    }
   }
-
-  // The category decides about serial numbers, unless the type always wants one.
-  function serials() {
-    const chosen = form.querySelector("[name=category]:checked");
-    if (!chosen) return "optional";
-    if (chosen.value === "new") return form.elements.new_category_serials.value;
-    return chosen.dataset.serials;
-  }
-  const single = () => "single" in type.selectedOptions[0].dataset || serials() === "required";
 
   form.addEventListener("change", (event) => {
-    if (event.target.name === "category") {
-      showGroups();
-      const usual = event.target.dataset.type;
-      if (usual && !typeTouched && type.querySelector(`option[value="${usual}"]`)) {
-        type.value = usual;
-      }
-      showType();
-    }
-    if (event.target.name === "new_category_serials") showType();
-    if (event.target === type) {
-      typeTouched = true;
-      showType();
+    if (event.target.name === "category") showModels();
+    if (["category", "model", "new_category_tracking"].includes(event.target.name)) showFields();
+    if (adding && event.target === model) {
+      const place = form.elements["stock-0-location"];
+      const usual = model.selectedOptions[0].dataset.place;
+      if (usual && place && !place.value) place.value = usual;
     }
   });
-  const serial = form.querySelector("textarea[name=serial_number]");
-  if (serial) {
-    serial.addEventListener("input", () => {
-      const count = serial.value.split("\n").filter((line) => line.trim()).length;
-      serial.rows = Math.min(10, serial.value.split("\n").length);
-      const amount = form.elements["stock-0-quantity"];
-      if (amount && single()) amount.value = Math.max(1, count);
-    });
+  form.addEventListener("input", (event) => {
+    if (event.target === amount()) amountTyped = Boolean(event.target.value);
+    if (event.target !== serials) return;
+    const lines = serials.value.split("\n");
+    serials.rows = Math.min(10, lines.length);
+    const count = lines.filter((line) => line.trim()).length;
+    if (amount() && !amountTyped) amount().value = count || "";
+  });
+  if (adding && model.value !== "new" && !tile()) { // chosen before this script ran
+    const own = form.querySelector(`[name=category][value="${model.selectedOptions[0].parentElement.dataset.category}"]`);
+    if (own) own.checked = true;
   }
-  showGroups();
-  showType();
+  showModels();
+  showFields();
+});
+
+// A scanner ends every code with Enter. Go to the next field instead of saving.
+document.querySelectorAll("[data-next]").forEach((input, index, all) => {
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !all[index + 1]) return;
+    event.preventDefault();
+    all[index + 1].focus();
+  });
 });
 
 // Ticked items are remembered while you search and page through the catalogue.
@@ -176,9 +201,15 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
     try { return new Set(JSON.parse(sessionStorage.getItem("picked") || "[]")); } catch { return new Set(); }
   };
   const picked = read();
+  // The box of a model stands for all its pieces: “12,13,14”.
+  const ids = (box) => box.value.split(",");
 
   function show() {
-    boxes.forEach((box) => { box.checked = picked.has(box.value); });
+    boxes.forEach((box) => {
+      const held = ids(box).filter((id) => picked.has(id)).length;
+      box.checked = held === ids(box).length;
+      box.indeterminate = held > 0 && !box.checked;
+    });
     all.checked = boxes.length > 0 && boxes.every((box) => box.checked);
     all.indeterminate = !all.checked && boxes.some((box) => box.checked);
     count.textContent = picked.size ? `${picked.size} ticked` : hint;
@@ -187,7 +218,7 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
     bar.querySelector("[data-pick-clear]").hidden = !picked.size;
     try { sessionStorage.setItem("picked", JSON.stringify([...picked])); } catch { /* private mode */ }
   }
-  const set = (box, on) => (on ? picked.add(box.value) : picked.delete(box.value));
+  const set = (box, on) => ids(box).forEach((id) => (on ? picked.add(id) : picked.delete(id)));
   boxes.forEach((box) => box.addEventListener("change", () => { set(box, box.checked); show(); }));
   all.addEventListener("change", () => { boxes.forEach((box) => set(box, all.checked)); show(); });
   bar.querySelector("[data-pick-clear]").addEventListener("click", () => { picked.clear(); show(); });

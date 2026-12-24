@@ -1,7 +1,7 @@
 """Two partial backups, next to the complete one in core.backups.
 
-* The inventory archive is a .zip with every category, type, location, item,
-  loan, picture and file, plus inventory.csv for reading in a spreadsheet.
+* The inventory archive is a .zip with every category, group, location, model,
+  piece, loan, picture and file, plus inventory.csv for reading in a spreadsheet.
 * The configuration archive holds settings, roles and users. It contains
   password hashes and two-step secrets, so it is always encrypted.
 
@@ -35,15 +35,17 @@ from accounts import twofactor
 from accounts.capabilities import ADMINISTRATOR
 from accounts.models import Capability, RecoveryCode, Role, User
 from audit.log import record
+from audit.models import AuditEvent
 from inventory import csv_io
-from inventory.models import Attachment, Category, Group, Item, ItemType, Loan, Location, Stock, TypeField
+from inventory.models import Attachment, Category, CategoryField, Group, Item, Loan, Location, Product, Stock
+from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
 
 from .models import SiteSettings
 
 INVENTORY, CONFIG = "inventory", "config"
 FORMAT = 1
 # Parents before children; deleting goes the other way round.
-MODELS = [ItemType, TypeField, Category, Group, Location, Item, Stock, Attachment, Loan]
+MODELS = [Category, CategoryField, Group, Location, Product, Item, Stock, Attachment, Loan]
 STORED_FILE = re.compile(r"attachments/[0-9a-f]{32}\Z")
 CONTENT_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 MAX_UNPACKED = 4 * 1024**3
@@ -114,6 +116,11 @@ def export_inventory(actor):
     return path
 
 
+def _pictures():
+    return [(owner.image.storage, owner.image.name) for model in (Category, Product)
+            for owner in model.objects.exclude(image="")]
+
+
 def _write_inventory(actor, path):
     usernames = dict(User.objects.values_list("pk", "username"))
     data, counts = [], {}
@@ -127,7 +134,7 @@ def _write_inventory(actor, path):
     files = {}
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         stored = [(a.file.storage, a.file.name) for a in Attachment.objects.all()]
-        stored += [(c.image.storage, c.image.name) for c in Category.objects.exclude(image="")]
+        stored += _pictures()
         for storage, name in stored:
             try:
                 with storage.open(name) as stream:
@@ -167,7 +174,7 @@ def read_inventory(path):
                     raise ArchiveError("This archive is damaged: a picture or file doesn't match its checksum.")
     except (zipfile.BadZipFile, KeyError, ValueError, TypeError, OSError) as exc:
         raise ArchiveError("This is not an inventory backup, or it is damaged.") from exc
-    allowed = {f"inventory.{model._meta.model_name}" for model in MODELS}
+    allowed = {f"inventory.{model._meta.model_name}" for model in MODELS} | OLD_ONLY
     for row in rows:
         if row.get("model") not in allowed:
             raise ArchiveError("This archive contains unexpected data.")
@@ -194,8 +201,10 @@ def restore_inventory(actor, path):
     manifest, rows = read_inventory(path)
     people = {name.lower(): pk for pk, name in User.objects.values_list("pk", "username")}
     storage = Attachment._meta.get_field("file").storage
-    before = {a.file.name for a in Attachment.objects.all()} | \
-        {c.image.name for c in Category.objects.exclude(image="")}
+    before = {a.file.name for a in Attachment.objects.all()} | {name for _, name in _pictures()}
+    notes = []
+    if is_old(rows):  # made by version 1.2 or 1.3
+        rows, notes = _upgrade(rows)
     written = []
     try:
         with zipfile.ZipFile(path) as archive:
@@ -210,6 +219,10 @@ def restore_inventory(actor, path):
             SiteSettings.objects.update(unsorted_group=Group.objects.filter(pk=manifest.get("unsorted_group")).first())
             _reset_numbering()
             record(actor, "backup.inventory_restored", note=describe_inventory(manifest))
+            for action, kind, pk, label, changes, text in notes:
+                about = {"category": Category, "product": Product}.get(kind)
+                record(actor, action, about.objects.get(pk=pk) if about else None, changes,
+                       note=text if about else f"{label}: {text}")
     except Exception as exc:
         for name in written:
             storage.delete(name)
@@ -221,7 +234,18 @@ def restore_inventory(actor, path):
     return manifest
 
 
+def _upgrade(rows):
+    """The same step as when the application itself was updated to 1.4."""
+    chosen = set(AuditEvent.objects.filter(object_type="category", changes__has_key="serial_numbers")
+                 .values_list("object_id", flat=True))
+    try:
+        return upgrade(rows, {row["pk"] for row in rows if row["model"] == "inventory.category"} - chosen)
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ArchiveError("This archive is incomplete, so it can't be brought up to date.") from exc
+
+
 def _replace_rows(rows, people, renamed):
+    SiteSettings.load()  # makes the row on a new server
     SiteSettings.objects.update(unsorted_group=None)
     for model in reversed(MODELS):
         model.objects.all().delete()

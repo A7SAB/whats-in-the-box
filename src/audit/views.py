@@ -12,7 +12,8 @@ from .log import ACTIONS
 from .models import AuditEvent
 
 AREAS = [("login", "Signing in"), ("user", "Users"), ("role", "Roles"), ("device", "Devices"),
-         ("item", "Items"), ("category", "Categories"), ("itemtype", "Object types"),
+         ("item", "Items"), ("product", "Models"), ("category", "Categories"), ("itemtype", "Object types (before 1.4)"),
+         ("upgrade", "Changes made by an update"),
          ("report", "Reports"), ("labels", "Labels"),
          ("group", "Groups"), ("location", "Locations"), ("attachment", "Files"), ("inventory", "Import and export"),
          ("settings", "Settings"), ("backup", "Backups"), ("2fa", "Two-step sign-in"), ("password", "Password changes")]

@@ -1,5 +1,0 @@
-{% extends "manage/base.html" %}{% block title %}Object types{% endblock %}
-{% block body %}<div class="page-head"><h1>Object types</h1><div class="actions"><a class="btn btn-primary" href="{% url 'type_new' %}">{% icon "plus" %} Add type</a></div></div>
-<p>A type decides which details people must enter. A device needs its serial number; a box of pens doesn't.</p>
-{% for t in types %}<section class="role{% if t.is_archived %} is-off{% endif %}"><div class="entry-head"><h2><a href="{% url 'type_edit' t.pk %}" dir="auto">{{ t.name }}</a>{% if t.is_archived %} <span class="optional">archived</span>{% endif %}</h2><span class="quiet">{{ t.records }} item{{ t.records|pluralize }}</span>{% include "manage/entry_buttons.html" with kind="itemtype" entry=t %}</div>
-{% if t.description %}<p dir="auto">{{ t.description }}</p>{% endif %}<p class="quiet">{% if t.one_of_a_kind %}Each piece has its own record. {% endif %}Must be filled in: {{ t|must_fill }}.</p></section>{% endfor %}{% endblock %}

@@ -1,8 +1,13 @@
 {% extends "manage/base.html" %}{% block title %}{{ heading|default:"Add category" }}{% endblock %}
 {% block body %}<div class="page-head"><h1 dir="auto">{{ heading|default:"Add category" }}</h1></div>{% include "partials/form_errors.html" %}
-<form method="post" class="panel" enctype="multipart/form-data" novalidate>{% csrf_token %}{% field form.name %}{% field form.serial_numbers "Required means that each piece is recorded on its own, with a serial number nobody else has. Use it for devices, not for pens or cables." %}
+<form method="post" class="panel" enctype="multipart/form-data" novalidate>{% csrf_token %}{% field form.name %}{% field form.tracking "Piece by piece gives each one its own number, place and borrower." %}{% if counted and entry.by_piece %}<p class="field-help">{{ counted }} older record{{ counted|pluralize }} here {{ counted|pluralize:"is,are" }} only counted. Open one and choose “Split into pieces” when you want each piece on its own.</p>{% endif %}
+<div data-shown-with="tracking=pieces">{% field form.serial_numbers "Nobody can use the same serial number twice." %}</div>
+<fieldset><legend>What people are asked for</legend><p class="field-help">Only the name is always needed.</p><div class="grid-2">{% for f in needs %}{% field f %}{% endfor %}</div></fieldset>
+<fieldset data-rows="own"><legend>Extra details of each piece</legend><p class="field-help">For example “MAC address”, “Size” or “Warranty until”.</p>{{ own.management_form }}
+{% for error in own.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+{% for row in own %}{% include "manage/detail_row.html" %}{% endfor %}<template>{% include "manage/detail_row.html" with row=own.empty_form %}</template>
+<button type="button" class="btn btn-outline-primary btn-sm needs-js" data-add-row hidden>{% icon "plus" %} Add a detail</button></fieldset>
 <fieldset class="field"><legend>Colour</legend><div class="picker">{% for value, label in colours %}<label class="pick" title="{{ label }}"><input type="radio" name="colour" value="{{ value }}"{% if form.colour.value == value %} checked{% endif %}><span class="chip c-{{ value }}"></span><span class="visually-hidden">{{ label }}</span></label>{% endfor %}</div>{{ form.colour.errors }}</fieldset>
 <fieldset class="field"><legend>Icon</legend><div class="picker">{% for name in icons %}<label class="pick pick-icon" title="{{ name }}"><input type="radio" name="icon" value="{{ name }}"{% if form.icon.value == name %} checked{% endif %}><span>{% icon name %}</span><span class="visually-hidden">{{ name }}</span></label>{% endfor %}</div>{{ form.icon.errors }}</fieldset>
 <div class="picture-field">{% if entry.image %}{% chip entry "chip-lg" %}{% endif %}<div>{% field form.image "Shown instead of the icon. Any photo works; the middle square is used." %}{% if entry.image %}{% field form.remove_image %}{% endif %}</div></div>
-{% field form.default_type "Chosen for you when someone adds an item to this category." %}
 <div class="actions"><button class="btn btn-primary">Save category</button><a class="btn btn-link" href="{% url 'categories' %}">Cancel</a></div></form>{% endblock %}

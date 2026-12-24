@@ -60,8 +60,8 @@ def _item_label(item, show):
     if "place" in show:
         details += [str(s.location) for s in item.stock.all() if s.quantity][:1]
     if "category" in show:
-        details.append(f"{item.group.category.name} / {item.group.name}")
-    return {"address": f"/i/{item.pk}", "number": "", "name": item.name, "details": details}
+        details.append(item.category.name)
+    return {"address": f"/i/{item.pk}", "number": "", "name": str(item), "details": details}
 
 
 def make_labels(actor, targets, options, base_url):
@@ -70,8 +70,8 @@ def make_labels(actor, targets, options, base_url):
     width, height, show = float(options["width"]), float(options["height"]), options["show"]
     sheet, design = paper.Sheet(width, height), paper.design(width, height)
     places = Location.objects.filter(pk__in=targets.get("places", [])).order_by("room", "pk")
-    items = Item.objects.filter(pk__in=targets.get("items", [])).select_related("group__category") \
-        .prefetch_related("stock__location").order_by("name", "serial_number", "id")
+    items = Item.objects.filter(pk__in=targets.get("items", [])).with_product() \
+        .prefetch_related("stock__location").order_by("product__name", "product", "number", "id")
     wanted = [_place_label(p, show) for p in places] + [_item_label(i, show) for i in items]
     if not wanted:
         raise ValidationError("Tick something to make labels for first.")

@@ -19,7 +19,7 @@ class ReportForm(forms.Form):
 
     @staticmethod
     def defaults():
-        return {"title": f"Inventory report {timezone.localdate():%d %B %Y}", "group_by": "type", "layout": "table",
+        return {"title": f"Inventory report {timezone.localdate():%d %B %Y}", "group_by": "category", "layout": "table",
                 "orientation": "auto", "tick_boxes": False, "signature": False, "message": "",
                 "details": [key for key, _, on in reports.DETAILS if on]}
 
