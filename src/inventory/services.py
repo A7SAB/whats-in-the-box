@@ -8,7 +8,7 @@ import uuid
 from datetime import date
 
 from django.core.exceptions import ValidationError
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError, Sum
 from django.utils import timezone
 
@@ -232,7 +232,7 @@ def _update_product(actor, product, expected_version, image, remove_image, value
     if image or (remove_image and product.image):
         changes["picture"] = ["yes" if product.image else "no", "yes" if image else "no"]
         if product.image:
-            _delete_files_after_commit([(product.image.storage, product.image.name)])
+            delete_files_after_commit([(product.image.storage, product.image.name)])
         if image:
             product.image.save("picture", _product_picture(image), save=False)
         else:
@@ -294,7 +294,7 @@ def _delete_product(actor, product):
     record(actor, "product.deleted", product, {
         k: [v, None] for k, v in snapshot(product, PRODUCT_FIELDS).items() if v not in ("", None)})
     if product.image:
-        _delete_files_after_commit([(product.image.storage, product.image.name)])
+        delete_files_after_commit([(product.image.storage, product.image.name)])
     product.delete()
 
 
@@ -714,10 +714,10 @@ def _delete_item(actor, item):
         "stock": [_describe(_stock_of(item)), None]})
     files = [(a.file.storage, a.file.name) for a in item.attachments.all()]
     item.delete()
-    _delete_files_after_commit(files)
+    delete_files_after_commit(files)
 
 
-def _delete_files_after_commit(files):
+def delete_files_after_commit(files):
     for storage, name in files:
         transaction.on_commit(lambda storage=storage, name=name: storage.delete(name))
 
@@ -806,7 +806,7 @@ def delete_attachment(actor, attachment):
     record(actor, "attachment.removed", attachment.item, {"file": [attachment.name, None]})
     files = [(attachment.file.storage, attachment.file.name)]
     attachment.delete()
-    _delete_files_after_commit(files)
+    delete_files_after_commit(files)
 
 
 # --- Boxes, drawers and other scanned places --------------------------------
@@ -919,24 +919,24 @@ def check_contents(actor, location, counts):
 
 
 @transaction.atomic
-def add_numbered(actor, kind, room, count):
-    """Add several boxes or drawers at once, named by their number."""
+def add_numbered(actor, kind, room, count, cabinet=""):
+    """Add several boxes, drawers or shelves at once, named by their number."""
     actor.require("locations.manage")
     if not 1 <= count <= 60:
         raise ValidationError("Add between 1 and 60 at a time.")
-    if kind not in (Location.Kind.BOX, Location.Kind.DRAWER):
-        raise ValidationError("Choose boxes or drawers.")
-    return [save_entry(actor, Location, kind=kind, room=room, spot="") for _ in range(count)]
+    if kind not in (Location.Kind.BOX, Location.Kind.DRAWER, Location.Kind.SHELF):
+        raise ValidationError("Choose boxes, drawers or shelves.")
+    return [save_entry(actor, Location, kind=kind, room=room, cabinet=cabinet, spot="") for _ in range(count)]
 
 
 # --- Categories, groups and locations ---------------------------------------
 
-CATEGORY_FIELDS = ["name", "icon", "colour", "tracking", "serial_numbers",
+CATEGORY_FIELDS = ["name", "icon", "logo", "colour", "tracking", "serial_numbers",
                    *(f"need_{name}" for name in Category.RULES if name != "serial_number")]
 KINDS = {
     Category: ("catalogue.manage", "category", CATEGORY_FIELDS),
     Group: ("catalogue.manage", "group", ["name", "description"]),
-    Location: ("locations.manage", "location", ["kind", "room", "spot"]),
+    Location: ("locations.manage", "location", ["kind", "room", "cabinet", "spot"]),
 }
 
 
@@ -989,7 +989,9 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, d
         setattr(obj, name, _clean(value))
     if model is Category:
         _settle_tracking(obj, values, before)
-    unnamed = model is Location and obj.kind != Location.Kind.PLACE and not obj.spot
+    unnamed = model is Location and not obj.spot and obj.kind != Location.Kind.PLACE
+    if model is Location and not unnamed:
+        obj.room, obj.cabinet, obj.spot = Location.tidy(obj.room, obj.cabinet, obj.spot)
     if unnamed and not created:
         obj.spot = f"{obj.get_kind_display()} {obj.pk}"
     elif unnamed:
@@ -1001,6 +1003,8 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, d
         obj.full_clean()
         obj.save(update_fields=["spot"])
     changes = diff(before, snapshot(obj, fields))
+    if model is Location and before and (moved := _rename_inside(before, obj)):
+        changes["places inside it"] = [None, f"{moved} moved along"]
     if model is Category and details is not None:
         details_before = _details_picture(obj)
         _save_details(obj, details)
@@ -1009,7 +1013,7 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, d
     if model is Category and (image or remove_image):
         changes["picture"] = ["yes" if obj.image else "no", "yes" if image else "no"]
         if obj.image:
-            _delete_files_after_commit([(obj.image.storage, obj.image.name)])
+            delete_files_after_commit([(obj.image.storage, obj.image.name)])
         if image:
             obj.image.save("picture", clean_picture(image), save=False)
         else:
@@ -1018,6 +1022,30 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, d
     if created or changes:
         record(actor, f"{label}.created" if created else f"{label}.updated", obj, changes)
     return obj
+
+
+def _rename_inside(before, place):
+    """What is in a room or cabinet moves along when that gets another name. Returns how many."""
+    if before["cabinet"]:
+        return 0  # the lowest level
+    if before["spot"]:
+        inside = Location.objects.filter(room=before["room"], cabinet=before["spot"])
+        now = {"room": place.room, "cabinet": place.spot}
+        if place.cabinet and inside.exists():
+            raise ValidationError({"cabinet": "There are boxes, drawers or shelves in this one, "
+                                              "so it can't go inside another cabinet."})
+    else:
+        inside = Location.objects.filter(room=before["room"]).exclude(pk=place.pk)
+        now = {"room": place.room}
+        if place.spot:
+            return 0  # it became a spot itself, so the rest stays where it is
+    if (before["room"], before["spot"]) == (place.room, place.spot):
+        return 0
+    try:
+        with transaction.atomic():
+            return inside.update(**now)
+    except IntegrityError as exc:
+        raise ValidationError("There is already a place with this name that has the same things in it.") from exc
 
 
 def _in_use(obj):
@@ -1055,7 +1083,7 @@ def delete_entry(actor, obj):
         with transaction.atomic():
             if isinstance(obj, Category):
                 if obj.image:
-                    _delete_files_after_commit([(obj.image.storage, obj.image.name)])
+                    delete_files_after_commit([(obj.image.storage, obj.image.name)])
             obj.delete()
     except ProtectedError as exc:
         # Raising here also rolls back the audit entry above.

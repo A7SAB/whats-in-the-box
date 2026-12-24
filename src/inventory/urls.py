@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import scan, views
+from . import pack_views, scan, views
 
 urlpatterns = [
     # Short, because it goes into printed QR codes: fewer characters make bigger squares.
@@ -46,6 +46,14 @@ urlpatterns = [
     path("manage/groups/", views.groups, name="groups"),
     path("manage/groups/new/", views.group_form, name="group_new"),
     path("manage/groups/<int:pk>/", views.group_form, name="group_edit"),
+    path("logos/<int:pk>/", views.logo, name="logo"),
+    path("manage/packs/", pack_views.listing, name="packs"),
+    path("manage/packs/add/", pack_views.add, name="pack_add"),
+    path("manage/packs/logos/", pack_views.add_logos, name="pack_logos"),
+    path("manage/packs/share/", pack_views.share, name="pack_share"),
+    path("manage/pack/<slug:slug>/", pack_views.detail, name="pack"),
+    path("manage/pack/<slug:slug>/download/", pack_views.download, name="pack_download"),
+    path("manage/pack/<slug:slug>/remove/", pack_views.remove, name="pack_remove"),
     path("manage/locations/", views.locations, name="locations"),
     path("manage/locations/new/", views.location_form, name="location_new"),
     path("manage/locations/<int:pk>/", views.location_form, name="location_edit"),

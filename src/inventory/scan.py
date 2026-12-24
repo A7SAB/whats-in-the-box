@@ -14,6 +14,7 @@ from core.web import apply_errors, needs
 from . import services
 from .forms import NumberedForm
 from .models import Category, Item, Location, Product, Stock
+from .places import place_names
 from .search import find_items, find_models, sort_items, sort_models
 from .services import MAX_QUANTITY
 
@@ -140,7 +141,8 @@ def place_check(request, number):
 
 @needs("locations.manage")
 def add_numbered(request):
-    form = NumberedForm(request.POST or None)
+    form = NumberedForm(request.POST or None, initial={
+        name: request.GET.get(name, "")[:80] for name in ("room", "cabinet")} | {"count": 10})
     if request.method == "POST" and form.is_valid():
         try:
             made = services.add_numbered(request.actor, **form.cleaned_data)
@@ -149,5 +151,4 @@ def add_numbered(request):
         else:
             messages.success(request, f"Added {len(made)}. Print these labels and stick them on.")
             return redirect(f"{reverse('labels')}?{'&'.join(f'n={s.pk}' for s in made)}")
-    names = Location.objects.order_by("room").values_list("room", flat=True).distinct()
-    return render(request, "scan/add_numbered.html", {"form": form, "room_names": names, "section": "locations"})
+    return render(request, "scan/add_numbered.html", {"form": form, "section": "locations", **place_names()})

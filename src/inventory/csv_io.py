@@ -10,7 +10,7 @@ from audit.log import record
 from . import services
 from .models import Category, Group, Item, Location, Product, Stock
 
-COLUMNS = ["name", "category", "groups", "description", "quantity", "unit", "room", "spot", "manufacturer",
+COLUMNS = ["name", "category", "groups", "description", "quantity", "unit", "room", "cabinet", "spot", "manufacturer",
            "model_number", "part_number", "piece", "serial_number", "low_stock_at", "notes", "piece_description", "extra"]
 OLDER = ["group", "type"]  # in files from version 1.3 and before
 REQUIRED = {"name", "category", "quantity", "room"}
@@ -19,7 +19,7 @@ EXAMPLES = [  # in the template that people can download
      "description": "24-port access switch", "unit": "pcs", "room": "IT Storage Room", "spot": "Shelf A2",
      "manufacturer": "Cisco", "model_number": "C9200-24T", "piece": 1, "serial_number": "FOC2345X0AB"},
     {"name": "Cisco Catalyst 9200", "category": "Switches", "quantity": 1, "unit": "pcs", "room": "Server Room",
-     "manufacturer": "Cisco", "model_number": "C9200-24T", "piece": 2},
+     "cabinet": "Rack 1", "spot": "Shelf 3", "manufacturer": "Cisco", "model_number": "C9200-24T", "piece": 2},
     {"name": "A4 paper", "category": "Stationery", "quantity": 20, "unit": "reams", "room": "Front Office",
      "spot": "Cupboard", "manufacturer": "Double A", "low_stock_at": 5},
 ]
@@ -58,7 +58,8 @@ def export_csv(actor, stream, items=None, empty=None):
         writer.writerow([_guard(v) for v in (
             product.name, product.category.name, " | ".join(g.name for g in item.groups.all()) if item else "",
             product.description, stock.quantity if stock else 0, product.unit,
-            stock.location.room if stock else "", stock.location.spot if stock else "",
+            stock.location.room if stock else "", stock.location.cabinet if stock else "",
+            stock.location.spot if stock else "",
             product.manufacturer, product.model_number, product.part_number, item.number if item else None,
             item.serial_number if item else "", product.low_stock_at, item.notes if item else "",
             item.description if item else "",
@@ -173,7 +174,7 @@ class _Lookup:
         for group in Group.objects.all():
             self.known["group", group.name.lower()] = group
         for location in Location.objects.all():
-            self.known["location", location.room.lower(), location.spot.lower()] = location
+            self.known["location", *(part.lower() for part in (location.room, location.cabinet, location.spot))] = location
 
     def forget_new(self):
         # The row was rolled back, so anything it created is gone.
@@ -213,12 +214,13 @@ class _Lookup:
         return [self._get(("group", name.lower()), f"Group “{name}”",
                           lambda name=name: services.save_entry(self.actor, Group, name=name)) for name in names]
 
-    def location(self, room, spot):
+    def location(self, *path):
+        room, cabinet, spot = Location.tidy(*path)
         if not room:
             raise ValidationError("room: This field is required.")
-        label = f"{room}, {spot}" if spot else room
-        return self._get(("location", room.lower(), spot.lower()), f"Location “{label}”",
-                         lambda: services.save_entry(self.actor, Location, room=room, spot=spot))
+        label = ", ".join(filter(None, [room, cabinet, spot]))
+        return self._get(("location", room.lower(), cabinet.lower(), spot.lower()), f"Location “{label}”",
+                         lambda: services.save_entry(self.actor, Location, room=room, cabinet=cabinet, spot=spot))
 
 
 def _whole_number(row, column, blank=None):
@@ -297,7 +299,8 @@ def _import_row(actor, row, lookup):
     quantity, low = _whole_number(row, "quantity"), _whole_number(row, "low_stock_at")
     category = lookup.category(row["category"])
     groups = lookup.groups(row, category)
-    location = None if quantity == 0 and not row["room"] else lookup.location(row["room"], row.get("spot", ""))
+    location = None if quantity == 0 and not row["room"] else lookup.location(
+        row["room"], row.get("cabinet", ""), row.get("spot", ""))
     extra = _extra(row.get("extra", ""), category, lookup)
     serial, about = row.get("serial_number", ""), row.get("description", "")
 

@@ -1,10 +1,12 @@
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, HttpResponseRedirect
+from django.http.request import split_domain_port
 from django.shortcuts import redirect
 from django.urls import reverse
 
+from . import address
 from .actor import Actor, PasswordNeeded
 
 CSP = "; ".join([
@@ -18,6 +20,28 @@ CSP = "; ".join([
     "base-uri 'none'",
     "frame-ancestors 'none'",
 ])
+
+
+OWN_CHECKS = ("/healthz", "/address-ok")  # asked by the containers themselves, over plain HTTP
+
+
+class HostMiddleware:
+    """Only answer to our own names. Anyone who arrives by another one, or without HTTPS, is sent on."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if settings.DEBUG or request.path in OWN_CHECKS:
+            return self.get_response(request)
+        host = split_domain_port(request.META.get("HTTP_HOST") or request.META["SERVER_NAME"])[0]
+        known = host in address.known_hosts()
+        if known and (request.is_secure() or not settings.SECURE_SSL_REDIRECT):
+            return self.get_response(request)
+        if request.method not in ("GET", "HEAD"):
+            return HttpResponseBadRequest("Unknown address", content_type="text/plain")
+        # Not permanent: browsers would remember it after the address changes.
+        return HttpResponseRedirect((address.url_for(host) if known else address.public_url()) + request.get_full_path())
 
 
 class SecurityHeadersMiddleware:

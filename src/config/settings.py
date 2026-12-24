@@ -9,7 +9,7 @@ from pathlib import Path
 from .env import env, env_bool, optional_secret, secret
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 
 DEBUG = env_bool("DJANGO_DEBUG", False)
 SECRET_KEY = secret("DJANGO_SECRET_KEY")
@@ -17,12 +17,10 @@ SECRET_KEY = secret("DJANGO_SECRET_KEY")
 FIELD_ENCRYPTION_KEY = secret("FIELD_ENCRYPTION_KEY")
 
 SITE_HOST = env("SITE_HOST", "localhost")
-ALLOWED_HOSTS = sorted({SITE_HOST, "localhost", "127.0.0.1",
-                        *[h.strip() for h in env("EXTRA_HOSTS").split(",") if h.strip()]})
-
-# The address people type, and the one printed in QR labels.
+EXTRA_HOSTS = [h.strip().lower() for h in env("EXTRA_HOSTS").split(",") if h.strip()]
+# Administrators can add names in the browser, so core.middleware.HostMiddleware does the checking.
+ALLOWED_HOSTS = ["*"]
 HTTPS_PORT = env("HTTPS_PORT", "443")
-PUBLIC_URL = f"https://{SITE_HOST}" + ("" if HTTPS_PORT == "443" else f":{HTTPS_PORT}")
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -39,6 +37,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.HostMiddleware",  # first: nothing else may see a request for an unknown host
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "core.middleware.SecurityHeadersMiddleware",
@@ -118,7 +117,7 @@ CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SAMESITE = "Strict"
 CSRF_FAILURE_VIEW = "core.views.csrf_failure"
-SECURE_REDIRECT_EXEMPT = [r"^healthz$"]  # the container checks itself over plain HTTP
+SECURE_REDIRECT_EXEMPT = [r"^healthz$", r"^address-ok$"]  # the containers ask over plain HTTP
 if SECURE_COOKIES:
     # The __Host- prefix makes browsers reject the cookie unless it is Secure,
     # host-only and set for the whole site.
@@ -156,7 +155,7 @@ except OSError:
 MAX_RESTORE_MB = 1024
 MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "10"))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # form data; files have their own limit
-DATA_UPLOAD_MAX_NUMBER_FIELDS = 2000
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000  # the largest pack has a tick for each of its rows
 
 # --- Email ------------------------------------------------------------------
 # Only used for sending reports. The web container just queues them; the "mailer"

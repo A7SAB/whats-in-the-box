@@ -3,4 +3,4 @@
     {% for row in stock %}{% include "inventory/stock_row.html" %}{% endfor %}
     <template>{% include "inventory/stock_row.html" with row=stock.empty_form %}</template>
     <button type="button" class="btn btn-outline-primary btn-sm needs-js" data-add-row hidden>{% icon "plus" %} Another location</button>
-    <datalist id="rooms">{% for name in room_names %}<option value="{{ name }}">{% endfor %}</datalist>
+    {% include "partials/place_names.html" %}

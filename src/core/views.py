@@ -23,6 +23,7 @@ from inventory.models import Category, Group, Item, Loan, Product, Stock
 from inventory.uploads import clean_logo
 
 from . import archives, backups
+from .address import is_ip, known_hosts, main_host, public_url, split_hosts, url_for
 from .appearance import DENSITIES, FONTS, MODES, TEXT_SIZES, THEMES
 from .forms import AppearanceForm, LogoForm, PassphraseForm, RestoreForm, SettingsForm
 from .models import BackupJob, RestoreJob, SiteSettings
@@ -126,6 +127,7 @@ ADMIN_PAGES = [  # capability, url name, icon, label
     ("catalogue.manage", "categories", "layers", "Categories"),
     ("catalogue.manage", "groups", "tag", "Groups"),
     ("locations.manage", "locations", "map-pin", "Locations"),
+    ("catalogue.manage", "packs", "blocks", "Packs"),
     ("audit.view", "audit", "history", "Audit log"),
     ("backups.manage", "backups", "database-backup", "Backups"),
     ("settings.manage", "settings", "settings", "Settings"),
@@ -177,22 +179,42 @@ def settings_page(request):
     site = SiteSettings.load()
     fields = SettingsForm().fields.keys()
     before = snapshot(site, fields)
+    old_host = main_host()
     form = SettingsForm(request.POST or None, instance=site)
     logo_form = LogoForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid() & logo_form.is_valid():
         try:
             with transaction.atomic():
                 site = form.save()
+                _keep_old_address(site, old_host)
                 changes = {**diff(before, snapshot(site, fields)), **_change_logo(site, logo_form)}
                 if changes:
                     record(request.actor, "settings.updated", site, changes)
         except ValidationError as exc:
             logo_form.add_error("logo", exc)
         else:
-            messages.success(request, "Settings saved.")
+            messages.success(request, "Settings saved." if main_host() == old_host else (
+                f"Settings saved. Now open {url_for(main_host())} to check it. This address keeps working too."))
             return redirect("settings")
     return render(request, "manage/settings.html", {
-        "form": form, "logo_form": logo_form, "section": "settings", "version": settings.APP_VERSION})
+        "form": form, "logo_form": logo_form, "section": "settings", "version": settings.APP_VERSION,
+        "main_url": public_url(), "fixed_host": settings.SITE_HOST, "ip_address": is_ip(main_host())})
+
+
+def _keep_old_address(site, old_host):
+    """Labels with the old address are still stuck on the shelves."""
+    now, others = site.address or settings.SITE_HOST, split_hosts(site.other_addresses)
+    if old_host not in (now, settings.SITE_HOST, *others):
+        others.append(old_host)
+    site.other_addresses = ", ".join(host for host in others if host not in (now, settings.SITE_HOST))
+    site.save(update_fields=["other_addresses"])
+
+
+@login_not_required
+@require_safe
+def address_ok(request):
+    """The proxy asks this before it makes a certificate for a name."""
+    return HttpResponse(status=200 if request.GET.get("domain", "").lower() in known_hosts() else 404)
 
 
 @needs("backups.manage")

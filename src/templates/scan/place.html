@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}{{ place.short_name }}{% endblock %}
 {% block body_class %}scan{% endblock %}
 {% block content %}<div class="bin">
-<header class="bin-label"><span class="bin-number">{{ place.number }}</span><span><span class="bin-name" dir="auto">{{ place.short_name }}</span>{% if place.spot %}<span class="bin-room" dir="auto">{{ place.room }}</span>{% endif %}</span></header>
+<header class="bin-label"><span class="bin-number">{{ place.number }}</span><span><span class="bin-name" dir="auto">{{ place.short_name }}</span>{% if place.inside %}<span class="bin-room" dir="auto">{{ place.inside }}</span>{% endif %}</span></header>
 {% if place.is_archived %}<p class="notice notice-info">{% icon "archive" %}<span>This place is archived, so nothing can go in or out.</span></p>{% endif %}
 {% if may_use %}<nav class="bin-actions" aria-label="What do you want to do?">
   <a href="{% url 'place_action' place.pk 'put' %}"{% if action == "put" %} aria-current="page"{% endif %}>{% icon "package-plus" %} Put</a>

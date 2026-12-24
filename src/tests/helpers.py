@@ -12,7 +12,8 @@ CLI = Actor.cli()
 
 
 # Tests speak plain HTTP to the test client; transport settings have their own tests.
-@override_settings(SECURE_SSL_REDIRECT=False, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+@override_settings(SECURE_SSL_REDIRECT=False, EXTRA_HOSTS=["testserver"],
+                   PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
                    STORAGES={"default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
                              "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
 class AppTestCase(TestCase):

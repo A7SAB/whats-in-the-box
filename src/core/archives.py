@@ -37,7 +37,7 @@ from accounts.models import Capability, RecoveryCode, Role, User
 from audit.log import record
 from audit.models import AuditEvent
 from inventory import csv_io
-from inventory.models import Attachment, Category, CategoryField, Group, Item, Loan, Location, Product, Stock
+from inventory.models import Attachment, Category, CategoryField, Group, Item, Loan, Location, Logo, Pack, Product, Stock
 from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
 
 from .models import SiteSettings
@@ -45,7 +45,7 @@ from .models import SiteSettings
 INVENTORY, CONFIG = "inventory", "config"
 FORMAT = 1
 # Parents before children; deleting goes the other way round.
-MODELS = [Category, CategoryField, Group, Location, Product, Item, Stock, Attachment, Loan]
+MODELS = [Pack, Logo, Category, CategoryField, Group, Location, Product, Item, Stock, Attachment, Loan]
 STORED_FILE = re.compile(r"attachments/[0-9a-f]{32}\Z")
 CONTENT_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 MAX_UNPACKED = 4 * 1024**3
@@ -54,6 +54,8 @@ MIN_PASSPHRASE = 12
 PROFILE = ["username", "email", "full_name", "is_active", "must_change_password", "password", "totp_enabled", "theme",
            "mode", "font", "text_size", "density"]
 # Shown for reference when rebuilding a server. None of these is a secret.
+# A second branch can start from the same configuration, but not with the same address.
+OWN_TO_SERVER = ("id", "unsorted_group", "logo", "address", "other_addresses")
 ENVIRONMENT = ["SITE_HOST", "HTTPS_PORT", "TIME_ZONE", "MAX_UPLOAD_MB", "SESSION_ABSOLUTE_HOURS", "HSTS_SECONDS",
                "WEB_WORKERS", "MAIL_HOST"]
 
@@ -117,7 +119,7 @@ def export_inventory(actor):
 
 
 def _pictures():
-    return [(owner.image.storage, owner.image.name) for model in (Category, Product)
+    return [(owner.image.storage, owner.image.name) for model in (Logo, Category, Product)
             for owner in model.objects.exclude(image="")]
 
 
@@ -278,7 +280,7 @@ def _key(passphrase, salt):
 
 
 def _setting_names():
-    return [f.name for f in SiteSettings._meta.fields if f.name not in ("id", "unsorted_group", "logo")]
+    return [f.name for f in SiteSettings._meta.fields if f.name not in OWN_TO_SERVER]
 
 
 def export_config(actor, passphrase):

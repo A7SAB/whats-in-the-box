@@ -1,0 +1,42 @@
+{
+  "format": "whats-in-the-box-pack",
+  "format_version": 1,
+  "id": "clinic",
+  "name": "Clinic and first aid",
+  "version": "1",
+  "description": "Medical devices with service dates, and supplies with batch numbers and expiry dates. For stock keeping only: it holds no patient data.",
+  "categories": [
+    {"name": "Medical devices", "icon": "stethoscope", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Calibration due", "kind": "date"}, {"label": "Next service", "kind": "date"}]},
+    {"name": "Medicines", "icon": "pill", "colour": "red", "tracking": "pieces", "details": [{"label": "Batch number"}, {"label": "Expires on", "kind": "date"}]},
+    {"name": "Dressings", "icon": "bandage", "colour": "pink"},
+    {"name": "Needles and syringes", "icon": "syringe", "colour": "orange"},
+    {"name": "Gloves and masks", "icon": "shield", "colour": "teal"},
+    {"name": "First aid kits", "icon": "briefcase-medical", "colour": "green", "tracking": "pieces", "details": [{"label": "Next check", "kind": "date"}]},
+    {"name": "Mobility aids", "icon": "accessibility", "colour": "purple", "tracking": "pieces"},
+    {"name": "Hygiene supplies", "icon": "soap-dispenser-droplet", "colour": "sky"},
+    {"name": "Emergency equipment", "icon": "heart-pulse", "colour": "amber", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Next service", "kind": "date"}, {"label": "Battery expires", "kind": "date"}]}
+  ],
+  "groups": [
+    {"name": "Check monthly", "description": "Go through these every month"}
+  ],
+  "models": [
+    {"name": "Plasters", "category": "Dressings", "unit": "boxes"},
+    {"name": "Sterile gauze 10 × 10 cm", "category": "Dressings", "unit": "boxes"},
+    {"name": "Elastic bandage", "category": "Dressings", "unit": "boxes"},
+    {"name": "Triangular bandage", "category": "Dressings", "unit": "boxes"},
+    {"name": "Medical tape", "category": "Dressings", "unit": "boxes"},
+    {"name": "Syringe 2 ml", "category": "Needles and syringes"},
+    {"name": "Syringe 5 ml", "category": "Needles and syringes"},
+    {"name": "Syringe 10 ml", "category": "Needles and syringes"},
+    {"name": "Sharps container", "category": "Needles and syringes"},
+    {"name": "Examination gloves S", "category": "Gloves and masks", "unit": "boxes"},
+    {"name": "Examination gloves M", "category": "Gloves and masks", "unit": "boxes"},
+    {"name": "Examination gloves L", "category": "Gloves and masks", "unit": "boxes"},
+    {"name": "Surgical masks", "category": "Gloves and masks", "unit": "boxes"},
+    {"name": "FFP2 masks", "category": "Gloves and masks", "unit": "boxes"},
+    {"name": "Hand disinfectant", "category": "Hygiene supplies"},
+    {"name": "Surface disinfectant", "category": "Hygiene supplies"},
+    {"name": "Paper couch roll", "category": "Hygiene supplies"},
+    {"name": "Paper towels", "category": "Hygiene supplies"}
+  ]
+}

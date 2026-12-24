@@ -89,7 +89,7 @@ document.querySelectorAll("[data-shown-with]").forEach((part) => {
   const [name, value] = part.dataset.shownWith.split("=");
   const list = part.closest("form").elements[name];
   const show = () => { part.hidden = list.value !== value; };
-  list.addEventListener("change", show);
+  part.closest("form").addEventListener("change", show); // also when the list is a set of radio buttons
   show();
 });
 
@@ -240,6 +240,10 @@ document.querySelectorAll("form[data-label-form]").forEach((form) => {
     count();
     form.requestSubmit();
   }));
+  form.querySelectorAll("[data-strip]").forEach((button) => button.addEventListener("click", () => {
+    form.elements.strip_height.value = button.dataset.strip;
+    form.requestSubmit();
+  }));
   form.addEventListener("input", count);
   count();
 });
@@ -288,4 +292,29 @@ document.querySelectorAll("form[data-live]").forEach((form) => {
       }
     }, 200);
   });
+});
+
+// Copy a text that is on the page.
+document.querySelectorAll("[data-copy-from]").forEach((button) => button.addEventListener("click", async () => {
+  const text = document.getElementById(button.dataset.copyFrom);
+  text.select();
+  try { await navigator.clipboard.writeText(text.value); button.lastChild.textContent = " Copied"; } catch { /* it is selected */ }
+}));
+
+// One tick for a whole section of a pack.
+document.querySelectorAll("[data-tick-all]").forEach((part) => {
+  const ticks = [...part.querySelectorAll('.pack-row > input[type="checkbox"]')];
+  if (ticks.length < 3) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "link-button";
+  const show = () => { button.textContent = ticks.some((tick) => tick.checked) ? "Untick all" : "Tick all"; };
+  button.addEventListener("click", () => {
+    const on = !ticks.some((tick) => tick.checked);
+    ticks.forEach((tick) => { tick.checked = on; });
+    show();
+  });
+  part.addEventListener("change", show);
+  part.querySelector("ul").before(button);
+  show();
 });

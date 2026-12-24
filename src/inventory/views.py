@@ -36,8 +36,9 @@ from .forms import (
     details_formset,
     stock_formset,
 )
-from .icons import CATEGORY_ICONS
-from .models import COLOURS, Attachment, Category, Group, Item, Loan, Location, Product, SavedFilter
+from .icons import ICON_SETS
+from .models import COLOURS, Attachment, Category, Group, Item, Loan, Location, Logo, Pack, Product, SavedFilter
+from .places import by_room, place_names
 from .search import find_items, find_models, sort_models, with_pieces
 
 MAX_TICKED = 1000
@@ -68,18 +69,22 @@ def read_filters(request, given=None):
         "category": _number(get("category")), "group": _number(get("group")), "model": _number(get("model")),
         "brand": get("brand", "").replace("\0", "").strip()[:120],
         # A location is either one exact spot (a number) or a whole room.
-        "location": _number(place), "room": place[5:85].replace("\0", "") if place.startswith("room:") else "",
+        "location": _number(place), **_room(place),
         "stock": get("stock") if get("stock") in {"in", "low", "out", "lent"} else "",
         "serial": get("serial") if get("serial") in {"missing", "known"} else "",
         "archived": get("archived") == "1" and request.actor.can("items.delete"),
     }
 
 
+def _room(value):
+    """“room:Server Room” is everything in it, “room:Server Room › Cabinet 2” everything in that cabinet."""
+    room, _, cabinet = value[5:200].replace("\0", "").partition(" › ") if value.startswith("room:") else ("", "", "")
+    return {"room": room, "cabinet": cabinet}
+
+
 def _choices(filters):
     """What the filter lists offer. Brands and models follow the category and the brand."""
-    rooms = {}
-    for location in Location.objects.active():
-        rooms.setdefault(location.room, []).append(location)
+    rooms = by_room(Location.objects.active())
     models = Product.objects.current()
     if filters["category"]:
         models = models.filter(category=filters["category"])
@@ -341,7 +346,7 @@ def item_new(request):
 
 def _places():
     return {"has_locations": Location.objects.active().exists(),
-            "room_names": Location.objects.active().order_by("room").values_list("room", flat=True).distinct()}
+            **place_names()}
 
 
 def _starting_point(request):
@@ -647,6 +652,11 @@ def category_image(request, pk):
     return _picture(get_object_or_404(Category.objects.exclude(image=""), pk=pk).image)
 
 
+@require_safe
+def logo(request, pk):
+    return _picture(get_object_or_404(Logo.objects.exclude(image=""), pk=pk).image)
+
+
 def _entry_form(request, model, form_class, pk, template, listing, context=None, initial=None):
     entry = get_object_or_404(model, pk=pk) if pk else None
     form = form_class(request.POST or None, request.FILES or None, instance=entry, initial=initial)
@@ -683,7 +693,8 @@ def category_form(request, pk=None):
             return redirect("categories")
     return render(request, "manage/category_form.html", {
         "form": form, "own": details, "entry": category, "heading": heading, "section": "categories",
-        "icons": CATEGORY_ICONS, "colours": COLOURS,
+        "icon_sets": ICON_SETS, "colours": COLOURS,
+        "logo_packs": Pack.objects.filter(logos__isnull=False).distinct().prefetch_related("logos"),
         "needs": [form[f"need_{name}"] for name in Category.RULES if name != "serial_number"],
         "counted": Item.objects.active().filter(product__category=category, number=None).count() if category else 0})
 
@@ -701,27 +712,22 @@ def group_form(request, pk=None):
     return _entry_form(request, Group, GroupForm, pk, "manage/group_form.html", "groups")
 
 
-def _natural(text):
-    """Sort key that puts Box 9 before Box 10."""
-    return [(0, int(part), "") if part.isdecimal() else (1, 0, part) for part in re.split(r"(\d+)", text.lower()) if part]
-
-
 @needs("locations.manage")
 @require_safe
 def locations(request):
-    rooms = {}
-    for location in sorted(
-            Location.objects.prefetch_related("stock"), key=lambda s: (s.is_archived, s.room.lower(), _natural(s.spot))):
-        location.records = sum(1 for s in location.stock.all() if s.quantity)
-        rooms.setdefault(location.room, []).append(location)
-    return render(request, "manage/locations.html", {"section": "locations", "rooms": rooms})
+    places = list(Location.objects.prefetch_related("stock"))
+    for place in places:
+        place.records = sum(1 for s in place.stock.all() if s.quantity)
+    return render(request, "manage/locations.html", {"section": "locations", "rooms": by_room(places)})
 
 
 @needs("locations.manage")
 def location_form(request, pk=None):
-    names = Location.objects.order_by("room").values_list("room", flat=True).distinct()
+    start = {name: request.GET.get(name, "")[:80] for name in ("room", "cabinet")}
+    if start["room"]:
+        start["kind"] = Location.Kind.BOX if start["cabinet"] else Location.Kind.SHELF
     return _entry_form(request, Location, LocationForm, pk, "manage/location_form.html", "locations",
-                       {"room_names": names}, initial={"room": request.GET.get("room", "")[:80]} if not pk else None)
+                       place_names(), initial=start if not pk else None)
 
 
 ENTRY_KINDS = {"category": (Category, "categories"), "group": (Group, "groups"),

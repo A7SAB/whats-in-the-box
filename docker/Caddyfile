@@ -3,6 +3,10 @@
 	skip_install_trust
 	# Browsers send no server name when the address is an IP; answer with this one.
 	default_sni {$SITE_HOST}
+	# Administrators add names in the browser. The application says which ones are ours.
+	on_demand_tls {
+		ask http://web:8000/address-ok
+	}
 	servers {
 		# HTTP/3 needs an extra UDP port and gains nothing on a local network.
 		protocols h1 h2
@@ -15,26 +19,35 @@
 
 # TLS_MODE picks one of these: Caddy's own certificate authority, or your own files.
 (tls-internal) {
-	tls internal
+	tls internal {
+		on_demand
+	}
 }
 
 (tls-files) {
 	tls /certs/site.crt /certs/site.key
 }
 
-# Whatever address someone types, such as the server's IP, leads to the proper name.
-http:// {
-	redir https://{$SITE_HOST}:{$HTTPS_PORT}{uri} permanent
-}
-
-https://{$SITE_HOST} {
-	import tls-{$TLS_MODE}
-	encode zstd gzip
-	header -Server
-
-	# Only the listed networks get an answer. The default is private addresses.
+# Only the listed networks get an answer. The default is private addresses.
+(inside-only) {
 	@outside not remote_ip {$ALLOWED_NETWORKS}
 	abort @outside
+	header -Server
+	# Only for this proxy itself.
+	@own path /address-ok
+	respond @own 404
+}
+
+# The application sends people on to HTTPS, and from an unknown address to the proper name.
+http:// {
+	import inside-only
+	reverse_proxy web:8000
+}
+
+https:// {
+	import tls-{$TLS_MODE}
+	import inside-only
+	encode zstd gzip
 
 	@restore path /manage/backups/restore/
 	request_body @restore {

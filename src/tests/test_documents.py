@@ -18,7 +18,7 @@ from documents.management.commands.run_mailer import WAITS, deliver_one
 from documents.models import Document, OutgoingEmail
 from documents.render import FontsOnly
 from inventory import services as inventory
-from inventory.models import Category, Item
+from inventory.models import Category, Item, Location
 
 from .helpers import CLI, AppTestCase
 
@@ -88,6 +88,42 @@ class Labels(AppTestCase):
         text, _, _ = cv2.QRCodeDetector().detectAndDecode(numpy.array(label))
         self.assertEqual(text, f"https://inventory.branch.example.com/b/{self.box.pk}-{self.box.code}")
 
+    def test_strips_grow_with_their_text(self):
+        """A shelf strip has one height, and is as long as what is on it."""
+        long = Location.objects.create(room="Server Room", cabinet="Cabinet 2", spot="Spare parts for access points")
+        short = Location.objects.create(room="Store", spot="A1")
+        document = self.make(targets={"places": [long.pk, short.pk, self.box.pk]}, shape="strip", strip_height=20)
+        width, height, text = read(document.pdf)[0]
+        self.assertEqual((width, height), A4)
+        self.assertIn("Server Room, Cabinet 2", text)
+        wide, narrow = (paper.strip(20, "1", name, ["Store"]) for name in (long.spot, short.spot))
+        self.assertGreater(wide.width, narrow.width * 1.5)
+        self.assertEqual(wide.size, narrow.size)
+        endless = paper.strip(20, "1", "Word " * 60, [])
+        self.assertLessEqual(endless.width, paper.MAX_WIDTH)
+        self.assertEqual(paper.flow([100, 90, 50], 20), [(0, 8, 8), (0, 111, 8), (0, 8, 31)])
+        self.assertEqual({page for page, _, _ in paper.flow([194] * 13, 20)}, {0, 1})
+
+    def test_narrowest_strip_can_be_scanned(self):
+        try:
+            import cv2
+            import numpy
+        except ImportError:
+            self.skipTest("OpenCV isn't installed")
+        pdf = self.make(shape="strip", strip_height=paper.MIN_STRIP).pdf
+        page = pypdfium2.PdfDocument(bytes(pdf))[0].render(scale=300 / 72).to_pil().convert("L")
+        dots = 300 / 25.4
+        label = page.crop([round(v * dots) for v in (8, 8, 8 + 22, 8 + paper.MIN_STRIP)])
+        text, _, _ = cv2.QRCodeDetector().detectAndDecode(numpy.array(label))
+        self.assertEqual(text, f"https://inventory.branch.example.com/b/{self.box.pk}-{self.box.code}")
+
+    def test_strip_without_a_code_may_be_narrower(self):
+        self.sign_in(self.standard)
+        self.client.get(f"/labels/?n={self.box.pk}")
+        data = {"shape": "strip", "strip_height": 9, "width": 95, "height": 55, "copies": 1, "skip": 0}
+        self.assertNotContains(self.client.post("/labels/", data), "field-error")
+        self.assertContains(self.client.post("/labels/", {**data, "code": "on"}), "at least 14 mm")
+
     def test_copies_and_used_labels(self):
         document = self.make(copies=10, skip=6)  # 8 per sheet: 2 on the first, 8 on the second
         self.assertEqual((document.count, document.pages), (10, 2))
@@ -111,7 +147,7 @@ class Labels(AppTestCase):
         page = self.client.get(f"/labels/?n={self.box.pk}")
         picture = re.search(r'src="(/documents/[\w-]+/page/1/)"', page.content.decode())[1]
         self.assertTrue(self.client.get(picture).content.startswith(b"\x89PNG"))
-        data = {**LabelForm.defaults(), "width": 120, "height": 60}
+        data = {"shape": "fixed", "copies": 1, "skip": 0, "width": 120, "height": 60}
         self.client.post("/labels/", data)
         self.assertContains(self.client.get(f"/labels/?n={self.shelf.pk}"), 'value="120')
         page = self.client.post("/labels/", {**data, "width": 10})
@@ -119,6 +155,15 @@ class Labels(AppTestCase):
 
 
 class Reports(AppTestCase):
+    def test_no_logo_and_the_details_line_is_a_choice(self):
+        item = self.make_item("Cable")
+        plain, about = (read(services.make_report(Actor.web(self.standard), [item.pk], {
+            **ReportForm.defaults(), "about": on}).pdf)[0][2] for on in (False, True))
+        self.assertNotIn("Made by", plain)
+        self.assertNotIn("What's in the Box", plain)
+        self.assertIn("Made by", about)
+        self.assertIn("What's in the Box", about)
+
     def setUp(self):
         self.pen = self.make_item("Blue pen", 48, manufacturer="Pilot", category=Category.objects.get(name="Stationery"))
         self.switch = self.make_item("Catalyst", 1, manufacturer="Cisco", model_number="C9200",

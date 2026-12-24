@@ -93,3 +93,4 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
   [data-size="larger"] .has-pick .cell-item .chip { display: none; }
   [data-size="larger"] .stock-row, [data-size="larger"] .pair { grid-template-columns: minmax(0, 1fr); }
 }
+.plain .low-count { white-space: normal; }

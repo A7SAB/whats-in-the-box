@@ -1,0 +1,43 @@
+{
+  "format": "whats-in-the-box-pack",
+  "format_version": 1,
+  "id": "av-studio",
+  "name": "Sound, video and events",
+  "version": "1",
+  "description": "Cameras, lights, microphones and stage equipment that is lent out and has to come back complete.",
+  "categories": [
+    {"name": "Cameras", "icon": "camera", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Warranty until", "kind": "date"}]},
+    {"name": "Lenses", "icon": "aperture", "colour": "slate", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Mount"}]},
+    {"name": "Lights", "icon": "spotlight", "colour": "amber", "tracking": "pieces", "fields": {"serial_number": "ask"}},
+    {"name": "Microphones", "icon": "mic", "colour": "red", "tracking": "pieces", "fields": {"serial_number": "ask"}},
+    {"name": "Speakers and mixers", "icon": "speaker", "colour": "purple", "tracking": "pieces", "fields": {"serial_number": "ask"}},
+    {"name": "Projectors and screens", "icon": "projector", "colour": "teal", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Lamp hours", "kind": "number"}]},
+    {"name": "Tripods and stands", "icon": "video", "colour": "brown", "tracking": "pieces"},
+    {"name": "Audio and video cables", "icon": "cable", "colour": "orange"},
+    {"name": "Memory cards and drives", "icon": "hard-drive", "colour": "green", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Capacity"}]},
+    {"name": "Batteries", "icon": "battery-full", "colour": "olive"},
+    {"name": "Stage and event supplies", "icon": "ticket", "colour": "pink"}
+  ],
+  "groups": [
+    {"name": "Interview kit", "description": "Goes out together"},
+    {"name": "Needs cleaning", "description": "Check before lending again"}
+  ],
+  "models": [
+    {"name": "XLR cable 5 m", "category": "Audio and video cables"},
+    {"name": "XLR cable 10 m", "category": "Audio and video cables"},
+    {"name": "Jack cable 6.3 mm", "category": "Audio and video cables"},
+    {"name": "HDMI cable 5 m", "category": "Audio and video cables"},
+    {"name": "HDMI cable 10 m", "category": "Audio and video cables"},
+    {"name": "SDI cable 10 m", "category": "Audio and video cables"},
+    {"name": "Extension cable 10 m", "category": "Audio and video cables"},
+    {"name": "AA battery", "category": "Batteries"},
+    {"name": "AAA battery", "category": "Batteries"},
+    {"name": "9 V battery", "category": "Batteries"},
+    {"name": "Gaffer tape, black", "category": "Stage and event supplies"},
+    {"name": "Cable ramp", "category": "Stage and event supplies"},
+    {"name": "Cable ties", "category": "Stage and event supplies"},
+    {"name": "Sandbag", "category": "Stage and event supplies"},
+    {"name": "Name badges", "category": "Stage and event supplies"},
+    {"name": "Tablecloth, black", "category": "Stage and event supplies"}
+  ]
+}

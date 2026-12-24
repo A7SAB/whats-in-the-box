@@ -88,7 +88,7 @@ class Command(BaseCommand):
         self._item(add, required=True)
         add.add_argument("--quantity", type=int, default=0)
         add.add_argument("--room", required=True)
-        add.add_argument("--spot", default="")
+        self._inside(add)
         change = item.add_parser("edit", help="Change an item's details")
         change.add_argument("id", type=int)
         self._item(change, required=False)
@@ -96,7 +96,7 @@ class Command(BaseCommand):
         stock.add_argument("id", type=int)
         stock.add_argument("--change", type=int, required=True)
         stock.add_argument("--room", help="Needed when the item is in more than one place")
-        stock.add_argument("--spot", default="")
+        self._inside(stock)
         stock.add_argument("--note", default="")
         for verb in ("archive", "restore", "delete"):
             action = item.add_parser(verb, help=f"{verb.capitalize()} an item")
@@ -109,11 +109,13 @@ class Command(BaseCommand):
         place.add_parser("list", help="List locations with their numbers")
         spot = place.add_parser("add", help="Add a location")
         spot.add_argument("--room", required=True)
-        spot.add_argument("--spot", default="")
-        boxes = place.add_parser("add-boxes", help="Add several numbered boxes or drawers")
+        self._inside(spot)
+        spot.add_argument("--kind", choices=Location.Kind.values, default="place")
+        boxes = place.add_parser("add-boxes", help="Add several numbered boxes, drawers or shelves")
         boxes.add_argument("--room", required=True)
         boxes.add_argument("--count", type=int, default=1)
-        boxes.add_argument("--kind", choices=["box", "drawer"], default="box")
+        boxes.add_argument("--kind", choices=["box", "drawer", "shelf"], default="box")
+        boxes.add_argument("--cabinet", default="", help="The cabinet, rack or shelf they are in")
 
         load = areas.add_parser("import-csv", help="Import inventory from CSV")
         load.add_argument("file", help="Path to the file, or - for standard input")
@@ -153,6 +155,11 @@ class Command(BaseCommand):
     @staticmethod
     def _password(parser):
         parser.add_argument("--password-stdin", action="store_true", help="Read the password from standard input")
+
+    @staticmethod
+    def _inside(parser):
+        parser.add_argument("--cabinet", default="", help="The cabinet, rack or shelf that it is in")
+        parser.add_argument("--spot", default="", help="The box, drawer, shelf or cabinet itself")
 
     @staticmethod
     def _yes(parser):
@@ -305,10 +312,12 @@ class Command(BaseCommand):
                 raise CommandError(f"There is no group {name}.")
         return [found[name.lower()] for name in names if name]
 
-    def location(self, room, spot):
-        location = Location.objects.filter(room__iexact=room, spot__iexact=spot).first()
+    def location(self, options):
+        path = Location.tidy(options["room"], options["cabinet"], options["spot"])
+        location = Location.objects.filter(
+            room__iexact=path[0], cabinet__iexact=path[1], spot__iexact=path[2]).first()
         if location is None:
-            raise CommandError(f"There is no location {room}{', ' + spot if spot else ''}.")
+            raise CommandError(f"There is no location {', '.join(filter(None, path))}.")
         return location
 
     def _details(self, options):
@@ -346,7 +355,7 @@ class Command(BaseCommand):
         self.table(["FIELD", "VALUE"], rows)
 
     def do_item_add(self, options):
-        place, values = self.location(options["room"], options["spot"]), self._details(options)
+        place, values = self.location(options), self._details(options)
         with transaction.atomic():
             product = inventory.product_for(self.actor, values)
             serial = values.pop("serial_number", "")
@@ -370,11 +379,11 @@ class Command(BaseCommand):
     def do_item_stock(self, options):
         item = self.item(options)
         if options["room"]:
-            location = self.location(options["room"], options["spot"])
+            location = self.location(options)
         else:
             places = list(item.stock.select_related("location"))
             if len(places) != 1:
-                raise CommandError("Say which location with --room and --spot.")
+                raise CommandError("Say which location with --room, --cabinet and --spot.")
             location = places[0].location
         now = inventory.adjust_stock(self.actor, item, location, options["change"], options["note"])
         self.say(f"{item}: now {now} at {location}.")
@@ -397,11 +406,13 @@ class Command(BaseCommand):
         self.table(["NUMBER", "KIND", "LOCATION"], [[p.pk, p.kind, p] for p in Location.objects.active()])
 
     def do_location_add(self, options):
-        place = inventory.save_entry(self.actor, Location, room=options["room"], spot=options["spot"])
+        place = inventory.save_entry(self.actor, Location, kind=options["kind"], room=options["room"],
+                                     cabinet=options["cabinet"], spot=options["spot"])
         self.say(f"Added {place} with number {place.pk}.")
 
     def do_location_add_boxes(self, options):
-        made = inventory.add_numbered(self.actor, options["kind"], options["room"], options["count"])
+        made = inventory.add_numbered(self.actor, options["kind"], options["room"], options["count"],
+                                      options["cabinet"])
         self.say(f"Added numbers {made[0].pk} to {made[-1].pk}. Print their labels under Administration, Locations.")
 
     # --- CSV ---------------------------------------------------------------

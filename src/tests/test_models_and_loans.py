@@ -251,7 +251,7 @@ class Pages(AppTestCase):
                             ({"serials": "A\nB"}, "2 serial numbers for 1 piece"),
                             ({"category": "new"}, "Give the new category a name"),
                             ({"photo": SimpleUploadedFile("x.jpg", b"%PDF-1.7")}, "JPEG, PNG or WebP"),
-                            ({"stock-0-location": "new"}, "Say which room or cabinet")):
+                            ({"stock-0-location": "new"}, "Say which room")):
             self.assertContains(self.post(**data), words)
         self.assertFalse(Product.objects.exists())
 

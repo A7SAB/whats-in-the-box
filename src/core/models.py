@@ -16,9 +16,17 @@ class SiteSettings(models.Model):
 
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     site_name = models.CharField("Name shown at the top left", max_length=60, default="What's in the Box",
-                                 help_text="For example the name of your branch. It is also on reports and in the "
+                                 help_text="For example the name of your branch. It is also in the "
                                            "authenticator app.")
     logo = models.FileField(upload_to=logo_path, blank=True, editable=False)
+
+    address = models.CharField(
+        "Address of this site", max_length=253, blank=True,
+        help_text="A name or IP address, without https://. It is printed in QR labels.")
+    other_addresses = models.CharField(
+        "Other addresses that also work", max_length=1000, blank=True,
+        help_text="Separate them with commas. When you change the address, the old one is added here, so that "
+                  "printed labels keep working.")
 
     default_theme = models.CharField("Colour theme", max_length=20, choices=appearance.THEME_CHOICES, default="racking")
     default_mode = models.CharField("Light or dark", max_length=10, choices=appearance.MODES, default="auto")

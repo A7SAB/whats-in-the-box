@@ -1,4 +1,4 @@
-import ipaddress
+from decimal import Decimal
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST, require_safe
 
+from core.address import is_ip, main_host, public_url
 from core.models import SiteSettings
 from core.web import apply_errors, needs
 from inventory.models import Location
@@ -27,7 +28,7 @@ def _numbers(values):
 
 def _plain(options):
     """Form values in a shape the session can store."""
-    return {k: float(v) if k in ("width", "height") else v for k, v in options.items()}
+    return {k: float(v) if isinstance(v, Decimal) else v for k, v in options.items()}
 
 
 @needs("inventory.export", "labels.print")
@@ -122,15 +123,11 @@ def sent(request):
 
 def _is_temporary(host):
     """An IP address or “localhost” on a label stops working when the server's address changes."""
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return host == "localhost"
-    return True
+    return is_ip(host) or host == "localhost"
 
 
 def _label_address(request):
-    return request.build_absolute_uri("/").rstrip("/") if settings.DEBUG else settings.PUBLIC_URL
+    return request.build_absolute_uri("/").rstrip("/") if settings.DEBUG else public_url()
 
 
 @needs("labels.print")
@@ -168,9 +165,10 @@ def labels(request):
     else:
         document = _latest(request, "label_document", "labels")
     return render(request, "documents/labels.html", {
-        "form": form, "document": document, "presets": paper.PRESETS, "paper": paper, "nav": "catalogue",
+        "form": form, "document": document, "presets": paper.PRESETS, "strips": paper.STRIPS,
+        "paper": paper, "nav": "catalogue",
         "count": sum(len(v) for v in targets.values()), "address": _label_address(request),
-        "temporary_address": _is_temporary(settings.SITE_HOST), "public": SiteSettings.load().public_labels,
+        "temporary_address": _is_temporary(main_host()), "public": SiteSettings.load().public_labels,
         "file_name": services.file_name(document) if document else ""})
 
 

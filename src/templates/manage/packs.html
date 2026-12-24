@@ -1,0 +1,22 @@
+{% extends "manage/base.html" %}{% block title %}Packs{% endblock %}
+{% block body %}<div class="page-head"><h1>Packs</h1></div>
+<p>A pack has ready-made lists to start from, logos for your categories, or both. You choose what to take over from it, and it only adds what you don't have yet.</p>
+{% if problems %}<div class="notices" role="alert"><p class="notice notice-error">{% icon "circle-alert" %}<span>The pack wasn't added. {{ problems|length }} thing{{ problems|length|pluralize }} to correct:</span></p></div>
+<ul class="problems">{% for p in problems %}<li dir="auto">{{ p }}</li>{% endfor %}</ul>
+<div class="panel"><h2>Let an assistant correct it</h2><p>Copy this text into a chat with Claude, or send it to whoever made the pack. Paste the answer below. It contains only the pack, nothing from your inventory.</p>
+<div class="field"><label for="question">Text to copy</label><textarea id="question" class="form-control code" rows="8" readonly dir="ltr">{{ question }}</textarea></div>
+<button type="button" class="btn btn-outline-primary needs-js" data-copy-from="question" hidden>{% icon "copy" %} Copy the text</button></div>{% endif %}
+{% if own %}<h2>Your packs</h2><ul class="packs">{% for card in own %}{% include "manage/pack_card.html" %}{% endfor %}</ul>{% endif %}
+<h2>Ready to use</h2><ul class="packs">{% for card in ready %}{% include "manage/pack_card.html" %}{% endfor %}</ul>
+<h2 id="add">Add a pack</h2>
+<form method="post" action="{% url 'pack_add' %}#add" enctype="multipart/form-data" class="panel" novalidate>{% csrf_token %}{% for error in add.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+{% field add.file "A .json file, or a .zip with pack.json and its pictures. A newer version replaces the one you have." %}{% field add.text "For example what Claude gave you." %}
+<div class="actions"><button class="btn btn-primary">Add pack</button></div></form>
+<h2 id="logos">Add logos</h2>
+<form method="post" action="{% url 'pack_logos' %}#logos" enctype="multipart/form-data" class="panel" novalidate>{% csrf_token %}
+{% field logos.pictures "PNG, JPEG or WebP, as many as you like. The file name becomes the name of the logo." %}{% field logos.name "Use the name of an earlier set to add to it." %}
+<div class="actions"><button class="btn btn-primary">Add logos</button></div></form>
+{% if "inventory.export" in caps %}<h2 id="share">Make a pack of your own lists</h2>
+<form method="post" action="{% url 'pack_share' %}" class="panel" novalidate>{% csrf_token %}<p>For another branch, or to share. Your categories and their logos are always in it. Quantities, serial numbers, people and notes never are.</p>
+{% field share.name %}{% field share.models %}{% field share.groups %}{% field share.locations %}
+<div class="actions"><button class="btn btn-primary">{% icon "download" %} Download the pack</button></div></form>{% endif %}{% endblock %}

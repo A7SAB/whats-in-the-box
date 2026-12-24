@@ -35,13 +35,13 @@ def _contains(fields, word, prefix=""):
     return match
 
 
-def find_items(*, text="", category=None, brand="", model=None, group=None, location=None, room="", stock="",
-               serial="", archived=False):
+def find_items(*, text="", category=None, brand="", model=None, group=None, location=None, room="", cabinet="",
+               stock="", serial="", archived=False):
     """The pieces and counted amounts that match. All filters can be combined."""
     items = Item.objects.filter(is_archived=archived).with_product()
     for word in text.split()[:8]:
         here = Stock.objects.filter(item=OuterRef("pk")).filter(
-            Q(location__room__icontains=word) | Q(location__spot__icontains=word))
+            _contains(["room", "cabinet", "spot"], word, "location__"))
         grouped = Item.groups.through.objects.filter(item=OuterRef("pk"), group__name__icontains=word)
         items = items.filter(_contains(MODEL_TEXT, word, "product__") | _contains(ITEM_TEXT, word)
                              | Exists(here) | Exists(grouped))
@@ -54,8 +54,10 @@ def find_items(*, text="", category=None, brand="", model=None, group=None, loca
     if group:
         items = items.filter(Exists(Item.groups.through.objects.filter(item=OuterRef("pk"), group=group)))
     if location or room:
-        where = {"location": location} if location else {"location__room": room}
-        items = items.filter(Exists(Stock.objects.filter(item=OuterRef("pk"), **where)))
+        where = Q(location=location) if location else Q(location__room=room)
+        if cabinet and not location:  # the cabinet itself, and everything in it
+            where &= Q(location__cabinet=cabinet) | Q(location__cabinet="", location__spot=cabinet)
+        items = items.filter(Exists(Stock.objects.filter(where, item=OuterRef("pk"))))
     if serial == "missing":
         # Only where there should be one: not for cables and pens.
         items = items.filter(serial_number="").filter(

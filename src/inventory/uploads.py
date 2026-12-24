@@ -40,6 +40,17 @@ def clean_picture(upload, side=320):
     return ContentFile(out.getvalue())
 
 
+def clean_category_logo(data, side=320):
+    """A logo from a pack: whole, on a transparent square."""
+    found = _reencode(data)
+    if not found:
+        raise ValidationError("Use a JPEG, PNG or WebP image. SVG isn't accepted, because it can contain scripts.")
+    image = Image.open(found[0]).convert("RGBA")
+    out = io.BytesIO()
+    ImageOps.pad(image, (side, side), color=(0, 0, 0, 0)).save(out, "PNG")
+    return ContentFile(out.getvalue())
+
+
 def _reencode(data):
     try:
         with warnings.catch_warnings():

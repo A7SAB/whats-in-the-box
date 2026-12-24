@@ -18,12 +18,12 @@ from inventory.models import Category, Item, Location
 
 from .helpers import CLI, PASSWORD, AppTestCase
 
-PUBLIC = {"place_public", "healthz", "logo", "login", "login_code", "logout"}
+PUBLIC = {"place_public", "healthz", "address_ok", "logo", "login", "login_code", "logout"}
 EVERYONE = {"model", "model_image", "filter_save", "filter_delete", "loans",
             "item_short", "category_image", "document", "document_page",
             "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
             "two_factor", "confirm", "my_devices", "device_remove", "administration", "place", "place_action",
-            "place_put", "place_take", "place_check"}
+            "place_put", "place_take", "place_check", "logo"}
 # url name: roles that may use it, besides administrators
 RESTRICTED = {
     "item_new": "sm", "item_edit": "sm", "item_adjust": "sm", "item_move": "sm", "attachment_add": "sm",
@@ -34,6 +34,8 @@ RESTRICTED = {
     "model_edit": "sm", "model_serials": "sm", "model_archive": "sm", "model_delete": "sm", "pick": "sm",
     "report": "sm", "send": "sm", "sent": "sm",
     "users": "", "user_new": "", "user_edit": "", "user_active": "", "user_password": "", "user_reset_2fa": "",
+    "packs": "sm", "pack_add": "sm", "pack_logos": "sm", "pack_share": "sm", "pack": "sm", "pack_download": "sm",
+    "pack_remove": "sm",
     "roles": "", "role_new": "", "role_edit": "", "role_delete": "", "audit": "m", "settings": "", "backups": "",
     "backup_download": "", "inventory_backup": "", "config_backup": "", "restore_upload": "", "restore_confirm": "",
 }
@@ -45,7 +47,7 @@ def all_urls():
             assert isinstance(pattern, URLPattern)
             path = str(pattern.pattern)
             path = re.sub(r"<int:\w+>", "1", path).replace("<str:kind>", "location").replace("<str:action>", "put")
-            path = path.replace("<slug:code>", "XXXXXXXXXX")
+            path = path.replace("<slug:code>", "XXXXXXXXXX").replace("<slug:slug>", "university-lab")
             path = re.sub(r"<uuid:\w+>", str(uuid.uuid4()), path)
             yield pattern.name, "/" + re.sub(r"<str:\w+>", "x", path)
 

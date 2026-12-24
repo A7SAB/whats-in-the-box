@@ -289,5 +289,5 @@ class RememberedDevice(AppTestCase):
 @override_settings(SECURE_SSL_REDIRECT=True)
 class Transport(AppTestCase):
     def test_plain_http_is_redirected_but_health_is_not(self):
-        self.assertEqual(self.client.get("/login/").status_code, 301)
+        self.assertEqual(self.client.get("/login/").headers["Location"], "https://testserver/login/")
         self.assertEqual(self.client.get("/healthz").content, b"ok")

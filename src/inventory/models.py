@@ -38,6 +38,39 @@ class Need(models.TextChoices):
     REQUIRED = "required", "Must be filled in"
 
 
+class Pack(models.Model):
+    """A pack that somebody added: logos, and lists to start from. The ones that come with the app are files."""
+
+    slug = models.SlugField(max_length=60, unique=True)
+    name = models.CharField(max_length=80)
+    content = models.JSONField(default=dict)  # the cleaned pack, as described in docs/packs.md
+    added_at = models.DateTimeField(default=timezone.now, editable=False)
+    added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                 related_name="+", editable=False)
+
+    class Meta:
+        ordering = [Lower("name")]
+
+    def __str__(self):
+        return self.name
+
+
+class Logo(models.Model):
+    """A picture in a pack, for categories. It never changes: a newer version of a pack brings a new one."""
+
+    pack = models.ForeignKey(Pack, on_delete=models.CASCADE, related_name="logos")
+    key = models.SlugField(max_length=60)
+    name = models.CharField(max_length=80)
+    image = models.FileField(upload_to=attachment_path)
+
+    class Meta:
+        ordering = [Lower("name"), "id"]
+        constraints = [models.UniqueConstraint(fields=["pack", "key"], name="logo_key_once")]
+
+    def __str__(self):
+        return self.name
+
+
 class Category(models.Model):
     """The top level. It says what people are asked for, and whether things are followed piece by piece."""
 
@@ -50,7 +83,9 @@ class Category(models.Model):
     name = models.CharField(max_length=80)
     icon = models.CharField(max_length=40, default="package", choices=[(i, i) for i in CATEGORY_ICONS])
     colour = models.CharField(max_length=12, default="slate", choices=COLOURS)
-    image = models.FileField(upload_to=attachment_path, blank=True)  # shown instead of the icon
+    # Shown instead of the icon. A picture of its own goes before a logo from a pack.
+    logo = models.ForeignKey(Logo, null=True, blank=True, on_delete=models.SET_NULL, related_name="categories")
+    image = models.FileField(upload_to=attachment_path, blank=True)
     tracking = models.CharField("How things are followed", max_length=10, choices=Tracking.choices,
                                 default=Tracking.COUNTED)
     serial_numbers = models.CharField("Serial numbers", max_length=10, default=Need.HIDDEN, choices=[
@@ -141,7 +176,11 @@ def new_code():
 
 
 class Location(models.Model):
-    """A room or cabinet, and optionally a spot inside it (“IT Storage Room”, “Shelf A2”).
+    """A place, from large to small: a room, a cabinet or rack in it, and a spot in that.
+
+    “Server Room”, “Cabinet 2”, “Drawer 3”. Only the room is needed. `cabinet` is what
+    the spot is in, so it is only filled in when there is a spot: a cabinet itself is a
+    spot in a room, like “IT Storage Room”, “Shelf A2”. `tidy` takes care of that.
 
     Boxes and drawers are locations too, so their contents are ordinary stock.
     The primary key doubles as the number printed on the QR label: it is never
@@ -149,13 +188,16 @@ class Location(models.Model):
     """
 
     class Kind(models.TextChoices):
-        PLACE = "place", "Shelf or place"
+        PLACE = "place", "Room or other place"
+        CABINET = "cabinet", "Cabinet"
+        SHELF = "shelf", "Shelf"
         BOX = "box", "Box"
         DRAWER = "drawer", "Drawer"
 
-    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.PLACE)
-    room = models.CharField("Room or cabinet", max_length=80)
-    spot = models.CharField("Shelf, drawer or bin", max_length=80, blank=True)
+    kind = models.CharField("What is it", max_length=10, choices=Kind.choices, default=Kind.PLACE)
+    room = models.CharField("Room", max_length=80)
+    cabinet = models.CharField("Inside which cabinet, rack or shelf", max_length=80, blank=True)
+    spot = models.CharField("Its own name", max_length=80, blank=True)
     # Only on the printed label. Knowing it is what lets someone look without signing in.
     code = models.CharField(max_length=12, unique=True, default=new_code, editable=False)
     checked_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -165,12 +207,17 @@ class Location(models.Model):
     objects = ArchivableQuerySet.as_manager()
 
     class Meta:
-        ordering = [Lower("room"), Lower("spot")]
-        constraints = [models.UniqueConstraint(Lower("room"), Lower("spot"), name="location_unique",
+        ordering = [Lower("room"), Lower("cabinet"), Lower("spot")]
+        constraints = [models.UniqueConstraint(Lower("room"), Lower("cabinet"), Lower("spot"), name="location_unique",
                                                violation_error_message="This location already exists.")]
 
     def __str__(self):
-        return f"{self.room}, {self.spot}" if self.spot else self.room
+        return ", ".join(self.path)
+
+    @staticmethod
+    def tidy(room, cabinet, spot):
+        """“Room, Cabinet 2, nothing” is the cabinet itself, which is a spot in the room."""
+        return (room, cabinet, spot) if spot else (room, "", cabinet)
 
     @property
     def number(self):
@@ -178,7 +225,21 @@ class Location(models.Model):
 
     @property
     def short_name(self):
-        return self.spot or self.room
+        return self.path[-1]
+
+    @property
+    def path(self):
+        """The filled-in levels, from large to small."""
+        return [part for part in (self.room, self.cabinet, self.spot) if part]
+
+    @property
+    def inside(self):
+        """Where the last level is: “Server Room, Cabinet 2”. Empty for a room."""
+        return ", ".join(self.path[:-1])
+
+    @property
+    def within_room(self):
+        return ", ".join(self.path[1:])
 
 
 class ProductQuerySet(models.QuerySet):
@@ -316,7 +377,7 @@ class Stock(models.Model):
     quantity = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = [Lower("location__room"), Lower("location__spot")]
+        ordering = [Lower("location__room"), Lower("location__cabinet"), Lower("location__spot")]
         constraints = [
             models.UniqueConstraint(fields=["item", "location"], name="stock_once_per_location"),
             models.CheckConstraint(condition=Q(quantity__gte=0), name="stock_not_negative"),

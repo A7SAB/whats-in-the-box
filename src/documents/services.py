@@ -36,7 +36,7 @@ def make_report(actor, ids, options):
         raise ValidationError("Tick at least one item first.")
     now = timezone.localtime()
     pdf = render.make_pdf("pdf/report.html", {
-        "site_name": SiteSettings.load().site_name, "logo": render.logo_picture(),
+        "site_name": SiteSettings.load().site_name if options["about"] else "",
         "options": options, "sections": sections, "made_at": now,
         "made_by": actor.user.display_name, "count": len(items), "units": sum(s.units for s in sections),
         "orientation": reports.orientation(sections, options), "show_title": options["group_by"] != "none"})
@@ -46,7 +46,7 @@ def make_report(actor, ids, options):
 
 
 def _place_label(place, show):
-    details = [place.room] if place.spot and "place" in show else []
+    details = [place.inside] if place.inside and "place" in show else []
     return {"address": f"/b/{place.pk}-{place.code}", "number": str(place.pk) if "number" in show else "",
             "name": place.short_name, "details": details}
 
@@ -67,9 +67,8 @@ def _item_label(item, show):
 def make_labels(actor, targets, options, base_url):
     """Labels for items and places at an exact size, as many to a sheet as fit."""
     actor.require("labels.print")
-    width, height, show = float(options["width"]), float(options["height"]), options["show"]
-    sheet, design = paper.Sheet(width, height), paper.design(width, height)
-    places = Location.objects.filter(pk__in=targets.get("places", [])).order_by("room", "pk")
+    show = options["show"]
+    places = Location.objects.filter(pk__in=targets.get("places", [])).order_by("room", "cabinet", "pk")
     items = Item.objects.filter(pk__in=targets.get("items", [])).with_product() \
         .prefetch_related("stock__location").order_by("product__name", "product", "number", "id")
     wanted = [_place_label(p, show) for p in places] + [_item_label(i, show) for i in items]
@@ -78,13 +77,48 @@ def make_labels(actor, targets, options, base_url):
     if len(wanted) * options["copies"] > paper.MAX_LABELS:
         raise ValidationError(f"You can make up to {paper.MAX_LABELS} labels at once.")
     site_name = SiteSettings.load().site_name
-    labels = []
     for label in wanted:
         label["details"] += [site_name] if "site" in show else []
+    if options["shape"] == "strip":
+        labels, context = _strips(wanted, options, base_url)
+        height = float(options["strip_height"])
+        title = f"Shelf strips {height:g} mm"
+        pdf = render.make_pdf("pdf/strips.html", {**context, "title": title})
+    else:
+        width, height = float(options["width"]), float(options["height"])
+        labels, context = _same_size(wanted, options, base_url, width, height)
+        title = f"Labels {width:g} x {height:g} mm"
+        pdf = render.make_pdf("pdf/labels.html", {**context, "title": title})
+    document = _store(actor, "labels", title, pdf, len(labels))
+    record(actor, "labels.created", note=f"{len(labels)} labels, {title}")
+    return document
+
+
+def _strips(wanted, options, base_url):
+    """For the edge of a shelf: one height, each as long as its text."""
+    labels = []
+    for label in wanted:
+        made = paper.strip(float(options["strip_height"]), label["number"], label["name"], label["details"],
+                           code=options["code"], shortest=float(options["strip_width"] or 0),
+                           two_lines=any(other["details"] for other in wanted))
+        labels += [{"strip": made, "qr": render.qr_picture(base_url + label["address"], border=2) if made.qr else ""}
+                   ] * options["copies"]
+    pages = []
+    places = paper.flow([label["strip"].width for label in labels], float(options["strip_height"]))
+    for label, (page, left, top) in zip(labels, places, strict=True):
+        if page >= len(pages):
+            pages.append([])
+        pages[page].append({**label, "left": left, "top": top})
+    return labels, {"pages": pages, "cut_lines": options["cut_lines"]}
+
+
+def _same_size(wanted, options, base_url, width, height):
+    sheet, design = paper.Sheet(width, height), paper.design(width, height)
     # Labels printed together should look alike, so most share one type size. Only
     # those with too much text for it go smaller.
     sizes = sorted(paper.fit(w["number"], w["name"], w["details"], design)[0] for w in wanted)
     common = sizes[len(sizes) // 4]
+    labels = []
     for label in wanted:
         size, number_size, detail_size, name, details = paper.fit(
             label["number"], label["name"], label["details"], design, common)
@@ -97,12 +131,8 @@ def make_labels(actor, targets, options, base_url):
             pages.append([])
         left, top = sheet.position(index % sheet.per_page)
         pages[-1].append({**label, "left": left, "top": top})
-    title = f"Labels {options['width']:g} x {options['height']:g} mm"
-    pdf = render.make_pdf("pdf/labels.html", {"pages": pages, "width": width, "height": height, "design": design,
-                                              "cut_lines": options["cut_lines"], "title": title})
-    document = _store(actor, "labels", title, pdf, len(labels))
-    record(actor, "labels.created", note=f"{len(labels)} labels, {title[7:]}")
-    return document
+    return labels, {"pages": pages, "width": width, "height": height, "design": design,
+                    "cut_lines": options["cut_lines"]}
 
 
 def file_name(document):

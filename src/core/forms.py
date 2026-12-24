@@ -2,16 +2,25 @@ from django import forms
 
 from accounts.models import User
 
+from .address import clean_host, split_hosts
 from .models import SiteSettings
 
 
 class SettingsForm(forms.ModelForm):
     class Meta:
         model = SiteSettings
-        fields = ["site_name", "default_theme", "default_mode", "default_font", "default_text_size", "default_density",
+        fields = ["site_name", "address", "other_addresses",
+                  "default_theme", "default_mode", "default_font", "default_text_size", "default_density",
                   "allow_personal_appearance", "low_stock_enabled", "page_size", "public_labels", "email_domains",
                   "remember_days", "session_idle_minutes", "require_admin_2fa", "backup_enabled", "backup_hour",
                   "backup_retention_days", "backup_keep_minimum"]
+        widgets = {"address": forms.TextInput(attrs={"inputmode": "url", "autocapitalize": "none", "spellcheck": "false"})}
+
+    def clean_address(self):
+        return clean_host(self.cleaned_data["address"])
+
+    def clean_other_addresses(self):
+        return ", ".join(dict.fromkeys(clean_host(part) for part in split_hosts(self.cleaned_data["other_addresses"])))
 
 
 class AppearanceForm(forms.ModelForm):

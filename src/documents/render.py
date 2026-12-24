@@ -10,8 +10,6 @@ from django.template.loader import render_to_string
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
 
-from core.models import SiteSettings
-
 FONTS = Path(settings.BASE_DIR) / "static" / "fonts"
 FACES = [("Label", "barlow-semi-condensed", 700), ("Text", "barlow", 400), ("Text", "barlow", 600)]
 
@@ -64,9 +62,9 @@ def page_picture(pdf, number, width=1000):
         document.close()
 
 
-def qr_picture(address):
+def qr_picture(address, border=4):
     out = io.BytesIO()
-    segno.make(address, error="m", micro=False).save(out, kind="svg", border=4, dark="#000", light="#fff", scale=1,
+    segno.make(address, error="m", micro=False).save(out, kind="svg", border=border, dark="#000", light="#fff", scale=1,
                                                      omitsize=True)
     return "data:image/svg+xml;base64," + base64.b64encode(out.getvalue()).decode()
 
@@ -83,15 +81,3 @@ def photo_picture(attachment, side=500):
     except OSError:
         return ""
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
-
-
-def logo_picture():
-    site = SiteSettings.load()
-    if site.logo:
-        try:
-            with site.logo.open("rb") as stream:
-                return "data:image/png;base64," + base64.b64encode(stream.read()).decode()
-        except FileNotFoundError:
-            pass
-    mark = Path(settings.BASE_DIR) / "static" / "logo.svg"
-    return "data:image/svg+xml;base64," + base64.b64encode(mark.read_bytes()).decode()

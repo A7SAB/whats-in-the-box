@@ -1,0 +1,4 @@
+<li class="pack"><div class="pack-look" aria-hidden="true">{% if card.pack %}{% for own in card.pack.logos.all|slice:":4" %}{% logo own.pk %}{% endfor %}{% endif %}{% if not card.content.logos %}{% for c in card.content.categories|slice:":4" %}<span class="chip c-{{ c.colour }}">{% icon c.icon %}</span>{% endfor %}{% endif %}</div>
+<h3><a href="{% url 'pack' card.content.id %}" dir="auto">{{ card.content.name }}</a></h3>
+<p class="quiet">{{ card.summary }}</p>
+<p>{% if not card.used %}{{ card.content.description }}{% elif card.new %}{{ card.new|commas }} you don't have yet.{% else %}You have everything in it.{% endif %}</p></li>

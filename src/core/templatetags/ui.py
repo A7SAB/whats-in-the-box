@@ -82,6 +82,16 @@ def show(value):
 
 
 @register.filter
+def concat(text, value):
+    return f"{text}{value}"
+
+
+@register.filter
+def dashless(name):
+    return name.replace("-", " ")
+
+
+@register.filter
 def spaced(value):
     return str(value).replace("_", " ")
 
@@ -93,7 +103,15 @@ def chip(category, extra=""):
         version = category.image.name.rsplit("/", 1)[-1][:12]
         return format_html('<span class="chip {}"><img src="{}?v={}" alt="" loading="lazy"></span>', extra,
                            reverse("category_image", args=[category.pk]), version)
+    if category.logo_id:
+        return logo(category.logo_id, extra)
     return format_html('<span class="chip {} c-{}">{}</span>', extra, category.colour, icon(category.icon))
+
+
+@register.simple_tag
+def logo(pk, extra=""):
+    return format_html('<span class="chip chip-logo {}"><img src="{}" alt="" loading="lazy"></span>', extra,
+                       reverse("logo", args=[pk]))
 
 
 @register.simple_tag

@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from . import services
 from .csv_io import read_text
 from .icons import CATEGORY_ICONS
-from .models import COLOURS, Category, CategoryField, Group, Location, Product, SavedFilter
+from .models import COLOURS, Category, CategoryField, Group, Location, Logo, Product, SavedFilter
 from .services import MAX_QUANTITY
 
 PICTURES = "image/jpeg,image/png,image/webp"
@@ -261,9 +261,11 @@ class LocationOrNew(ChoiceOrNew, LocationChoice):
 
 class StockRowForm(forms.Form):
     location = LocationOrNew()
-    new_room = forms.CharField(label="Room or cabinet", max_length=80, required=False, widget=forms.TextInput(
+    new_room = forms.CharField(label="Room", max_length=80, required=False, widget=forms.TextInput(
         attrs={"list": "rooms", "autocomplete": "off"}))
-    new_spot = forms.CharField(label="Shelf, drawer or bin", max_length=80, required=False)
+    new_cabinet = forms.CharField(label="Inside which cabinet, rack or shelf", max_length=80, required=False,
+                                  widget=forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"}))
+    new_spot = forms.CharField(label="Its own name", max_length=80, required=False)
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY, required=False,
                                   widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
 
@@ -287,7 +289,7 @@ class StockFormSet(forms.BaseFormSet):
             form.fields["new_room"].must = True
             form.fields["location"].choices = [*form.fields["location"].choices, (NEW, "+ New location")]
         else:
-            del form.fields["new_room"], form.fields["new_spot"]
+            del form.fields["new_room"], form.fields["new_cabinet"], form.fields["new_spot"]
         if "DELETE" in form.fields:
             form.fields["DELETE"].label = "Remove"
 
@@ -297,7 +299,7 @@ class StockFormSet(forms.BaseFormSet):
                 if not self.may_create:
                     form.add_error("location", "Your account can't create locations. Choose one from the list.")
                 elif not form.cleaned_data.get("new_room"):
-                    form.add_error("new_room", "Say which room or cabinet it is.")
+                    form.add_error("new_room", "Say which room it is.")
 
     def rows(self, actor, serials=0):
         """[(location, quantity)], creating the new locations on the way.
@@ -312,11 +314,12 @@ class StockFormSet(forms.BaseFormSet):
                 continue
             place = data["location"]
             if place == NEW:
-                key = (data["new_room"].lower(), data["new_spot"].lower())
+                where = dict(zip(("room", "cabinet", "spot"), Location.tidy(
+                    data["new_room"], data["new_cabinet"], data["new_spot"]), strict=True))
+                key = tuple(value.lower() for value in where.values())
                 place = made.get(key) or Location.objects.active().filter(
-                    room__iexact=data["new_room"], spot__iexact=data["new_spot"]).first()
-                place = made[key] = place or services.save_entry(
-                    actor, Location, room=data["new_room"], spot=data["new_spot"])
+                    **{f"{name}__iexact": value for name, value in where.items()}).first()
+                place = made[key] = place or services.save_entry(actor, Location, **where)
             amount = data.get("quantity")
             if amount is None:
                 if not serials or len(used) > 1:
@@ -360,8 +363,26 @@ class CategoryForm(forms.ModelForm):
 
     image = forms.FileField(label="Picture", required=False, widget=forms.FileInput(attrs={"accept": PICTURES}))
     remove_image = forms.BooleanField(label="Remove the picture and use the icon", required=False)
-    icon = forms.ChoiceField(choices=[(i, i.replace("-", " ")) for i in CATEGORY_ICONS], initial="package")
+    icon = forms.CharField(initial="package")  # an icon's name, or logo:7 for a logo from a pack
     colour = forms.ChoiceField(choices=COLOURS, initial="slate")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.logo_id:
+            self.initial["icon"] = f"logo:{self.instance.logo_id}"
+
+    def clean(self):
+        """Choosing an icon lets go of the logo. Choosing a logo keeps the icon, in case the pack is removed."""
+        data = super().clean()
+        chosen = data.pop("icon", "")
+        data["logo"] = None
+        if chosen.startswith("logo:"):
+            data["logo"] = Logo.objects.filter(pk=_numeric(chosen[5:])).first()
+        elif chosen in CATEGORY_ICONS:
+            data["icon"] = chosen
+        if not data["logo"] and "icon" not in data:
+            self.add_error("icon", "Choose an icon or a logo.")
+        return data
 
 
 class GroupForm(forms.ModelForm):
@@ -392,8 +413,9 @@ class SaveFilterForm(forms.Form):
 class LocationForm(forms.ModelForm):
     class Meta:
         model = Location
-        fields = ["kind", "room", "spot"]
-        widgets = {"room": forms.TextInput(attrs={"list": "rooms", "autocomplete": "off"})}
+        fields = ["kind", "room", "cabinet", "spot"]
+        widgets = {"room": forms.TextInput(attrs={"list": "rooms", "autocomplete": "off"}),
+                   "cabinet": forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"})}
 
 
 class DetailForm(forms.Form):
@@ -420,9 +442,11 @@ class LendForm(AdjustForm):
 
 class NumberedForm(forms.Form):
     count = forms.IntegerField(label="How many", min_value=1, max_value=60, initial=10)
-    kind = forms.ChoiceField(label="Of what", choices=[("box", "Boxes"), ("drawer", "Drawers")])
-    room = forms.CharField(label="Room or cabinet they are in", max_length=80,
+    kind = forms.ChoiceField(label="Of what", choices=[("box", "Boxes"), ("drawer", "Drawers"), ("shelf", "Shelves")])
+    room = forms.CharField(label="Room they are in", max_length=80,
                            widget=forms.TextInput(attrs={"list": "rooms", "autocomplete": "off"}))
+    cabinet = forms.CharField(label="Inside which cabinet, rack or shelf", max_length=80, required=False,
+                              widget=forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"}))
 
 
 class ImportForm(forms.Form):

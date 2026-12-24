@@ -1,7 +1,7 @@
 /* Branch Inventory. Colours come from themes.css, typefaces from fonts.css.
-   The look borrows from warehouse racking: solid uprights, coloured beams and
-   bright shelf-edge labels. The label is the loudest thing on any page, because
-   "where is it?" is the question people come with. */
+   Each theme is one colour with its own tints on neutral greys. A place is always
+   a solid tag, because "where is it?" is the question people come with. Any other
+   colour means something: a category, a warning, something that went well. */
 
 :root {
   --radius: 3px;
@@ -43,7 +43,7 @@ code { color: inherit; background: var(--sunken); padding: .05em .3em; border-ra
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Top bar */
-.topbar { background: var(--bar); color: var(--bar-ink); border-bottom: 4px solid var(--beam); }
+.topbar { background: var(--bar); color: var(--bar-ink); border-bottom: 3px solid var(--beam); }
 .topbar :focus-visible { outline-color: var(--bar-ink); }
 .topbar-inner { max-width: 80rem; margin: auto; padding: .55rem 1.25rem; display: flex; align-items: center; gap: .5rem 1.25rem; flex-wrap: wrap; }
 .brand-mark { height: 2.1rem; width: auto; max-width: 9rem; object-fit: contain; flex: none; }
@@ -114,7 +114,7 @@ legend { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; float: none; }
 ::placeholder { color: var(--muted) !important; opacity: 1; }
 .has-error :is(input, select, textarea) { border-color: var(--danger); border-width: 2px; }
 .field-error { color: var(--danger); font-weight: 600; margin: .3rem 0 0; }
-.field-help { margin: .3rem 0 0; font-size: .925rem; }
+.field-help { margin: .3rem 0 0; font-size: .925rem; overflow-wrap: anywhere; }
 .field-check { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .6rem; align-items: start; padding: 0; }
 .field-check .field-error { grid-column: 2; }
 input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 1.15rem; height: 1.15rem; flex: none; margin-top: .2rem; }
@@ -154,18 +154,18 @@ details > summary { cursor: pointer; }
 .tally strong { font-family: var(--font-label); font-size: 1.2rem; }
 .floor { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2.5rem; }
 .side section { margin-bottom: 2rem; }
-/* The rack: two uprights, one beam per category, one box per model. */
-.rack { border: solid var(--bar); border-width: 0 10px; background: var(--surface); }
+/* The rack: two uprights, one shelf per category, one box per model. */
+.rack { border: solid var(--bar); border-width: 0 6px; background: var(--surface); }
 [data-mode="dark"] .rack { border-color: var(--line); }
 @media (prefers-color-scheme: dark) { [data-mode="auto"] .rack { border-color: var(--line); } }
-.shelf { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; align-items: end; border-bottom: 7px solid var(--beam); padding: .9rem 1rem 0; }
+.shelf { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; align-items: end; border-bottom: 4px solid var(--beam); padding: .9rem 1rem 0; }
 .shelf-name { display: flex; gap: .7rem; align-items: center; padding-bottom: .8rem; color: var(--ink); text-decoration: none; }
 .shelf-name:hover strong { text-decoration: underline; }
 .shelf-name strong { display: block; font-family: var(--font-label); font-size: 1.1rem; line-height: 1.2; }
 .shelf-name .quiet { font-size: .9rem; }
 .boxes { display: flex; flex-wrap: wrap-reverse; gap: 4px; align-items: end; }
-.box { flex: 1 1 6.5rem; max-width: 100%; min-height: 3.4rem; padding: .4rem .6rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--cat); color: #fff; border-radius: 2px 2px 0 0; text-decoration: none; line-height: 1.2; overflow-wrap: anywhere; }
-.box:hover, .box:focus-visible { color: #fff; text-decoration: underline; }
+.box { flex: 1 1 6.5rem; max-width: 100%; min-height: 3.4rem; padding: .4rem .6rem; display: flex; flex-direction: column; justify-content: space-between; background: color-mix(in srgb, var(--cat) 13%, var(--surface)); color: var(--ink); border-top: 4px solid var(--cat); border-radius: 2px 2px 0 0; text-decoration: none; line-height: 1.2; overflow-wrap: anywhere; }
+.box:hover, .box:focus-visible { color: var(--ink); text-decoration: underline; }
 .box strong { font-family: var(--font-label); font-size: 1.15rem; }
 .g-1 { flex-grow: 1; } .g-2 { flex-grow: 2; } .g-3 { flex-grow: 3; } .g-4 { flex-grow: 4; } .g-5 { flex-grow: 5; }
 .g-6 { flex-grow: 6; } .g-7 { flex-grow: 7; } .g-8 { flex-grow: 8; } .g-9 { flex-grow: 9; } .g-10 { flex-grow: 10; }
@@ -305,7 +305,7 @@ details > summary { cursor: pointer; }
 .segments span { display: block; padding: .5rem 1rem; background: var(--surface); cursor: pointer; }
 .segments label + label { border-left: 1px solid var(--line); }
 .segments input:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.segments input:focus-visible + span { box-shadow: inset 0 0 0 3px var(--label); }
+.segments input:focus-visible + span { box-shadow: inset 0 0 0 3px var(--beam), inset 0 0 0 5px var(--surface); }
 
 /* A scanned box, drawer or shelf: one thumb, big targets */
 .bin { max-width: 36rem; margin: auto; }
@@ -358,7 +358,7 @@ details > summary { cursor: pointer; }
 .cell-pick label { display: grid; place-items: center; min-height: 2.5rem; }
 .cell-pick input { margin: 0; }
 .tick-place { display: flex; align-items: center; gap: .75rem; }
-.pickbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--beam); padding: .65rem .9rem; margin-top: 1rem; }
+.pickbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--beam); padding: .65rem .9rem; margin-top: 1rem; }
 .pick-count { flex: 1 1 8rem; font-weight: 600; }
 .pickbar.has-picks .pick-everything { display: none; }
 .pickbar:not(.has-picks) .needs-js { display: none; }
@@ -471,3 +471,33 @@ a.group-chip:hover { border-color: var(--accent); color: var(--accent); }
   .saved .group-chip button { min-width: 36px; min-height: 36px; }
   .in-groups { gap: .5rem; }
 }
+
+/* Packs: cards to choose from, and one pack's rows to tick. */
+.packs, .logo-list, .pack-part ul { list-style: none; padding: 0; margin: 0; max-width: none; }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.pack { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.pack h3 { margin: .6rem 0 .2rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+.pack h3 a::after { content: ""; position: absolute; inset: 0; }
+.pack:focus-within, .pack:hover { border-color: var(--accent); }
+.pack p { margin: 0; font-size: .95rem; }
+.pack p + p { margin-top: .5rem; }
+.pack-look { display: flex; gap: .35rem; min-height: 2.25rem; }
+.logo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+.logo-list li { display: flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.chip-logo { background: #fff; border: 1px solid var(--line); padding: 2px; }
+.chip-logo img { object-fit: contain; }
+.pack-part ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 0 1.5rem; }
+.pack-part li { border-top: 1px solid var(--line); }
+.pack-row { display: flex; gap: .7rem; align-items: flex-start; padding: .55rem 0; min-height: 44px; }
+.pack-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pack-row > .icon { margin-top: .25rem; flex: none; }
+.pack-note { display: block; font-size: .9rem; }
+.pack-looks { display: flex; gap: .5rem; align-items: flex-start; padding: .4rem 0; }
+.is-here strong { font-weight: 400; }
+.pack-remove { margin-top: 2.5rem; }
+.code { font-family: ui-monospace, monospace; font-size: .85rem; }
+.pick-logo > span:not(.visually-hidden) { place-items: center; border-radius: var(--radius); }
+.icon-set { margin-bottom: .2rem; }
+
+/* A cabinet or shelf within a room. */
+.cabinet { font-size: 1.05rem; margin: 1.1rem 0 .3rem; overflow-wrap: anywhere; }

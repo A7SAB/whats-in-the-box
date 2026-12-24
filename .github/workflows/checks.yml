@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
-      - run: docker build -t branch-inventory:1.4.0 .
+      - run: docker build -t branch-inventory:1.5.0 .
       - run: docker pull -q postgres:17-trixie && docker pull -q caddy:2-alpine
       - run: ./scripts/security-check.sh
   update:   # the real compose file: install the previous version, update it, and go back
@@ -62,7 +62,13 @@ jobs:
           ./inventoryctl export-csv | tee after.txt
           grep -q S1 after.txt && grep -q S2 after.txt && grep -q 40 after.txt
           curl --silent --fail --insecure --resolve inventory.lan:443:127.0.0.1 https://inventory.lan/login/ | grep -q "Sign in"
-          ! docker compose exec -T web python -c "import pip"
+          if docker compose exec -T web python -c "import pip"; then exit 1; fi
+          # A new name, set as a setting, gets a certificate at once. Another name doesn't.
+          docker compose exec -T web python manage.py shell -c "from core.models import SiteSettings; SiteSettings.load(); SiteSettings.objects.update(address='new.lan')"
+          visit() { curl --silent --fail --insecure --resolve "$1:443:127.0.0.1" "https://$1/login/"; }
+          visit new.lan | grep -q "Sign in"
+          visit inventory.lan | grep -q "Sign in"
+          if visit other.lan; then exit 1; fi
       - name: Go back to the previous version
         run: |
           backup=$(./inventoryctl backup list | grep -o 'inventory-[0-9]*-[0-9]*\.tar' | head -1)
