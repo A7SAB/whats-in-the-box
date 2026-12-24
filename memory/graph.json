@@ -8,7 +8,7 @@
   "collapse-color-groups": false,
   "colorGroups": [
     {
-      "query": "path:\"memory/Start here\"",
+      "query": "tag:#index",
       "color": {
         "a": 1,
         "rgb": 15909376
@@ -92,7 +92,7 @@
       }
     },
     {
-      "query": "-path:memory",
+      "query": "-tag:#index -tag:#topic -tag:#system -tag:#how-to -tag:#decision -tag:#project -tag:#code",
       "color": {
         "a": 1,
         "rgb": 9268835
