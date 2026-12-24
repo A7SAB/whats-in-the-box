@@ -50,6 +50,8 @@ State of the project on 24 December 2026, version 1.3.0. Read this first when yo
 
 A camera scanner inside the page, a reminder email for overdue loans, history for ordinary users, an Arabic interface.
 
+**Next up:** version 1.4.0, planned in [docs/plan-1.4.0.md](docs/plan-1.4.0.md).
+
 ## The repository
 
 - `main` is what you deploy. Each release has a tag, such as `v1.3.0`.
