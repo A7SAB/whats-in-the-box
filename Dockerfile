@@ -6,9 +6,11 @@ COPY requirements.txt /tmp/requirements.txt
 RUN python -m venv /venv && /venv/bin/pip install --no-cache-dir --require-hashes --only-binary :all: -r /tmp/requirements.txt
 
 FROM ${PYTHON_IMAGE}
-# pg_dump, pg_restore and psql. Debian 13 ships version 17, the same as the db service.
+# pg_dump, pg_restore and psql: Debian 13 ships version 17, the same as the db service.
+# Pango and HarfBuzz lay out the text in PDF reports and labels; DejaVu covers scripts
+# that the bundled fonts lack.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends postgresql-client \
+ && apt-get install -y --no-install-recommends postgresql-client libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
  && install -d -o app -g app -m 0750 /data/media /data/backups
@@ -19,7 +21,8 @@ ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     MEDIA_ROOT=/data/media BACKUP_ROOT=/data/backups STATIC_ROOT=/srv/static
 WORKDIR /app
 # Throwaway values: collectstatic needs settings to load, not real secrets.
-RUN DJANGO_SECRET_KEY=build FIELD_ENCRYPTION_KEY=build DB_PASSWORD=build python manage.py collectstatic --noinput -v 0 \
+RUN MEDIA_ROOT=/tmp/build DJANGO_SECRET_KEY=build FIELD_ENCRYPTION_KEY=build DB_PASSWORD=build python manage.py collectstatic --noinput -v 0 \
+ && rm -rf /tmp/build \
  && python -m compileall -q /app \
  && chmod -R a+rX /app /srv/static /licenses
 USER app

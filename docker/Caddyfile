@@ -35,7 +35,12 @@ https://{$SITE_HOST} {
 	@outside not remote_ip {$ALLOWED_NETWORKS}
 	abort @outside
 
-	request_body {
+	@restore path /manage/backups/restore/
+	request_body @restore {
+		max_size 1GB
+	}
+	@ordinary not path /manage/backups/restore/
+	request_body @ordinary {
 		max_size 25MB
 	}
 	# Overwrites any X-Forwarded-For sent by the client.

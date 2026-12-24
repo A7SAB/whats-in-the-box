@@ -46,8 +46,8 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Another location on the item form.
-document.querySelectorAll("[data-stock-rows]").forEach((rows) => {
+// Rows that can be added: locations on the item form, details on the object type form.
+document.querySelectorAll("[data-rows]").forEach((rows) => {
   const total = rows.querySelector("[name$=TOTAL_FORMS]");
   const template = rows.querySelector("template");
   const add = rows.querySelector("[data-add-row]");
@@ -57,12 +57,143 @@ document.querySelectorAll("[data-stock-rows]").forEach((rows) => {
     const row = holder.firstElementChild;
     add.before(row);
     total.value = Number(total.value) + 1;
-    row.querySelector("select").focus();
+    row.querySelector("select, input:not([type=hidden])").focus();
   });
   rows.addEventListener("change", (event) => {
     if (event.target.name && event.target.name.endsWith("-DELETE")) {
       event.target.closest(".stock-row").classList.toggle("is-removed", event.target.checked);
     }
+  });
+});
+
+// The item form asks for what the chosen object type needs. Without this script
+// every field is simply visible, and the server applies the same rules.
+document.querySelectorAll("form[data-item-form]").forEach((form) => {
+  const type = form.elements.type;
+  const group = form.elements.group;
+  const sections = [...group.querySelectorAll("optgroup")];
+  const needed = form.querySelector("[data-needed]");
+  const optional = form.querySelector("[data-optional]");
+  const typed = [...form.querySelectorAll("[data-rule]")];
+  const fresh = form.querySelector("[data-new-category]");
+  let typeTouched = false;
+
+  function showGroups() {
+    const chosen = form.querySelector("[name=category]:checked");
+    const value = chosen ? chosen.value : "";
+    if (fresh) fresh.hidden = value !== "new";
+    form.querySelector("[data-group]").hidden = value === "new";
+    const kept = group.value;
+    sections.forEach((section) => {
+      if (section.dataset.category === value) group.append(section);
+      else section.remove();
+    });
+    group.value = kept;
+    if (group.selectedIndex < 0) group.value = "";
+  }
+
+  function showType() {
+    const option = type.selectedOptions[0];
+    const rules = Object.fromEntries(option.dataset.rules.split(" ").map((rule) => rule.split(":")));
+    form.querySelector("[data-type-about]").textContent = option.dataset.about;
+    typed.forEach((box) => {
+      const rule = rules[box.dataset.rule];
+      const input = box.querySelector("input, textarea");
+      (rule === "required" ? needed : optional).append(box);
+      box.hidden = rule === "hidden" && !input.value;
+      box.querySelector(".optional").hidden = rule === "required";
+    });
+    form.querySelectorAll("[data-own]").forEach((own) => { own.hidden = own.dataset.own !== type.value; });
+    const amount = form.elements["stock-0-quantity"];
+    if ("single" in option.dataset && amount && !amount.value) amount.value = 1;
+  }
+
+  form.addEventListener("change", (event) => {
+    if (event.target.name === "category") {
+      showGroups();
+      const usual = event.target.dataset.type;
+      if (usual && !typeTouched && type.querySelector(`option[value="${usual}"]`)) {
+        type.value = usual;
+        showType();
+      }
+    }
+    if (event.target === type) {
+      typeTouched = true;
+      showType();
+    }
+  });
+  const serial = form.querySelector("textarea[name=serial_number]");
+  if (serial) {
+    serial.addEventListener("input", () => {
+      const count = serial.value.split("\n").filter((line) => line.trim()).length;
+      serial.rows = Math.min(10, serial.value.split("\n").length);
+      const amount = form.elements["stock-0-quantity"];
+      if (amount && "single" in type.selectedOptions[0].dataset) amount.value = Math.max(1, count);
+    });
+  }
+  showGroups();
+  showType();
+});
+
+// Ticked items are remembered while you search and page through the catalogue.
+(() => {
+  const bar = document.getElementById("picked");
+  if (!bar) return;
+  const boxes = [...document.querySelectorAll("[data-pick]")];
+  const all = document.querySelector("[data-pick-all]");
+  const count = bar.querySelector(".pick-count");
+  const hint = count.textContent;
+  const read = () => {
+    try { return new Set(JSON.parse(sessionStorage.getItem("picked") || "[]")); } catch { return new Set(); }
+  };
+  const picked = read();
+
+  function show() {
+    boxes.forEach((box) => { box.checked = picked.has(box.value); });
+    all.checked = boxes.length > 0 && boxes.every((box) => box.checked);
+    all.indeterminate = !all.checked && boxes.some((box) => box.checked);
+    count.textContent = picked.size ? `${picked.size} ticked` : hint;
+    bar.elements.items.value = [...picked].join(",");
+    bar.classList.toggle("has-picks", picked.size > 0);
+    bar.querySelector("[data-pick-clear]").hidden = !picked.size;
+    try { sessionStorage.setItem("picked", JSON.stringify([...picked])); } catch { /* private mode */ }
+  }
+  const set = (box, on) => (on ? picked.add(box.value) : picked.delete(box.value));
+  boxes.forEach((box) => box.addEventListener("change", () => { set(box, box.checked); show(); }));
+  all.addEventListener("change", () => { boxes.forEach((box) => set(box, all.checked)); show(); });
+  bar.querySelector("[data-pick-clear]").addEventListener("click", () => { picked.clear(); show(); });
+  show();
+})();
+
+// Label sizes: ready-made ones, and how many fit on a sheet.
+document.querySelectorAll("form[data-label-form]").forEach((form) => {
+  const { width, height } = form.elements;
+  const gap = Number(form.dataset.gap);
+  function count() {
+    const across = Math.floor((Number(form.dataset.maxWidth) + gap) / (Number(width.value) + gap));
+    const down = Math.floor((Number(form.dataset.maxHeight) + gap) / (Number(height.value) + gap));
+    const valid = width.checkValidity() && height.checkValidity();
+    form.querySelector("[data-fits]").textContent = valid ? `${across * down} fit on a sheet.` : "This size doesn't fit those limits.";
+  }
+  form.querySelectorAll("[data-size]").forEach((button) => button.addEventListener("click", () => {
+    [width.value, height.value] = button.dataset.size.split("x");
+    count();
+    form.requestSubmit();
+  }));
+  form.addEventListener("input", count);
+  count();
+});
+
+// On phones, hand the finished PDF to the mail app or anything else that takes files.
+document.querySelectorAll("[data-share]").forEach((button) => {
+  const probe = new File([""], "probe.pdf", { type: "application/pdf" });
+  if (!navigator.canShare || !navigator.canShare({ files: [probe] })) return;
+  button.hidden = false;
+  // Fetched ahead of time: phones only allow sharing right after a tap.
+  const ready = fetch(button.dataset.share).then((answer) => answer.blob());
+  button.addEventListener("click", async () => {
+    const file = new File([await ready], button.dataset.name, { type: "application/pdf" });
+    try { await navigator.share({ files: [file], title: button.dataset.name }); } catch { /* closed by the person */ }
   });
 });
 

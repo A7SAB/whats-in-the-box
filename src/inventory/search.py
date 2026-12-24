@@ -2,9 +2,9 @@
 from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.db.models.functions import Lower
 
-from .models import Item, Stock
+from .models import Item, Loan, Stock
 
-TEXT_FIELDS = ["name", "manufacturer", "model_number", "part_number", "serial_number",
+TEXT_FIELDS = ["name", "manufacturer", "model_number", "part_number", "serial_number", "extra_text",
                "group__name", "group__category__name"]
 SORTS = {
     "name": [Lower("name")],
@@ -15,8 +15,8 @@ SORTS = {
 }
 
 
-def find_items(*, text="", category=None, group=None, location=None, room="", stock="", archived=False):
-    items = Item.objects.filter(is_archived=archived).select_related("group__category")
+def find_items(*, text="", category=None, kind=None, group=None, location=None, room="", stock="", archived=False):
+    items = Item.objects.filter(is_archived=archived).select_related("group__category", "type")
     for word in text.split()[:8]:
         match = Q()
         for field in TEXT_FIELDS:
@@ -26,6 +26,8 @@ def find_items(*, text="", category=None, group=None, location=None, room="", st
         items = items.filter(match | Exists(here))
     if category:
         items = items.filter(group__category=category)
+    if kind:
+        items = items.filter(type=kind)
     if group:
         items = items.filter(group=group)
     if location or room:
@@ -36,6 +38,8 @@ def find_items(*, text="", category=None, group=None, location=None, room="", st
         items = items.filter(total__gt=0)
     elif stock == "out":
         items = items.filter(total=0)
+    elif stock == "lent":
+        items = items.filter(Exists(Loan.objects.open().filter(item=OuterRef("pk"))))
     elif stock == "low":
         items = items.low_stock()
     return items

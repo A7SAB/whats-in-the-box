@@ -12,8 +12,10 @@ CAPABILITIES = [
     ("stock.update", "Inventory", "Change quantities and move stock"),
     ("items.delete", "Inventory", "Archive and delete items"),
     ("inventory.import", "Inventory", "Import from CSV"),
-    ("inventory.export", "Inventory", "Export to CSV"),
-    ("catalogue.manage", "Inventory", "Manage categories and groups"),
+    ("inventory.export", "Inventory", "Make reports and export to CSV"),
+    ("reports.send", "Inventory", "Send reports by email"),
+    ("labels.print", "Inventory", "Print labels"),
+    ("catalogue.manage", "Inventory", "Manage categories, groups and object types"),
     ("locations.manage", "Inventory", "Manage locations"),
     ("users.manage", "Administration", "Create, edit and deactivate users"),
     ("roles.manage", "Administration", "Manage roles and grant extra permissions"),
@@ -25,7 +27,7 @@ ALL = frozenset(code for code, _, _ in CAPABILITIES)
 ADMINISTRATIVE = frozenset(code for code, area, _ in CAPABILITIES if area == "Administration")
 
 # What a remembered phone may do without the password being typed again.
-REMEMBERED = frozenset({"boxes.use", "stock.update", "items.add"})
+REMEMBERED = frozenset({"boxes.use", "stock.update", "items.add", "labels.print"})
 
 ADMINISTRATOR, MANAGER, STANDARD, VIEWER = "administrator", "inventory-manager", "standard-user", "view-only"
 # Standard Users run the whole inventory; what they lack is everything in the "Administration" area.

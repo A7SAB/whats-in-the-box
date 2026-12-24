@@ -36,7 +36,11 @@ The same menu has “Change password”, “Two-step sign-in” and “Your devi
 
 This part is for everyone except View Only accounts.
 
-- **Add an item:** only the name, group, location and quantity are needed. “More details” holds the rest.
+- **Add an item:** choose the category by its picture, then the object type. The form asks for what that type needs. “New category” makes one on the spot, with a picture. “Add similar” on an item's page copies everything but the serial number.
+- **Several devices at once:** enter one serial number per line.
+- **Lend something:** on its page, choose “Lend to someone”. “On loan” at the top lists who has what, and overdue ones show on the dashboard. Select Returned when it is back.
+- **Reports:** tick items in the catalogue (your ticks stay while you search), then Report. Choose the details, look at the A4 preview, and print, save, share or email it. For a stock count, turn on the empty tick boxes and signature lines.
+- **Labels:** tick items and select Labels.
 - **Change a quantity:** on the item's page, use Take and Add. “Move to another location” keeps the total the same.
 - **Sort new things:** the dashboard tells you when items put in by scanning are waiting. Edit each one, give it a proper name and group, and it leaves “Unsorted”.
 - **Import from Excel:** Catalogue, Import. Save your sheet as “CSV UTF-8”, use the template's columns, and select “Check the file” first. If any row has a problem, nothing is imported.

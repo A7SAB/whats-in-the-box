@@ -6,24 +6,27 @@ Passwords are typed at a prompt or read from standard input, never taken as an
 argument, because arguments show up in process lists and shell history.
 """
 import getpass
+import shutil
 import sys
 from pathlib import Path
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
-from django.db import OperationalError
+from django.db import OperationalError, transaction
+from django.utils import timezone
 
 from accounts import services as accounts
 from accounts.backends import find_user
 from accounts.capabilities import ADMINISTRATOR, CAPABILITIES
 from accounts.models import Role, User
-from core import backups, health
+from audit.log import record
+from core import archives, backups, health
 from core.actor import Actor
-from core.models import BackupJob
+from core.models import BackupJob, SiteSettings
 from inventory import csv_io
 from inventory import services as inventory
-from inventory.models import Group, Item, Location
+from inventory.models import Group, Item, ItemType, Location
 from inventory.search import find_items, sort_items
 
 
@@ -123,6 +126,18 @@ class Command(BaseCommand):
         backup.add_parser("create", help="Back up the database and all files now")
         backup.add_parser("list", help="List backups")
         backup.add_parser("verify", help="Check a backup for damage").add_argument("name")
+        backup.add_parser("inventory", help="Save only the inventory, with pictures and a spreadsheet, to the backups folder")
+        config = backup.add_parser("config", help="Save only users, roles and settings, encrypted, to the backups folder")
+        config.add_argument("--passphrase-stdin", action="store_true", help="Read the passphrase from standard input")
+        for part, text in (("restore-inventory", "Replace only the inventory"),
+                           ("restore-config", "Replace only users, roles and settings")):
+            piece = areas.add_parser(part, help=text)
+            piece.add_argument("name", help="Name of a file in the backups folder")
+            if part == "restore-config":
+                piece.add_argument("--passphrase-stdin", action="store_true", help="Read it from standard input")
+            self._yes(piece)
+        site = areas.add_parser("site-name", help="Show or change the name at the top left")
+        site.add_argument("name", nargs="?")
         restore = areas.add_parser("restore", help="Replace everything with a backup")
         restore.add_argument("name", help="Name of a file in the backups folder")
         self._yes(restore)
@@ -147,6 +162,7 @@ class Command(BaseCommand):
     def _item(parser, required):
         parser.add_argument("--name", required=required)
         parser.add_argument("--category", required=required)
+        parser.add_argument("--type", help="Object type, for example Device")
         parser.add_argument("--group", default="General" if required else None)
         for name in ("description", "unit", "manufacturer", "model-number", "part-number", "serial-number", "notes"):
             parser.add_argument(f"--{name}")
@@ -293,7 +309,13 @@ class Command(BaseCommand):
     def _details(options):
         names = ("name", "description", "unit", "manufacturer", "model_number", "part_number", "serial_number",
                  "notes", "low_stock_at")
-        return {k: options[k] for k in names if options[k] is not None}
+        values = {k: options[k] for k in names if options[k] is not None}
+        if options["type"]:
+            values["type"] = ItemType.objects.active().filter(name__iexact=options["type"]).first()
+            if values["type"] is None:
+                known = ", ".join(ItemType.objects.active().values_list("name", flat=True))
+                raise CommandError(f"There is no object type called {options['type']}. Choose from: {known}")
+        return values
 
     def do_item_list(self, options):
         text = " ".join(options["text"])
@@ -402,6 +424,68 @@ class Command(BaseCommand):
         manifest = backups.verify(self.backup_path(options["name"]))
         self.say(f"The backup is complete and undamaged: {len(manifest['files']) - 1} attachments, "
                  f"made by version {manifest['app_version']}.")
+
+    def passphrase(self, options, repeat=False):
+        if options["passphrase_stdin"]:
+            return sys.stdin.readline().rstrip("\r\n")
+        if not sys.stdin.isatty():
+            raise CommandError("No terminal to ask for the passphrase. Use --passphrase-stdin.")
+        value = getpass.getpass("Passphrase: ")
+        if repeat and getpass.getpass("Passphrase again: ") != value:
+            raise CommandError("The passphrases don't match.")
+        return value
+
+    def part_path(self, name):
+        path = backups.root() / Path(name).name
+        if not path.is_file():
+            raise CommandError(f"There is no file called {name} in the backups folder.")
+        return path
+
+    def do_backup_inventory(self, options):
+        source = archives.export_inventory(self.actor)
+        target = backups.root() / f"inventory-only-{timezone.localtime():%Y%m%d-%H%M%S}.zip"
+        try:
+            shutil.copyfile(source, target)
+            target.chmod(0o640)
+        finally:
+            source.unlink(missing_ok=True)
+        self.say(f"Inventory saved: {target.name}")
+
+    def do_backup_config(self, options):
+        data = archives.export_config(self.actor, self.passphrase(options, repeat=True))
+        target = backups.root() / f"server-{timezone.localtime():%Y%m%d-%H%M%S}.config"
+        target.write_bytes(data)
+        target.chmod(0o640)
+        self.say(f"Configuration saved: {target.name}")
+
+    def do_restore_inventory(self, options):
+        path = self.part_path(options["name"])
+        manifest, _ = archives.read_inventory(path)
+        self.confirm(options, f"This replaces the inventory with {archives.describe_inventory(manifest)}.\n"
+                              "Users and settings stay as they are. A full backup is saved first.", "restore")
+        safety = backups.create_backup(self.actor, BackupJob.Trigger.RESTORE)
+        archives.restore_inventory(self.actor, path)
+        self.say(f"Restored the inventory. The previous state is in {safety.name}.")
+
+    def do_restore_config(self, options):
+        path = self.part_path(options["name"])
+        content = archives.read_config(path.read_bytes(), self.passphrase(options))
+        self.confirm(options, f"This replaces users, roles and settings with {archives.describe_config(content)}.\n"
+                              "Accounts that aren't in the backup are deactivated. The inventory stays as it is.\n"
+                              "A full backup is saved first.", "restore")
+        safety = backups.create_backup(self.actor, BackupJob.Trigger.RESTORE)
+        archives.restore_config(self.actor, content)
+        self.say(f"Restored the configuration. The previous state is in {safety.name}.")
+
+    def do_site_name(self, options):
+        site = SiteSettings.load()
+        if options["name"]:
+            before, site.site_name = site.site_name, options["name"].strip()
+            site.full_clean()
+            with transaction.atomic():
+                site.save(update_fields=["site_name"])
+                record(self.actor, "settings.updated", site, {"site_name": [before, site.site_name]})
+        self.say(site.site_name)
 
     def do_restore(self, options):
         path = self.backup_path(options["name"])

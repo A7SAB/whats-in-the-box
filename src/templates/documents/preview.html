@@ -1,0 +1,8 @@
+<section class="preview" aria-label="Preview">
+{% if document %}<div class="preview-bar"><p><strong>{{ document.pages }} A4 page{{ document.pages|pluralize }}</strong>{% if document.kind == "labels" %}, {{ document.count }} label{{ document.count|pluralize }}{% endif %}</p>
+<div class="actions"><a class="btn btn-primary" href="{% url 'document' document.pk %}" target="_blank" rel="noopener">{% icon "printer" %} Open to print</a>
+<a class="btn btn-outline-primary" href="{% url 'document' document.pk %}?download=1">{% icon "download" %} Save PDF</a>
+<button type="button" class="btn btn-outline-primary" data-share="{% url 'document' document.pk %}" data-name="{{ file_name }}" hidden>{% icon "share-2" %} Share</button></div></div>
+<div class="sheets">{% for n in document.page_numbers %}<img src="{% url 'document_page' document.pk n %}" alt="Page {{ n }}" loading="lazy" class="sheet">{% endfor %}</div>
+{% if document.pages > document.page_numbers|length %}<p class="quiet">The preview shows the first {{ document.page_numbers|length }} pages. The PDF has all {{ document.pages }}.</p>{% endif %}
+{% else %}<div class="empty"><h2>No preview yet</h2><p>Correct the marked options and select Update.</p></div>{% endif %}</section>

@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -5,11 +7,18 @@ from django.db import models
 from . import appearance
 
 
+def logo_path(instance, filename):
+    return f"attachments/{uuid.uuid4().hex}"
+
+
 class SiteSettings(models.Model):
     """The one row of settings that administrators can change in the browser."""
 
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
-    site_name = models.CharField("Name shown at the top", max_length=60, default="Branch Inventory")
+    site_name = models.CharField("Name shown at the top left", max_length=60, default="What's in the Box",
+                                 help_text="For example the name of your branch. It is also on reports and in the "
+                                           "authenticator app.")
+    logo = models.FileField(upload_to=logo_path, blank=True, editable=False)
 
     default_theme = models.CharField("Colour theme", max_length=20, choices=appearance.THEME_CHOICES, default="racking")
     default_mode = models.CharField("Light or dark", max_length=10, choices=appearance.MODES, default="auto")
@@ -28,6 +37,9 @@ class SiteSettings(models.Model):
     remember_days = models.PositiveSmallIntegerField(
         "Let people stay signed in on their own phone for this many days (0 turns it off)", default=30,
         validators=[MaxValueValidator(90)])
+    email_domains = models.CharField(
+        "Reports can only be emailed to these domains", max_length=300, blank=True,
+        help_text="Separate them with commas, for example company.com. Leave empty to allow any address.")
     session_idle_minutes = models.PositiveSmallIntegerField(
         "Sign people out after this many idle minutes", default=30,
         validators=[MinValueValidator(5), MaxValueValidator(480)])
@@ -85,3 +97,35 @@ class BackupJob(models.Model):
 
     def __str__(self):
         return f"{self.get_trigger_display()} {self.requested_at:%Y-%m-%d %H:%M}"
+
+
+class RestoreJob(models.Model):
+    """A partial backup that someone uploaded, checked and perhaps confirmed.
+
+    The scheduler carries it out, because only it can save a safety backup first.
+    """
+
+    class Status(models.TextChoices):
+        CHECKED = "checked", "Waiting for your confirmation"
+        REQUESTED = "requested", "Starting"
+        RUNNING = "running", "Running"
+        DONE = "done", "Restored"
+        FAILED = "failed", "Failed"
+
+    kind = models.CharField(max_length=10, choices=[("inventory", "Inventory"), ("config", "Configuration")])
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.CHECKED)
+    summary = models.CharField(max_length=300)
+    made_at = models.DateTimeField()  # when the backup was made
+    upload = models.CharField(max_length=100, blank=True)  # file name in the incoming folder
+    payload = models.TextField(blank=True)  # a configuration, encrypted with this server's key; emptied afterwards
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    safety = models.CharField(max_length=120, blank=True)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} backup of {self.made_at:%Y-%m-%d %H:%M}"

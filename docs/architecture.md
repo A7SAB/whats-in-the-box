@@ -22,9 +22,10 @@ flowchart LR
 | web | Pages | db |
 | scheduler | Daily backups, backups requested in the browser, housekeeping, command line | db |
 | migrate | Applies migrations at start, then exits | db |
+| mailer | Sends queued report emails. Only runs when email is set up | db, and your mail server |
 | db | PostgreSQL 17 | nothing |
 
-Only the proxy publishes ports. The `app` and `data` networks have no route to the internet.
+Only the proxy publishes ports. The `app` and `data` networks have no route to the internet. The mailer is the only container with a way out, and it has no open ports and no files.
 
 ## Modules
 
@@ -33,7 +34,8 @@ Only the proxy publishes ports. The `app` and `data` networks have no route to t
 | `accounts` | Users, roles, capabilities, sign-in, rate limits, two-step sign-in, remembered devices |
 | `inventory` | Categories, groups, locations, items, stock, files, search, CSV, scanning |
 | `audit` | The append-only log |
-| `core` | Settings, appearance, backups, scheduler, health, command line, security headers |
+| `documents` | A4 reports and labels as PDF, their preview, the email queue |
+| `core` | Partial and full backups, settings, appearance, backups, scheduler, health, command line, security headers |
 
 Rules live in `services.py` files. Views and the command line only collect input and call them. Every service takes an `Actor` (who, and from where), checks the capability, validates, changes the data and writes the audit entry in one transaction.
 
@@ -43,6 +45,9 @@ Rules live in `services.py` files. Views and the command line only collect input
 erDiagram
   CATEGORY ||--o{ GROUP : has
   GROUP ||--o{ ITEM : has
+  ITEM_TYPE ||--o{ ITEM : "sets rules for"
+  ITEM_TYPE ||--o{ TYPE_FIELD : has
+  ITEM ||--o{ LOAN : "is lent as"
   ITEM ||--o{ STOCK : "is kept as"
   LOCATION ||--o{ STOCK : holds
   ITEM ||--o{ ATTACHMENT : has
@@ -56,10 +61,15 @@ erDiagram
 
 | Table | Main columns | Rules kept by the database |
 | --- | --- | --- |
-| category | name, icon, colour, is_archived | name unique, ignoring case |
+| item type | name, one_of_a_kind, what is asked for | name unique; can't be deleted while used |
+| type field | type, label, kind, required | label unique in its type |
+| loan | item, quantity, person, due, source, returned_at | at least one |
+| document, outgoing email | finished PDFs for a day; the email queue | |
+| restore job | an uploaded partial backup waiting for confirmation, encrypted if it is a configuration | |
+| category | name, icon, picture, colour, usual type, is_archived | name unique, ignoring case |
 | group | category, name, is_archived | unique in its category; category can't be deleted while used |
 | location | kind (place, box, drawer), room, spot, checked_at, checked_by | room and spot unique together; its id is the number on the label and is never reused |
-| item | group, name, description, unit, manufacturer, model, part and serial number, notes, low_stock_at, version | trigram indexes on every searched column |
+| item | group, type, name, details of its type, description, unit, manufacturer, model, part and serial number, notes, low_stock_at, version | trigram indexes on every searched column |
 | stock | item, location, quantity | one row per pair; quantity never below zero |
 | attachment | item, file, name, content_type, size | removed with its item |
 | user | username, email, role, password (Argon2id), encrypted two-step secret, appearance | username and email unique, ignoring case; never deleted, only deactivated |
@@ -67,7 +77,7 @@ erDiagram
 | audit_event | time, actor, name at the time, source, address, action, record, before and after | a trigger rejects UPDATE, DELETE and TRUNCATE |
 | site_settings | one row | a check allows only one |
 
-An item's category comes from its group, so the two can never disagree. Its total is the sum of its stock rows, so it can't drift. `version` goes up with every change, which is how two people editing the same item is noticed. Stock changes lock the item row, so two people taking the last one can't both succeed.
+An item's category comes from its group, so the two can never disagree. For a one-of-a-kind type, the service makes sure that the serial number is unique and that there is only one, in stock or on loan. Its total is the sum of its stock rows, so it can't drift. `version` goes up with every change, which is how two people editing the same item is noticed. Stock changes lock the item row, so two people taking the last one can't both succeed.
 
 Migrations are in `*/migrations/`. They run automatically at start.
 
@@ -83,8 +93,11 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Edit details, photos and files | | yes | yes | yes |
 | Change quantities and move stock | | yes | yes | yes |
 | Archive and delete items | | yes | yes | yes |
-| Import and export CSV | | yes | yes | yes |
-| Manage categories and groups | | yes | yes | yes |
+| Lend and take back | | yes | yes | yes |
+| Print labels | | yes | yes | yes |
+| Make reports, import and export CSV | | yes | yes | yes |
+| Send reports by email | | yes | yes | yes |
+| Manage categories, groups and object types | | yes | yes | yes |
 | Manage locations, boxes and labels | | yes | yes | yes |
 | View the audit log | |  | yes | yes |
 | Create accounts, reset passwords, deactivate users | |  |  | yes |
@@ -114,4 +127,8 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Break-in through the application | Containers run as an ordinary user, read-only, without Linux capabilities or internet; the database role is not a superuser |
 | Lost server or ransomware | Daily verified backups in a separate folder; offline copies |
 | Vulnerable libraries | Versions locked with hashes; weekly scans in CI |
+| Reports leaking data | Sending needs its own permission; allowed domains can be set; 20 emails an hour; every one is logged with its recipients |
+| Hostile content in a PDF | Text is escaped, and the PDF engine may load the bundled fonts and nothing else |
+| Stolen configuration backup | Always encrypted (scrypt and Fernet) with a passphrase of at least 12 characters |
+| Forged or damaged backup | Checksums on every part, an allow-list of tables and file names, and a password before anything changes |
 | Two people editing | Version check and row locks |

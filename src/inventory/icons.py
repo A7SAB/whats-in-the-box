@@ -20,4 +20,6 @@ UI_ICONS = [
     "chevron-left", "arrow-up", "arrow-down", "x", "check", "triangle-alert", "info", "database-backup", "file-text",
     "image", "arrow-right-left", "shield-check", "key-round", "circle-alert",
     "qr-code", "package-plus", "package-minus", "clipboard-check", "printer", "smartphone",
+    "hand-helping", "undo-2", "share-2", "mail", "copy",
+    "tag", "file-check", "list-filter",
 ]

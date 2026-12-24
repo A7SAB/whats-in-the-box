@@ -1,19 +1,24 @@
 """A small loop that runs backups and housekeeping. Runs in its own container."""
+import json
 import logging
 import signal
 import time
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 from django.utils import timezone
 
+from accounts import twofactor
 from accounts.throttle import purge
-from core import backups
+from audit.log import record
+from core import archives, backups
 from core.actor import Actor
-from core.models import BackupJob, SiteSettings
+from core.models import BackupJob, RestoreJob, SiteSettings
+from documents.services import purge as purge_documents
 
 log = logging.getLogger("scheduler")
 HEARTBEAT = Path("/tmp/scheduler-heartbeat")  # noqa: S108  # nosec B108 - private tmpfs
@@ -38,8 +43,45 @@ def tick(now=None):
         # Credit the person who pressed the button.
         by = Actor(name=job.requested_by.username, source="web", user=job.requested_by) if job.requested_by else actor
         _attempt(backups.run_job, job, by)
+    for job in RestoreJob.objects.filter(status=RestoreJob.Status.REQUESTED).order_by("created_at"):
+        restore_part(job)
     if backup_due(SiteSettings.load(), now or timezone.localtime()):
         _attempt(backups.create_backup, actor, BackupJob.Trigger.SCHEDULE)
+
+
+def restore_part(job):
+    """Restore an uploaded inventory or configuration, after saving everything as it is now."""
+    by = Actor(name=job.requested_by.username, source="web", user=job.requested_by)
+    job.status = RestoreJob.Status.RUNNING
+    job.save()
+    upload = archives.incoming() / job.upload if job.upload else None
+    try:
+        job.safety = backups.create_backup(by, BackupJob.Trigger.RESTORE).name
+        if job.kind == archives.INVENTORY:
+            archives.restore_inventory(by, upload)
+        else:
+            archives.restore_config(by, json.loads(twofactor.decrypt(job.payload)))
+        job.status = RestoreJob.Status.DONE
+        log.info("Restored %s", job)
+    except (ValidationError, PermissionDenied, backups.BackupError, OSError) as exc:
+        job.status = RestoreJob.Status.FAILED
+        job.error = " ".join(exc.messages) if isinstance(exc, ValidationError) else str(exc)
+        record(by, "backup.restore_failed", note=job.error)
+        log.error("Restore failed: %s", job.error)
+    finally:
+        job.finished_at, job.payload, job.upload = timezone.now(), "", ""
+        job.save()
+        if upload:
+            upload.unlink(missing_ok=True)
+
+
+def tidy_restores():
+    """Forget uploads nobody confirmed, and files left behind by an interruption."""
+    old = timezone.now() - timedelta(hours=6)
+    RestoreJob.objects.filter(status=RestoreJob.Status.CHECKED, created_at__lt=old).delete()
+    for path in archives.incoming().iterdir():
+        if path.is_file() and path.stat().st_mtime < old.timestamp():
+            path.unlink(missing_ok=True)
 
 
 def _attempt(function, *args):
@@ -63,6 +105,8 @@ class Command(BaseCommand):
         signal.signal(signal.SIGINT, stop)
         BackupJob.objects.filter(status=BackupJob.Status.RUNNING).update(
             status=BackupJob.Status.FAILED, error="Interrupted by a restart")
+        RestoreJob.objects.filter(status=RestoreJob.Status.RUNNING).update(
+            status=RestoreJob.Status.FAILED, error="Interrupted by a restart. Nothing was changed.", payload="")
         housekeeping = 0.0
         while running:
             try:
@@ -71,6 +115,8 @@ class Command(BaseCommand):
                 if time.monotonic() - housekeeping > 3600 or not housekeeping:
                     call_command("clearsessions")
                     purge()
+                    purge_documents()
+                    tidy_restores()
                     housekeeping = time.monotonic()
                 HEARTBEAT.touch()
             except Exception:

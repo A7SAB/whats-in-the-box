@@ -1,0 +1,157 @@
+"""Making documents and sending them."""
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import transaction
+from django.utils import timezone
+
+from audit.log import record
+from core.models import SiteSettings
+from inventory.models import Item, Location
+
+from . import paper, render, reports
+from .models import Document, OutgoingEmail
+
+KEEP = timedelta(days=1)
+KEEP_PER_PERSON = 6
+EMAILS_PER_HOUR = 20
+MAX_RECIPIENTS = 10
+
+
+def _store(actor, kind, title, pdf, count):
+    with transaction.atomic():
+        document = Document.objects.create(user=actor.user, kind=kind, title=title, pdf=pdf, count=count,
+                                           pages=render.page_count(pdf))
+        old = Document.objects.filter(user=actor.user).values_list("pk", flat=True)[KEEP_PER_PERSON:]
+        Document.objects.filter(pk__in=list(old)).delete()
+    return document
+
+
+def make_report(actor, ids, options):
+    actor.require("inventory.export")
+    items, sections = reports.build(ids, options)
+    if not items:
+        raise ValidationError("Tick at least one item first.")
+    now = timezone.localtime()
+    pdf = render.make_pdf("pdf/report.html", {
+        "site_name": SiteSettings.load().site_name, "logo": render.logo_picture(),
+        "options": options, "sections": sections, "made_at": now,
+        "made_by": actor.user.display_name, "count": len(items), "units": sum(s.units for s in sections),
+        "orientation": reports.orientation(sections, options), "show_title": options["group_by"] != "none"})
+    document = _store(actor, "report", options["title"], pdf, len(items))
+    record(actor, "report.created", note=f"{document.title}: {len(items)} items, {document.pages} pages")
+    return document
+
+
+def _place_label(place, show):
+    details = [place.room] if place.spot and "place" in show else []
+    return {"address": f"/b/{place.pk}", "number": str(place.pk) if "number" in show else "", "name": place.short_name,
+            "details": details}
+
+
+def _item_label(item, show):
+    details = []
+    if "serial" in show and item.serial_number:
+        details.append(f"S/N {item.serial_number}")
+    if "model" in show and (item.manufacturer or item.model_number):
+        details.append(f"{item.manufacturer} {item.model_number}".strip())
+    if "place" in show:
+        details += [str(s.location) for s in item.stock.all() if s.quantity][:1]
+    if "category" in show:
+        details.append(f"{item.group.category.name} / {item.group.name}")
+    return {"address": f"/i/{item.pk}", "number": "", "name": item.name, "details": details}
+
+
+def make_labels(actor, targets, options, base_url):
+    """Labels for items and places at an exact size, as many to a sheet as fit."""
+    actor.require("labels.print")
+    width, height, show = float(options["width"]), float(options["height"]), options["show"]
+    sheet, design = paper.Sheet(width, height), paper.design(width, height)
+    places = Location.objects.filter(pk__in=targets.get("places", [])).order_by("room", "pk")
+    items = Item.objects.filter(pk__in=targets.get("items", [])).select_related("group__category") \
+        .prefetch_related("stock__location").order_by("name", "serial_number", "id")
+    wanted = [_place_label(p, show) for p in places] + [_item_label(i, show) for i in items]
+    if not wanted:
+        raise ValidationError("Tick something to make labels for first.")
+    if len(wanted) * options["copies"] > paper.MAX_LABELS:
+        raise ValidationError(f"You can make up to {paper.MAX_LABELS} labels at once.")
+    site_name = SiteSettings.load().site_name
+    labels = []
+    for label in wanted:
+        label["details"] += [site_name] if "site" in show else []
+    # Labels printed together should look alike, so most share one type size. Only
+    # those with too much text for it go smaller.
+    sizes = sorted(paper.fit(w["number"], w["name"], w["details"], design)[0] for w in wanted)
+    common = sizes[len(sizes) // 4]
+    for label in wanted:
+        size, number_size, detail_size, name, details = paper.fit(
+            label["number"], label["name"], label["details"], design, common)
+        labels += [{**label, "qr": render.qr_picture(base_url + label["address"]), "name": name, "details": details,
+                    "size": size, "number_size": number_size, "detail_size": detail_size}] * options["copies"]
+    skip = min(options["skip"], sheet.per_page - 1)
+    pages = []
+    for index, label in enumerate(labels, start=skip):
+        if index // sheet.per_page >= len(pages):
+            pages.append([])
+        left, top = sheet.position(index % sheet.per_page)
+        pages[-1].append({**label, "left": left, "top": top})
+    title = f"Labels {options['width']:g} x {options['height']:g} mm"
+    pdf = render.make_pdf("pdf/labels.html", {"pages": pages, "width": width, "height": height, "design": design,
+                                              "cut_lines": options["cut_lines"], "title": title})
+    document = _store(actor, "labels", title, pdf, len(labels))
+    record(actor, "labels.created", note=f"{len(labels)} labels, {title[7:]}")
+    return document
+
+
+def file_name(document):
+    name = " ".join("".join(ch if ch.isalnum() or ch in " .-" else " " for ch in document.title).split())
+    return f"{name[:80].strip(' .') or 'Document'}.pdf"
+
+
+def _allowed_domains():
+    return {d.strip().lower().lstrip("@") for d in SiteSettings.load().email_domains.replace("\n", ",").split(",")
+            if d.strip()}
+
+
+def clean_recipients(text):
+    addresses = list(dict.fromkeys(a.strip() for a in text.replace(";", ",").replace("\n", ",").split(",") if a.strip()))
+    if not addresses:
+        raise ValidationError("Enter at least one email address.")
+    if len(addresses) > MAX_RECIPIENTS:
+        raise ValidationError(f"You can send to up to {MAX_RECIPIENTS} addresses at once.")
+    domains = _allowed_domains()
+    for address in addresses:
+        try:
+            validate_email(address)
+        except ValidationError as exc:
+            raise ValidationError(f"“{address}” isn't an email address.") from exc
+        if domains and address.rsplit("@", 1)[1].lower() not in domains:
+            raise ValidationError(f"Reports can only go to: {', '.join(sorted(domains))}. {address} is somewhere else.")
+    return addresses
+
+
+@transaction.atomic
+def queue_email(actor, document, *, to, subject, body):
+    actor.require("reports.send")
+    if not settings.MAIL_ENABLED:
+        raise ValidationError("Email isn't set up on this server.")
+    if document.kind != "report" or document.user_id != actor.user.pk:
+        raise ValidationError("Only your own reports can be sent.")
+    addresses = clean_recipients(to)
+    hour = timezone.now() - timedelta(hours=1)
+    if OutgoingEmail.objects.filter(requested_by=actor.user, created_at__gt=hour).count() >= EMAILS_PER_HOUR:
+        raise ValidationError(f"You can send up to {EMAILS_PER_HOUR} emails an hour. Try again later.")
+    email = OutgoingEmail(requested_by=actor.user, to=addresses, reply_to=actor.user.email,
+                          subject=" ".join(subject.split()), body=body, filename=file_name(document),
+                          pdf=bytes(document.pdf), next_try=timezone.now())
+    email.full_clean()
+    email.save()
+    record(actor, "report.emailed", note=f"{document.title} to {', '.join(addresses)}")
+    return email
+
+
+def purge():
+    Document.objects.filter(created_at__lt=timezone.now() - KEEP).delete()
+    OutgoingEmail.objects.exclude(status="waiting").filter(created_at__lt=timezone.now() - timedelta(days=90)).delete()

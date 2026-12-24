@@ -12,7 +12,7 @@
 
 ## Secrets
 
-`scripts/setup.sh` generates four random secrets in `secrets/`. That folder is open to its owner only. They are mounted as files, so they don't appear in `docker inspect` or in the logs. The application won't start if one is missing.
+`scripts/setup.sh` generates four random secrets, and an empty file for the mail password, in `secrets/`. That folder is open to its owner only. They are mounted as files, so they don't appear in `docker inspect` or in the logs. The application won't start if one is missing.
 
 To change `django_secret_key`, replace the file and run `docker compose up -d --force-recreate`. Everyone is signed out and unused recovery codes stop working. Changing `field_encryption_key` means that people with two-step sign-in must have it reset. For the database password:
 

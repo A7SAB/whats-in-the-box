@@ -30,6 +30,19 @@ for name in db_admin_password db_password django_secret_key field_encryption_key
     fi
 done
 
+# The mail password is yours to fill in, so it starts empty.
+if [ ! -e secrets/mail_password ]; then
+    : > secrets/mail_password
+    chmod 444 secrets/mail_password
+fi
+# The mail container runs only when a mail server is set.
+if grep -q '^MAIL_HOST=..*' .env; then profiles=email; else profiles=""; fi
+if grep -q '^COMPOSE_PROFILES=' .env; then
+    sed -i "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=$profiles/" .env
+else
+    echo "COMPOSE_PROFILES=$profiles" >> .env
+fi
+
 backup_path="$(sed -n 's/^BACKUP_PATH=//p' .env)"
 backup_path="${backup_path:-./backups}"
 mkdir -p "$backup_path"

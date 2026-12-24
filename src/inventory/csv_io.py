@@ -8,10 +8,10 @@ from django.db import transaction
 from audit.log import record
 
 from . import services
-from .models import Category, Group, Item, Location, Stock
+from .models import Category, Group, Item, ItemType, Location, Stock
 
-COLUMNS = ["name", "category", "group", "description", "quantity", "unit", "room", "spot", "manufacturer",
-           "model_number", "part_number", "serial_number", "low_stock_at", "notes"]
+COLUMNS = ["name", "category", "group", "type", "description", "quantity", "unit", "room", "spot", "manufacturer",
+           "model_number", "part_number", "serial_number", "low_stock_at", "notes", "extra"]
 REQUIRED = {"name", "category", "quantity", "room"}
 TEXT = ["description", "unit", "manufacturer", "model_number", "part_number", "serial_number", "notes"]
 MAX_ROWS = 20_000
@@ -40,16 +40,17 @@ def export_csv(actor, stream, items=None):
     writer = csv.writer(stream)
     writer.writerow(COLUMNS)
     count = 0
-    query = items.select_related("group__category").prefetch_related("stock__location")
+    query = items.select_related("group__category", "type").prefetch_related("stock__location", "type__fields")
     for item in query.iterator(chunk_size=500):
         count += 1
         for stock in list(item.stock.all()) or [None]:
             writer.writerow([_guard(v) for v in (
-                item.name, item.group.category.name, item.group.name, item.description,
+                item.name, item.group.category.name, item.group.name, item.type.name, item.description,
                 stock.quantity if stock else 0, item.unit,
                 stock.location.room if stock else "", stock.location.spot if stock else "",
                 item.manufacturer, item.model_number, item.part_number, item.serial_number,
-                item.low_stock_at, item.notes)])
+                item.low_stock_at, item.notes,
+                " | ".join(f"{field.label}: {value}" for field, value in item.extra_details()))])
     record(actor, "inventory.exported", note=f"{count} items")
     return count
 
@@ -202,6 +203,18 @@ def _whole_number(row, column, blank=None):
     return int(value)
 
 
+def _extra(text, kind):
+    """Read “MAC address: aa:bb | Warranty until: 2027-01-31”."""
+    values = {}
+    known = {field.label.lower(): field.key for field in kind.fields.all()} if text else {}
+    for part in filter(None, (p.strip() for p in text.split("|"))):
+        label, colon, value = part.partition(":")
+        if not colon or label.strip().lower() not in known:
+            raise ValidationError(f"extra: “{part}” isn't a detail of the type “{kind}”. Write it as “Name: value”.")
+        values[known[label.strip().lower()]] = value.strip()
+    return values
+
+
 def _import_row(actor, row, lookup):
     if not row["name"]:
         raise ValidationError("name: This field is required.")
@@ -211,10 +224,19 @@ def _import_row(actor, row, lookup):
     given = {name: row[name] for name in TEXT if row.get(name)}
     if low is not None:
         given["low_stock_at"] = low
+    kind = None
+    if row.get("type"):
+        kind = ItemType.objects.active().filter(name__iexact=row["type"]).first()
+        if kind is None:
+            raise ValidationError(f"type: There is no object type called “{row['type']}”.")
+        given["type"] = kind
     match = Item.objects.active().filter(
         name__iexact=row["name"], group=group,
         **{f"{f}__iexact": row.get(f, "") for f in ("model_number", "part_number", "serial_number")})
     item = match.first()
+    extra = _extra(row.get("extra", ""), kind or (item.type if item else services.general_type()))
+    if extra:
+        given["extra"] = extra
     if item is None:
         services.create_item(actor, name=row["name"], group=group, stock=[(location, quantity)], **given)
         return "created"

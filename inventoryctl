@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 if [ -t 0 ] && [ -t 1 ]; then tty=""; else tty="-T"; fi
 
 case "${1:-}" in
-restore)
+restore | restore-inventory | restore-config)
     # Nobody may use the application while its database is being replaced.
     docker compose stop web scheduler
     # shellcheck disable=SC2086

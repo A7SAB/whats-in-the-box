@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% block title %}{{ item.name }}{% endblock %}
 {% block content %}
 <nav class="crumbs" aria-label="Where this item belongs"><a href="{% url 'catalogue' %}?category={{ item.category.pk }}" dir="auto">{{ item.category.name }}</a>{% icon "chevron-right" %}<a href="{% url 'catalogue' %}?group={{ item.group.pk }}" dir="auto">{{ item.group.name }}</a></nav>
-<div class="page-head"><h1 class="item-title"><span class="chip chip-lg c-{{ item.category.colour }}">{% icon item.category.icon %}</span><span dir="auto">{{ item.name }}</span></h1>
-  <div class="actions">{% if caps|can:"items.edit" and not item.is_archived %}<a class="btn btn-primary" href="{% url 'item_edit' item.pk %}">{% icon "pencil" %} Edit</a>{% endif %}
+<div class="page-head"><h1 class="item-title">{% chip item.category "chip-lg" %}<span dir="auto">{{ item.name }}</span></h1>
+  <div class="actions">{% if caps|can:"labels.print" %}<a class="btn btn-outline-primary" href="{% url 'labels' %}?item={{ item.pk }}">{% icon "tag" %} Label</a>{% endif %}{% if caps|can:"items.add" %}<a class="btn btn-outline-primary" href="{% url 'item_new' %}?like={{ item.pk }}">{% icon "copy" %} Add similar</a>{% endif %}{% if caps|can:"items.edit" and not item.is_archived %}<a class="btn btn-primary" href="{% url 'item_edit' item.pk %}">{% icon "pencil" %} Edit</a>{% endif %}
   {% if caps|can:"items.delete" %}<form method="post" action="{% url 'item_archive' item.pk %}">{% csrf_token %}{% if item.is_archived %}<button class="btn btn-outline-primary" name="archive" value="0">{% icon "archive-restore" %} Restore</button>{% else %}<button class="btn btn-outline-primary" name="archive" value="1">{% icon "archive" %} Archive</button>{% endif %}</form>
   <a class="btn btn-outline-danger" href="{% url 'item_delete' item.pk %}">{% icon "trash-2" %} Delete</a>{% endif %}</div></div>
 {% if item.is_archived %}<p class="notice notice-info">{% icon "archive" %}<span>This item is archived. It doesn't appear in the catalogue.</span></p>{% endif %}
@@ -10,6 +10,8 @@
 <section class="panel" aria-labelledby="stock-title">
   <h2 id="stock-title" class="visually-hidden">Stock</h2>
   <p class="big-count{% if not item.total %} is-out{% endif %}"><strong>{{ item.total|commas }}</strong> {{ item.unit }} {% if item.total %}available{% else %}left{% endif %}{% if is_low and site.low_stock_enabled and item.total %} <span class="low-flag">{% icon "triangle-alert" %} Low, warns at {{ item.low_stock_at }}</span>{% endif %}</p>
+  {% if loans %}<ul class="places loans">{% for loan in loans %}<li><span class="lent{% if loan.is_overdue %} is-out{% endif %}">{% icon "hand-helping" %} <span><strong>{{ loan.quantity|commas }}</strong> with <strong dir="auto">{{ loan.person }}</strong>{% if loan.due %}, due {{ loan.due|date:"j M Y" }}{% if loan.is_overdue %} (overdue){% endif %}{% endif %}</span></span>
+    {% if caps|can:"stock.update" %}<form class="quick" method="post" action="{% url 'loan_return' loan.pk %}">{% csrf_token %}<button class="btn btn-outline-primary">{% icon "undo-2" %} Returned to {{ loan.source.short_name }}</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
   {% if stock %}<ul class="places">{% for s in stock %}<li>
     {% include "partials/tag.html" with place=s.location %}<strong class="place-qty">{{ s.quantity|commas }}</strong>
     {% if caps|can:"stock.update" and not item.is_archived %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}">
@@ -19,6 +21,9 @@
   </li>{% endfor %}</ul>{% else %}<p class="quiet">This item has no location yet.</p>{% endif %}
   {% if caps|can:"stock.update" and not item.is_archived %}
   <div class="stock-more">
+  {% if item.total %}<details><summary>{% icon "hand-helping" %} Lend to someone</summary>
+    <form method="post" action="{% url 'item_lend' item.pk %}" class="inline-form">{% csrf_token %}
+      {% field lend_form.person %}<datalist id="borrowers">{% for name in borrowers %}<option value="{{ name }}">{% endfor %}</datalist>{% field lend_form.amount %}<div class="field"><label for="lend_from">From</label><select name="location" id="lend_from" class="form-select">{% for s in stock %}{% if s.quantity %}<option value="{{ s.location.pk }}">{{ s.location }} ({{ s.quantity }})</option>{% endif %}{% endfor %}</select></div>{% field lend_form.due %}{% field lend_form.note %}<button class="btn btn-primary">Lend</button></form></details>{% endif %}
   {% if item.total %}<details><summary>{% icon "arrow-right-left" %} Move to another location</summary>
     <form method="post" action="{% url 'item_move' item.pk %}" class="inline-form">{% csrf_token %}
       {% field move_form.amount %}<div class="field"><label for="move_location">From</label><select name="location" id="move_location" class="form-select">{% for s in stock %}{% if s.quantity %}<option value="{{ s.location.pk }}">{{ s.location }} ({{ s.quantity }})</option>{% endif %}{% endfor %}</select></div>
@@ -31,10 +36,12 @@
   <h2 id="about-title">Details</h2>
   {% if item.description %}<div class="prose" dir="auto">{{ item.description|linebreaks }}</div>{% endif %}
   <dl class="facts">
+    <dt>Object type</dt><dd dir="auto">{{ item.type }}</dd>
     {% if item.manufacturer %}<dt>Manufacturer</dt><dd dir="auto">{{ item.manufacturer }}</dd>{% endif %}
     {% if item.model_number %}<dt>Model number</dt><dd>{{ item.model_number }}</dd>{% endif %}
     {% if item.part_number %}<dt>Part number</dt><dd>{{ item.part_number }}</dd>{% endif %}
     {% if item.serial_number %}<dt>Serial number</dt><dd>{{ item.serial_number }}</dd>{% endif %}
+    {% for field, value in item.shown_details %}<dt dir="auto">{{ field.label }}</dt><dd dir="auto">{{ value }}</dd>{% endfor %}
     {% if item.notes %}<dt>Notes</dt><dd dir="auto">{{ item.notes|linebreaksbr }}</dd>{% endif %}
     <dt>Date added</dt><dd>{{ item.created_at|date:"j F Y" }}{% if item.created_by %} by {{ item.created_by.display_name }}{% endif %}</dd>
     <dt>Last modified</dt><dd>{{ item.updated_at|date:"j F Y, H:i" }}{% if item.updated_by %} by {{ item.updated_by.display_name }}{% endif %}</dd>

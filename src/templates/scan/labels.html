@@ -1,4 +1,0 @@
-{% extends "manage/base.html" %}{% block title %}Labels{% endblock %}
-{% block body %}<div class="page-head no-print"><h1>Labels</h1><div class="actions"><button class="btn btn-primary needs-js" data-print hidden type="button">{% icon "printer" %} Print</button><a class="btn btn-link" href="{% url 'locations' %}">Back to locations</a></div></div>
-<p class="no-print">Print at 100% size on plain paper or label sheets. Scanning one with a phone camera opens that place.</p>
-<div class="label-sheet">{% for l in sheet %}<div class="qr-label"><div class="qr-code">{{ l.qr|safe }}</div><div class="qr-text"><strong>{{ l.place.number }}</strong><span class="qr-name" dir="auto">{{ l.place.short_name }}</span>{% if l.place.spot %}<span dir="auto">{{ l.place.room }}</span>{% endif %}</div></div>{% empty %}<p>There are no locations to print.</p>{% endfor %}</div>{% endblock %}

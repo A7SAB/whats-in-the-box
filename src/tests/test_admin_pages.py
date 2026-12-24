@@ -26,7 +26,8 @@ class AdministrationPages(AppTestCase):
                      f"/manage/roles/{self.viewer.role_id}/", "/manage/categories/", "/manage/categories/new/",
                      f"/manage/categories/{self.category.pk}/", "/manage/groups/new/", f"/manage/groups/{self.group.pk}/",
                      "/manage/locations/", "/manage/locations/new/", f"/manage/locations/{self.box.pk}/",
-                     "/manage/locations/labels/", "/manage/locations/add-boxes/", "/manage/audit/", "/manage/backups/",
+                     "/labels/?all=1", "/loans/", "/manage/types/", "/manage/types/new/", f"/manage/types/{self.item.type_id}/",
+                     "/manage/locations/add-boxes/", "/manage/audit/", "/manage/backups/",
                      "/manage/settings/", *(f"/b/{self.box.pk}{a}" for a in ("", "/put", "/take", "/check"))):
             self.assertEqual(self.client.get(path).status_code, 200, path)
         self.assertRedirects(self.client.get("/manage/"), "/manage/users/")

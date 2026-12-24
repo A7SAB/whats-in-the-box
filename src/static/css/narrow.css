@@ -2,7 +2,7 @@
    base.html loads this file below a width that grows with the reader's text
    size and font, so large text gets this layout on bigger screens too. */
 
-.floor, .item-layout, .manage { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.floor, .item-layout, .manage, .builder { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .manage-nav { display: flex; overflow-x: auto; gap: .25rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
 .manage-nav a { white-space: nowrap; }
 .manage-nav a[aria-current] { box-shadow: inset 0 -4px var(--beam); }

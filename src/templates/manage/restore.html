@@ -1,0 +1,7 @@
+{% extends "manage/base.html" %}{% block title %}Confirm restore{% endblock %}
+{% block body %}<div class="page-head"><h1>Restore this {{ job.get_kind_display|lower }}?</h1></div>
+<div class="panel"><p>The file is complete and undamaged. It was made on <strong>{{ job.made_at|date:"j F Y, H:i" }}</strong> and holds <strong>{{ job.summary }}</strong>.</p>
+{% if job.kind == "inventory" %}<p><strong>Your current inventory of {{ now_count.items|commas }} items is replaced completely.</strong> Users, settings and the audit log stay. Box and shelf numbers come back as they were, so labels printed since the backup may no longer match.</p>
+{% else %}<p><strong>All users, roles and settings are replaced.</strong> The inventory and the audit log stay. Accounts that aren't in the file are deactivated, and everyone else is signed out. Your own account stays exactly as it is.</p>{% endif %}
+<p>A full backup of the current state is saved first, so this can be undone.</p>
+<form method="post" novalidate>{% csrf_token %}<input type="hidden" autocomplete="username" value="{{ request.user.username }}">{% field form.password %}<div class="actions"><button class="btn btn-danger">Replace the {{ job.get_kind_display|lower }}</button><a class="btn btn-link" href="{% url 'backups' %}">Cancel</a></div></form></div>{% endblock %}

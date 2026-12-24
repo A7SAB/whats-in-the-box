@@ -249,7 +249,9 @@ def restore(actor, path):
 
     call_command("migrate", interactive=False, verbosity=0)
     Session.objects.all().delete()  # nobody stays signed in with an old session
-    BackupJob.objects.filter(status__in=["requested", "running"]).update(status="failed", error="Interrupted")
+    # In the restored data, the run that made this very backup is still marked as running.
+    BackupJob.objects.filter(status="running").update(status="done", filename=path.name, finished_at=timezone.now())
+    BackupJob.objects.filter(status="requested").update(status="failed", error="Interrupted")
     record(actor, "backup.restored", note=f"{path.name}; previous state saved as {safety.name if safety else 'nothing'}")
     return safety
 

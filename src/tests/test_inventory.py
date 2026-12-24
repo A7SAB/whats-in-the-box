@@ -10,13 +10,16 @@ from PIL import Image
 from audit.models import AuditEvent
 from core.actor import Actor
 from inventory import csv_io, services
-from inventory.models import Attachment, Category, Group, Item, Location, Stock
+from inventory.models import Attachment, Category, Group, Item, ItemType, Location, Stock
 from inventory.search import find_items, sort_items
 
 from .helpers import CLI, AppTestCase, KeepsAuditTrigger
 
 
 class Items(AppTestCase):
+    def setUp(self):
+        self.general = ItemType.objects.get(name="General item")
+
     def test_defaults_are_present(self):
         self.assertEqual({c.name: c.icon for c in Category.objects.all()}, {
             "Switches": "ethernet-port", "Firewalls": "brick-wall-shield", "Access Points": "wifi",
@@ -25,7 +28,8 @@ class Items(AppTestCase):
     def test_add_with_only_the_basics(self):
         self.sign_in(self.manager)
         response = self.client.post("/items/new/", {
-            "name": "Stapler", "group": self.group.pk, "unit": "pcs", "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0,
+            "name": "Stapler", "category": self.category.pk, "type": self.general.pk, "unit": "pcs",
+            "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0,
             "stock-0-location": self.shelf.pk, "stock-0-quantity": 3})
         item = Item.objects.get()
         self.assertRedirects(response, f"/items/{item.pk}/")
@@ -41,7 +45,8 @@ class Items(AppTestCase):
         self.assertFalse(Item.objects.exists())
 
     def edit(self, item, **changes):
-        data = {"name": item.name, "group": item.group_id, "unit": item.unit, "version": item.version,
+        data = {"name": item.name, "group": item.group_id, "category": item.group.category_id, "type": item.type_id,
+                "unit": item.unit, "version": item.version,
                 "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 1, "stock-0-location": self.shelf.pk,
                 "stock-0-quantity": 5, **changes}
         return self.client.post(f"/items/{item.pk}/edit/", data)
@@ -334,13 +339,10 @@ class Scanning(AppTestCase):
         self.client.post(f"{self.at}/do/put", {"name": "Thing", "amount": 1})
         self.assertFalse(Item.objects.exists())
 
-    def test_labels_point_at_the_public_address(self):
-        from inventory.scan import label_address
-        with self.settings(DEBUG=False, PUBLIC_URL="https://stock.lan"):
-            self.assertEqual(label_address(None, self.box), f"https://stock.lan/b/{self.box.pk}")
+    def test_adding_boxes_leads_to_their_labels(self):
         client = self.sign_in(self.admin, self.client_class())
         page = client.post("/manage/locations/add-boxes/", {"count": 4, "kind": "box", "room": "Store"}, follow=True)
-        self.assertEqual(page.content.count(b'class="qr-label"'), 4)
+        self.assertContains(page, "4 labels")
 
 
 class Audit(AppTestCase):
@@ -379,6 +381,7 @@ class Concurrency(KeepsAuditTrigger, TransactionTestCase):
     """Real parallel transactions, each on its own connection."""
 
     def test_parallel_takes_never_oversell(self):
+        services.general_type()
         category = services.save_entry(CLI, Category, name="Parallel")
         shelf = services.save_entry(CLI, Location, room="Room")
         item = services.create_item(CLI, name="Cable", group=category.groups.get(), stock=[(shelf, 5)])

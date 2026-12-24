@@ -3,7 +3,9 @@
 The browser, the CLI and the CSV import all go through these functions, so
 permissions, validation and the audit log work the same everywhere.
 """
+import re
 import uuid
+from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -13,10 +15,10 @@ from django.utils import timezone
 from audit.log import diff, record, snapshot
 from core.models import SiteSettings
 
-from .models import Attachment, Category, Group, Item, Location, Stock
-from .uploads import clean_upload
+from .models import Attachment, Category, Group, Item, ItemType, Loan, Location, Need, Stock, TypeField
+from .uploads import clean_picture, clean_upload
 
-ITEM_FIELDS = ["name", "group", "description", "unit", "manufacturer", "model_number", "part_number",
+ITEM_FIELDS = ["name", "group", "type", "description", "unit", "manufacturer", "model_number", "part_number",
                "serial_number", "notes", "low_stock_at"]
 MAX_QUANTITY = 1_000_000_000
 MAX_ATTACHMENTS = 12
@@ -51,6 +53,121 @@ def _stock_changes(before, after):
     return {str(place): change for place, change in diff(before, after).items()}
 
 
+# --- Object types ------------------------------------------------------------
+
+GENERAL_TYPE = "General item"
+
+
+def general_type():
+    found = ItemType.objects.filter(name__iexact=GENERAL_TYPE).first() or ItemType.objects.active().first()
+    return found or ItemType.objects.create(name=GENERAL_TYPE)
+
+
+def _clean_extra(item, given):
+    """Check the details that only this type has, and drop those it doesn't."""
+    values, errors = {}, {}
+    for field in item.type.fields.all():
+        raw = given.get(field.key, "")
+        value = str(raw).strip() if raw is not None else ""
+        if not value:
+            if field.required:
+                errors[f"x_{field.key}"] = f"{field.label} is required for “{item.type}”."
+            continue
+        if field.kind == TypeField.Kind.NUMBER and not re.fullmatch(r"-?[0-9]{1,15}([.][0-9]{1,6})?", value):
+            errors[f"x_{field.key}"] = f"{field.label} must be a number."
+        elif field.kind == TypeField.Kind.DATE:
+            try:
+                value = date.fromisoformat(value).isoformat()
+            except ValueError:
+                errors[f"x_{field.key}"] = f"{field.label} must be a date such as 2027-03-31."
+        elif len(value) > 200:
+            errors[f"x_{field.key}"] = f"{field.label} can have up to 200 characters."
+        values[field.key] = value
+    return values, errors
+
+
+def _check_type(item):
+    """Enforce what the item's type asks for."""
+    item.extra, errors = _clean_extra(item, item.extra or {})
+    item.extra_text = " ".join(item.extra.values())
+    for name, need in item.type.rules.items():
+        if need == Need.REQUIRED and not getattr(item, name):
+            label = Item._meta.get_field(name).verbose_name
+            errors[name] = f"{label.capitalize()} is required for “{item.type}”."
+    if item.type.one_of_a_kind and item.serial_number:
+        # The lock makes two people adding the same serial number at once take turns.
+        list(ItemType.objects.select_for_update().filter(one_of_a_kind=True).order_by("pk"))
+        twin = Item.objects.filter(type__one_of_a_kind=True, serial_number__iexact=item.serial_number) \
+            .exclude(pk=item.pk).first()
+        if twin:
+            errors["serial_number"] = f"Serial number {item.serial_number} is already recorded for “{twin}”."
+    if errors:
+        raise ValidationError(errors)
+
+
+def _check_single(item):
+    """A one-of-a-kind item exists once: in one place, or with one person."""
+    if not item.type.one_of_a_kind:
+        return
+    held = sum(item.stock.values_list("quantity", flat=True)) + \
+        sum(item.loans.open().values_list("quantity", flat=True))
+    if held > 1:
+        raise ValidationError(f"“{item}” is one particular object with its own serial number, so there can only be 1. "
+                              "Add the others as items of their own.")
+
+
+def _extra_labels(item):
+    return {f.label: item.extra.get(f.key, "") for f in item.type.fields.all() if item.extra.get(f.key)}
+
+
+@transaction.atomic
+def save_type(actor, instance=None, *, fields=(), **values):
+    """`fields` is a list of dicts with label, kind, required and, for existing ones, id."""
+    actor.require("catalogue.manage")
+    created = instance is None
+    kind = ItemType() if created else ItemType.objects.select_for_update().get(pk=instance.pk)
+    names = ["name", "description", "one_of_a_kind", *(f"need_{n}" for n in ItemType.RULES)]
+
+    def picture():
+        return {**snapshot(kind, names), "extra details": [
+            f"{f.label} ({f.get_kind_display().lower()}{', required' if f.required else ''})" for f in kind.fields.all()]}
+
+    before = {} if created else picture()
+    for name, value in values.items():
+        if name not in names:
+            raise ValueError(name)
+        setattr(kind, name, _clean(value))
+    if kind.one_of_a_kind:
+        kind.need_serial_number = Need.REQUIRED
+        if not created:
+            _check_can_be_single(kind)
+    kind.full_clean()
+    kind.save()
+    keep = []
+    for order, data in enumerate(fields):
+        field = kind.fields.filter(pk=data["id"]).first() if data.get("id") else None
+        field = field or TypeField(type=kind)
+        field.label, field.kind, field.required, field.order = (
+            data["label"].strip(), data["kind"], bool(data.get("required")), order)
+        field.full_clean()
+        field.save()
+        keep.append(field.pk)
+    kind.fields.exclude(pk__in=keep).delete()
+    changes = diff(before, picture())
+    if created or changes:
+        record(actor, "itemtype.created" if created else "itemtype.updated", kind, changes)
+    return kind
+
+
+def _check_can_be_single(kind):
+    items = kind.items.with_totals()
+    if items.filter(total__gt=1).exists():
+        raise ValidationError("Some items of this type have more than 1 in stock. Give them another type first.")
+    serials = [s.lower() for s in kind.items.values_list("serial_number", flat=True)]
+    if "" in serials or len(serials) != len(set(serials)):
+        raise ValidationError("Some items of this type have no serial number, or share one. Correct them first.")
+
+
 # --- Items ------------------------------------------------------------------
 
 @transaction.atomic
@@ -61,35 +178,45 @@ def create_item(actor, *, stock=(), **values):
 
 
 def _create_item(actor, stock, values):
+    values.setdefault("type", None)
+    values["type"] = values["type"] or general_type()
     item = Item(created_by=actor.user, updated_by=actor.user, **{k: _clean(v) for k, v in values.items()})
     item.full_clean()
     if item.group.is_archived or item.group.category.is_archived:
         raise ValidationError({"group": "This group is archived. Choose another one."})
+    _check_type(item)
     item.save()
     _write_stock(item, stock)
+    _check_single(item)
     changes = diff({}, snapshot(item, ITEM_FIELDS))
     changes = {k: v for k, v in changes.items() if v[1] not in ("", None)}
+    changes.update({label: [None, value] for label, value in _extra_labels(item).items()})
     record(actor, "item.created", item, {**changes, "stock": [None, _describe(_stock_of(item))]})
     return item
 
 
 @transaction.atomic
-def update_item(actor, item, *, stock=None, expected_version=None, **values):
+def update_item(actor, item, *, stock=None, expected_version=None, extra=None, **values):
     """Change details, and optionally replace the whole set of locations and quantities."""
     item = _lock(item)
     if expected_version is not None and item.version != expected_version:
         raise ValidationError("Someone else changed this item while you were editing it. "
                               "Open it again to see their changes, then redo yours.", code="conflict")
     before, stock_before = snapshot(item, ITEM_FIELDS), _stock_of(item)
-    old_group = item.group_id
+    old_group, extra_before = item.group_id, _extra_labels(item)
     for name, value in values.items():
         if name not in ITEM_FIELDS:
             raise ValueError(name)
         setattr(item, name, _clean(value))
+    if extra is not None:
+        item.extra = {**item.extra, **extra}
     changes = diff(before, snapshot(item, ITEM_FIELDS))
+    if changes or extra is not None:
+        item.full_clean()
+        _check_type(item)
+        changes.update(diff(extra_before, _extra_labels(item)))
     if changes:
         actor.require("items.edit")
-        item.full_clean()
         if item.group_id != old_group and (item.group.is_archived or item.group.category.is_archived):
             raise ValidationError({"group": "This group is archived. Choose another one."})
     stock_after = stock_before
@@ -98,6 +225,8 @@ def update_item(actor, item, *, stock=None, expected_version=None, **values):
         stock_after = _stock_of(item)
         if stock_after != stock_before:
             actor.require("stock.update")
+    if stock is not None or "type" in changes:
+        _check_single(item)
     if changes or stock_after != stock_before:
         _touch(actor, item)
     if changes:
@@ -148,6 +277,7 @@ def _adjust(actor, item, location, delta, note, action):
     if after < 0:
         raise ValidationError(f"There are only {before} at {location}, so you can't take {-delta}.")
     _write_stock(item, [(location, _quantity(after))])
+    _check_single(item)
     _touch(actor, item)
     record(actor, action, item, {str(location): [before, after]}, note=note)
     return after
@@ -181,6 +311,8 @@ def set_item_archived(actor, item, archived):
         return item
     if not archived and (item.group.is_archived or item.group.category.is_archived):
         raise ValidationError(f"Restore the group “{item.group}” first.")
+    if archived:
+        _nothing_lent(item, "archiving")
     item.is_archived = archived
     _touch(actor, item)
     record(actor, "item.archived" if archived else "item.restored", item)
@@ -191,6 +323,7 @@ def set_item_archived(actor, item, archived):
 def delete_item(actor, item):
     actor.require("items.delete")
     item = _lock(item)
+    _nothing_lent(item, "deleting")
     record(actor, "item.deleted", item, {
         **{k: [v, None] for k, v in snapshot(item, ITEM_FIELDS).items() if v not in ("", None)},
         "stock": [_describe(_stock_of(item)), None]})
@@ -202,6 +335,57 @@ def delete_item(actor, item):
 def _delete_files_after_commit(files):
     for storage, name in files:
         transaction.on_commit(lambda storage=storage, name=name: storage.delete(name))
+
+
+# --- Lending ----------------------------------------------------------------
+
+def _nothing_lent(item, doing):
+    loan = item.loans.open().first()
+    if loan:
+        raise ValidationError(f"{loan.person} still has {loan.quantity} of this. Record the return before {doing} it.")
+
+
+@transaction.atomic
+def lend(actor, item, location, quantity, person, due=None, note=""):
+    actor.require("stock.update")
+    if _quantity(quantity) == 0:
+        raise ValidationError("Enter how many you are lending.")
+    if due and due < timezone.localdate():
+        raise ValidationError("The due date is in the past.")
+    item = _lock(item)
+    if item.is_archived:
+        raise ValidationError("This item is archived. Restore it first.")
+    here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
+    if quantity > here:
+        raise ValidationError(f"There are only {here} at {location}, so you can't lend {quantity}.")
+    loan = Loan(item=item, quantity=quantity, person=person.strip(), source=location, due=due, note=note.strip(),
+                lent_by=actor.user)
+    loan.full_clean()
+    _write_stock(item, [(location, here - quantity)])
+    loan.save()
+    _touch(actor, item)
+    record(actor, "item.lent", item, {str(location): [here, here - quantity]},
+           note=f"{quantity} to {loan.person}" + (f", due {due:%d %b %Y}" if due else ""))
+    return loan
+
+
+@transaction.atomic
+def give_back(actor, loan, location=None):
+    """Record a return, to where it came from or to another place."""
+    actor.require("stock.update")
+    item = _lock(loan.item)
+    loan = Loan.objects.select_for_update().get(pk=loan.pk)
+    if loan.returned_at:
+        raise ValidationError("This return is already recorded.")
+    location = location or loan.source
+    here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
+    loan.returned_at, loan.returned_by = timezone.now(), actor.user
+    loan.save(update_fields=["returned_at", "returned_by"])
+    _write_stock(item, [(location, _quantity(here + loan.quantity))])
+    _touch(actor, item)
+    record(actor, "item.returned", item, {str(location): [here, here + loan.quantity]},
+           note=f"{loan.quantity} from {loan.person}")
+    return loan
 
 
 # --- Photos and files -------------------------------------------------------
@@ -255,7 +439,27 @@ def put_in(actor, location, item, quantity):
     location = _open_place(actor, location)
     if _quantity(quantity) == 0:
         raise ValidationError("Enter how many you are putting in.")
+    if item.type.one_of_a_kind:
+        return _bring(actor, location, item)
     return _adjust(actor, item, location, quantity, "", "item.put")
+
+
+def _bring(actor, location, item):
+    """A one-of-a-kind item that turns up here must have left wherever it was."""
+    item = _lock(item)
+    if item.is_archived:
+        raise ValidationError("This item is archived. Restore it before changing its stock.")
+    for loan in item.loans.open().select_for_update():
+        loan.returned_at, loan.returned_by = timezone.now(), actor.user
+        loan.save(update_fields=["returned_at", "returned_by"])
+        record(actor, "item.returned", item, note=f"{loan.quantity} from {loan.person}")
+    before = _stock_of(item)
+    _write_stock(item, [*((place, 0) for place in before if place != location), (location, 1)])
+    after = _stock_of(item)
+    if after != before:
+        _touch(actor, item)
+        record(actor, "item.put", item, _stock_changes(before, after))
+    return 1
 
 
 @transaction.atomic
@@ -333,15 +537,16 @@ def add_numbered(actor, kind, room, count):
 # --- Categories, groups and locations ---------------------------------------
 
 KINDS = {
-    Category: ("catalogue.manage", "category", ["name", "icon", "colour"]),
+    Category: ("catalogue.manage", "category", ["name", "icon", "colour", "default_type"]),
     Group: ("catalogue.manage", "group", ["category", "name"]),
     Location: ("locations.manage", "location", ["kind", "room", "spot"]),
+    ItemType: ("catalogue.manage", "itemtype", ["name"]),
 }
 
 
 @transaction.atomic
-def save_entry(actor, model, instance=None, **values):
-    """Create or change a category, group or location."""
+def save_entry(actor, model, instance=None, *, image=None, remove_image=False, **values):
+    """Create or change a category, group or location. Categories can have a picture."""
     capability, label, fields = KINDS[model]
     actor.require(capability)
     created = instance is None
@@ -366,6 +571,15 @@ def save_entry(actor, model, instance=None, **values):
         # Gives every category somewhere to put things straight away.
         Group.objects.create(category=obj, name="General")
     changes = diff(before, snapshot(obj, fields))
+    if model is Category and (image or remove_image):
+        changes["picture"] = ["yes" if obj.image else "no", "yes" if image else "no"]
+        if obj.image:
+            _delete_files_after_commit([(obj.image.storage, obj.image.name)])
+        if image:
+            obj.image.save("picture", clean_picture(image), save=False)
+        else:
+            obj.image = ""
+        obj.save(update_fields=["image"])
     if created or changes:
         record(actor, f"{label}.created" if created else f"{label}.updated", obj, changes)
     return obj
@@ -374,7 +588,7 @@ def save_entry(actor, model, instance=None, **values):
 def _in_use(obj):
     if isinstance(obj, Category):
         return Item.objects.active().filter(group__category=obj).exists()
-    if isinstance(obj, Group):
+    if isinstance(obj, (Group, ItemType)):
         return obj.items.active().exists()
     return obj.stock.filter(quantity__gt=0).exists()
 
@@ -403,6 +617,8 @@ def delete_entry(actor, obj):
         with transaction.atomic():
             if isinstance(obj, Category):
                 obj.groups.all().delete()
+                if obj.image:
+                    _delete_files_after_commit([(obj.image.storage, obj.image.name)])
             obj.delete()
     except ProtectedError as exc:
         # Raising here also rolls back the audit entry above.

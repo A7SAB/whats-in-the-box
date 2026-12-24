@@ -1,5 +1,6 @@
 """Who can reach what. Every URL in the application must be covered here."""
 import re
+import uuid
 from importlib import import_module
 
 from django.apps import apps
@@ -17,8 +18,9 @@ from inventory.models import Category, Item, Location
 
 from .helpers import CLI, PASSWORD, AppTestCase
 
-PUBLIC = {"healthz", "login", "login_code", "logout"}
-EVERYONE = {"dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
+PUBLIC = {"healthz", "logo", "login", "login_code", "logout"}
+EVERYONE = {"loans", "item_short", "category_image", "document", "document_page",
+            "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
             "two_factor", "confirm", "my_devices", "device_remove", "administration", "place", "place_action",
             "place_put", "place_take", "place_check"}
 # url name: roles that may use it, besides administrators
@@ -27,9 +29,11 @@ RESTRICTED = {
     "attachment_delete": "sm", "export": "sm", "import": "sm", "import_template": "sm", "item_archive": "sm",
     "item_delete": "sm", "categories": "sm", "category_new": "sm", "category_edit": "sm", "group_new": "sm", "group_edit": "sm",
     "locations": "sm", "location_new": "sm", "location_edit": "sm", "labels": "sm", "add_numbered": "sm", "entry_action": "sm",
+    "item_lend": "sm", "loan_return": "sm", "types": "sm", "type_new": "sm", "type_edit": "sm", "pick": "sm",
+    "report": "sm", "send": "sm", "sent": "sm",
     "users": "", "user_new": "", "user_edit": "", "user_active": "", "user_password": "", "user_reset_2fa": "",
     "roles": "", "role_new": "", "role_edit": "", "role_delete": "", "audit": "m", "settings": "", "backups": "",
-    "backup_download": "",
+    "backup_download": "", "inventory_backup": "", "config_backup": "", "restore_upload": "", "restore_confirm": "",
 }
 
 
@@ -39,6 +43,7 @@ def all_urls():
             assert isinstance(pattern, URLPattern)
             path = str(pattern.pattern)
             path = re.sub(r"<int:\w+>", "1", path).replace("<str:kind>", "location").replace("<str:action>", "put")
+            path = re.sub(r"<uuid:\w+>", str(uuid.uuid4()), path)
             yield pattern.name, "/" + re.sub(r"<str:\w+>", "x", path)
 
 
@@ -209,11 +214,17 @@ class Escalation(AppTestCase):
 class UpgradeFromFirstVersion(AppTestCase):
     def upgrade(self):
         import_module("accounts.migrations.0002_wider_standard_user").widen(apps, None)
+        import_module("accounts.migrations.0003_labels_and_reports").grant(apps, None)
 
     def test_untouched_roles_are_widened(self):
         self.standard.role.capabilities.set(["boxes.use"])
         self.upgrade()
         self.assertEqual(Role.objects.get(slug="standard-user").codes, EVERYDAY)
+
+    def test_label_printing_carries_over(self):
+        role = accounts.save_role(CLI, name="Storekeeper", capabilities=["locations.manage", "inventory.export"])
+        import_module("accounts.migrations.0003_labels_and_reports").grant(apps, None)
+        self.assertEqual(Role.objects.get(pk=role.pk).codes, {"locations.manage", "inventory.export", "labels.print"})
 
     def test_roles_an_administrator_changed_are_left_alone(self):
         self.standard.role.capabilities.set(["boxes.use", "items.add"])

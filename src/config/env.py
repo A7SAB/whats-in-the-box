@@ -31,3 +31,11 @@ def secret(name):
     if not value:
         raise ImproperlyConfigured(f"{name} is not set. Run scripts/setup.sh to generate secrets.")
     return value
+
+
+def optional_secret(name):
+    """Like secret(), but a missing or empty one is fine."""
+    path = os.environ.get(f"{name}_FILE")
+    if path and not Path(path).is_file():
+        return ""
+    return secret(name) if (Path(path).read_text(encoding="utf-8").strip() if path else os.environ.get(name)) else ""

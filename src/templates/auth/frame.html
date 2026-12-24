@@ -1,2 +1,2 @@
 {% extends "base.html" %}{% block body_class %}gate{% endblock %}
-{% block page %}<main class="gate-box" id="main"><p class="gate-name">{{ site.site_name }}</p><div class="gate-panel">{% block box %}{% endblock %}</div></main>{% endblock %}
+{% block page %}<main class="gate-box" id="main"><p class="gate-name">{% site_logo %}<span dir="auto">{{ site.site_name }}</span></p><div class="gate-panel">{% block box %}{% endblock %}</div></main>{% endblock %}

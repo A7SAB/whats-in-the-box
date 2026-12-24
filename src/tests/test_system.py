@@ -1,5 +1,6 @@
 """Appearance, headers, command line, scheduler, backup and restore."""
 import io
+import json
 import re
 import tarfile
 import tempfile
@@ -14,13 +15,15 @@ from django.db import connection
 from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
-from accounts.models import User
+from accounts import twofactor
+from accounts.models import Role, User
+from accounts.services import create_user
 from audit.models import AuditEvent
-from core import backups
+from core import archives, backups
 from core.appearance import FONTS, THEMES
 from core.management.commands.build_assets import fonts_css, themes_css
 from core.management.commands.run_scheduler import backup_due, tick
-from core.models import BackupJob, SiteSettings
+from core.models import BackupJob, RestoreJob, SiteSettings
 from inventory import services
 from inventory.icons import CATEGORY_ICONS, UI_ICONS
 from inventory.models import Attachment, Category, Item, Location
@@ -127,7 +130,9 @@ class Headers(AppTestCase):
         item = self.make_item()
         self.sign_in(self.admin)
         for path in ("/", "/items/", f"/items/{item.pk}/", "/items/new/", "/appearance/", f"/manage/users/{self.viewer.pk}/",
-                     "/manage/categories/new/", "/manage/locations/labels/", "/account/two-step/", f"/b/{self.box.pk}/put"):
+                     
+                     "/manage/categories/new/", "/labels/?all=1", "/manage/types/new/", "/loans/",
+                     "/account/two-step/", f"/b/{self.box.pk}/put"):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200, path)
             page = response.content.decode()
@@ -293,6 +298,53 @@ class BackupAndRestore(KeepsAuditTrigger, TransactionTestCase):
             tar.addfile(tarfile.TarInfo("../../escape"), io.BytesIO())
         with self.assertRaises(backups.BackupError):
             backups.restore(CLI, path)
+
+    def test_partial_restores_by_the_scheduler(self):
+        SiteSettings.load()
+        SiteSettings.objects.update(backup_enabled=False, site_name="Before")
+        role = Role.objects.get(slug="administrator")
+        admin = create_user(CLI, username="chief", role=role, password=PASSWORD, must_change_password=False)
+        inventory = archives.export_inventory(CLI)
+        config = archives.read_config(archives.export_config(CLI, "a long passphrase"), "a long passphrase")
+        services.update_item(CLI, self.item, name="Changed")
+        SiteSettings.objects.update(site_name="After")
+        now = timezone.now()
+        jobs = [
+            RestoreJob.objects.create(kind="inventory", upload=inventory.name, requested_by=admin, made_at=now,
+                                      status="requested"),
+            RestoreJob.objects.create(kind="config", payload=twofactor.encrypt(json.dumps(config)), requested_by=admin,
+                                      made_at=now, status="requested"),
+            RestoreJob.objects.create(kind="inventory", upload="missing.zip", requested_by=admin, made_at=now,
+                                      status="requested")]
+        tick()
+        for job, status in zip(jobs, ("done", "done", "failed"), strict=True):
+            job.refresh_from_db()
+            self.assertEqual((job.status, job.payload, job.upload), (status, "", ""), job.error)
+            self.assertIsNotNone(backups.find_backup(job.safety))
+        self.assertEqual(Item.objects.get().name, "Original")
+        self.assertEqual(Attachment.objects.get().file.read(), b"%PDF-1.7 hello")
+        self.assertEqual(SiteSettings.load().site_name, "Before")
+        self.assertFalse(inventory.exists())
+
+    def test_partial_backups_on_the_command_line(self):
+        def ctl(*args, stdin=""):
+            out = io.StringIO()
+            with mock.patch("sys.stdin", io.StringIO(stdin)):
+                call_command("ctl", *args, stdout=out)
+            return out.getvalue()
+
+        ctl("create-admin", "chief", "--password-stdin", stdin=f"{PASSWORD}\n")
+        ctl("site-name", "Jeddah")
+        inventory = ctl("backup", "inventory").split()[-1]
+        config = ctl("backup", "config", "--passphrase-stdin", stdin="a long passphrase\n").split()[-1]
+        services.delete_item(CLI, self.item)
+        ctl("site-name", "Changed")
+        ctl("restore-inventory", inventory, "--yes")
+        with self.assertRaises(CommandError):
+            ctl("restore-config", config, "--yes", "--passphrase-stdin", stdin="wrong passphrase\n")
+        ctl("restore-config", config, "--yes", "--passphrase-stdin", stdin="a long passphrase\n")
+        self.assertEqual(Item.objects.get().name, "Original")
+        self.assertEqual(ctl("site-name").strip(), "Jeddah")
 
     def test_browser_request_is_carried_out_by_the_scheduler(self):
         SiteSettings.load()

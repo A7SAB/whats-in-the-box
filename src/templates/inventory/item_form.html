@@ -3,22 +3,34 @@
 <h1 dir="auto">{% if item %}Edit {{ heading }}{% else %}Add item{% endif %}</h1>
 {% include "partials/form_errors.html" %}
 {% if not has_locations %}<p class="notice notice-info">{% icon "map-pin" %}<span>There are no locations yet, so there is nowhere to put this item. {% if caps|can:"locations.manage" %}<a href="{% url 'location_new' %}">Create a location</a> first.{% else %}Ask an administrator to create one.{% endif %}</span></p>{% endif %}
-<form method="post" class="panel" novalidate>{% csrf_token %}{{ form.version }}
+<form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}{{ form.version }}
+  <fieldset><legend>Category</legend>
+    <div class="tiles">{% for c in form.categories %}<label class="tile"><input type="radio" name="category" value="{{ c.pk }}" data-type="{{ c.default_type_id|default:'' }}"{% if form.category.value|stringformat:"s" == c.pk|stringformat:"s" %} checked{% endif %}><span class="tile-card">{% chip c "chip-lg" %}<span dir="auto">{{ c.name }}</span></span></label>{% endfor %}
+    {% if form.new_category %}<label class="tile"><input type="radio" name="category" value="new"{% if form.category.value == "new" %} checked{% endif %}><span class="tile-card"><span class="chip chip-lg chip-new">{% icon "plus" %}</span><span>New category</span></span></label>{% endif %}</div>
+    {% for e in form.category.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  </fieldset>
+  {% if form.new_category %}<div class="grid-2 new-category" data-new-category>{% field form.new_category %}{% field form.new_category_image "A photo or picture for the new category." %}</div>{% endif %}
+  <div class="grid-2">
+    <div class="field{% if form.group.errors %} has-error{% endif %}" data-group><label for="id_group">Group <span class="optional">optional</span></label><select name="group" id="id_group"><option value="">General</option>{% for c, groups in form.sections %}<optgroup label="{{ c.name }}" data-category="{{ c.pk }}">{% for g in groups %}<option value="{{ g.pk }}"{% if form.group.value|stringformat:"s" == g.pk|stringformat:"s" %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>{% for e in form.group.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+    <div class="field{% if form.type.errors %} has-error{% endif %}"><label for="id_type">Object type</label><select name="type" id="id_type">{% for t in form.types %}<option value="{{ t.pk }}" data-rules="{{ t|rules }}"{% if t.one_of_a_kind %} data-single{% endif %} data-about="{{ t.description }}"{% if form.type.value|stringformat:"s" == t.pk|stringformat:"s" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select><p class="field-help" data-type-about></p>{% for e in form.type.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  </div>
   {% field form.name %}
-  <div class="pair">{% field form.group %}{% field form.unit %}</div>
-  <datalist id="units"><option value="pcs"><option value="box"><option value="pack"><option value="roll"><option value="metres"><option value="set"><option value="pair"></datalist>
+  <div data-needed></div>
+  {% for kind, fields in form.own_details %}<fieldset class="own" data-own="{{ kind.pk }}"><legend>Details for “{{ kind.name }}”</legend><div class="grid-2">{% for f in fields %}{% field f %}{% endfor %}</div></fieldset>{% endfor %}
   {% if stock is not None %}
-  <fieldset data-stock-rows><legend>Where it is, and how many</legend>
+  <fieldset data-rows="stock"><legend>Where it is, and how many</legend>
     {{ stock.management_form }}
     {% for error in stock.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     {% for row in stock %}{% include "inventory/stock_row.html" %}{% endfor %}
     <template>{% include "inventory/stock_row.html" with row=stock.empty_form %}</template>
     <button type="button" class="btn btn-outline-primary btn-sm needs-js" data-add-row hidden>{% icon "plus" %} Another location</button>
   </fieldset>{% endif %}
-  {% field form.description %}
-  <details class="more"{% if form.more_open %} open{% endif %}><summary>More details <span class="optional">all optional</span></summary>
-    <div class="grid-2">{% for f in form.more_fields %}{% field f "" %}{% endfor %}</div></details>
+  {% if form.photo %}{% field form.photo %}{% endif %}
+  <details class="more"{% if form.more_open %} open{% endif %}><summary>More details</summary>
+    <div class="grid-2" data-optional>{% for f in form.typed_fields %}<div data-rule="{{ f.name }}">{% if f.name == "serial_number" and not item %}{% field f "Adding several devices? Enter one serial number per line." %}{% else %}{% field f %}{% endif %}</div>{% endfor %}</div>
+    <div class="grid-2">{% field form.unit %}{% field form.low_stock_at %}</div>{% field form.notes %}
+    <datalist id="units"><option value="pcs"><option value="box"><option value="pack"><option value="roll"><option value="metres"><option value="set"><option value="pair"></datalist></details>
   <div class="actions"><button class="btn btn-primary">{% if item %}Save changes{% else %}Add item{% endif %}</button>
-    {% if not item %}<button class="btn btn-outline-primary" name="another" value="1">Add and start another</button>{% endif %}
+    {% if not item %}<button class="btn btn-outline-primary" name="another" value="1">Add, then add a similar one</button>{% endif %}
     <a class="btn btn-link" href="{% if item %}{% url 'item' item.pk %}{% else %}{% url 'catalogue' %}{% endif %}">Cancel</a></div>
 </form></div>{% endblock %}

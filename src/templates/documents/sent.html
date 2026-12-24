@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Sent reports{% endblock %}
+{% block content %}<h1>Emails you've sent</h1>
+{% if emails %}<table class="plain"><thead><tr><th scope="col">When</th><th scope="col">To</th><th scope="col">Subject</th><th scope="col">Status</th></tr></thead><tbody>{% for e in emails %}<tr><td data-label="When">{{ e.created_at|date:"j M Y, H:i" }}</td><td data-label="To">{{ e.to|join:", " }}</td><td data-label="Subject" dir="auto">{{ e.subject }}</td><td data-label="Status"{% if e.status == "failed" %} class="is-out"{% endif %}>{{ e.get_status_display }}{% if e.error and e.status != "sent" %}<span class="quiet">{% if e.status == "waiting" %}Will try again. {% endif %}{{ e.error }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty"><h2>Nothing sent yet</h2></div>{% endif %}<p><a href="{% url 'report' %}">Back to the report</a></p>{% endblock %}

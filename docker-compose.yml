@@ -13,11 +13,11 @@ x-app: &app
   <<: *hardening
   # Built on this server, never downloaded.
   build: .
-  image: branch-inventory:1.1.1
+  image: branch-inventory:1.2.0
   read_only: true
   tmpfs: ["/tmp:size=64m,mode=1777"]
   pids_limit: 200
-  mem_limit: 512m
+  mem_limit: 768m
   environment: &app-env
     SITE_HOST: ${SITE_HOST:?Run scripts/setup.sh first}
     HTTPS_PORT: ${HTTPS_PORT:-443}
@@ -26,6 +26,10 @@ x-app: &app
     SESSION_ABSOLUTE_HOURS: ${SESSION_ABSOLUTE_HOURS:-12}
     HSTS_SECONDS: ${HSTS_SECONDS:-31536000}
     WEB_WORKERS: ${WEB_WORKERS:-2}
+    # Empty when email is off. The web container only needs to know that it is on.
+    MAIL_HOST: ${MAIL_HOST:-}
+    # Font tools want a writable cache; the rest of the container is read-only.
+    XDG_CACHE_HOME: /tmp/cache
     DB_HOST: db
     DB_NAME: inventory
     DB_USER: inventory
@@ -101,6 +105,30 @@ services:
       retries: 3
       start_period: 1m
 
+  # Sends report emails. Started only when MAIL_HOST is set (scripts/setup.sh turns the
+  # "email" profile on). It alone has a way out, and it has no open ports or files.
+  mailer:
+    <<: *app
+    profiles: [email]
+    command: ["python", "manage.py", "run_mailer"]
+    environment:
+      <<: *app-env
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_SECURITY: ${MAIL_SECURITY:-starttls}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_PASSWORD_FILE: /run/secrets/mail_password
+    secrets: [db_password, django_secret_key, field_encryption_key, mail_password]
+    networks: [data, outside]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time()-os.path.getmtime('/tmp/mailer-heartbeat') > 300)"]
+      interval: 1m
+      timeout: 5s
+      retries: 3
+      start_period: 1m
+
   proxy:
     <<: *hardening
     image: caddy:2-alpine
@@ -127,6 +155,7 @@ services:
 
 networks:
   edge:
+  outside:
   # "internal" networks have no route out, so the app and database can't call the internet.
   app: {internal: true}
   data: {internal: true}
@@ -142,3 +171,4 @@ secrets:
   db_password: {file: ./secrets/db_password}
   django_secret_key: {file: ./secrets/django_secret_key}
   field_encryption_key: {file: ./secrets/field_encryption_key}
+  mail_password: {file: ./secrets/mail_password}

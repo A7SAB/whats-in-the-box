@@ -1,6 +1,6 @@
-# Branch Inventory
+<img src="src/static/logo-wordmark.svg" alt="What's in the Box" width="420">
 
-A small, self-hosted web application that answers three questions for the people in a branch: what do we have, how many, and where is it?
+A small, self-hosted inventory for a company branch. It answers three questions for the people in a branch: what do we have, how many, and where is it?
 
 It runs on one Linux server with Docker, works without internet access once installed, and needs no outside services.
 
@@ -10,7 +10,12 @@ It runs on one Linux server with Docker, works without internet access once inst
 - Keeps stock in several places per item, with low-stock warnings, photos and PDFs.
 - Gives every shelf, box and drawer a number and a QR label. Scan it with a phone to put, take or check.
 - Has four roles, from View Only to Administrator, and lets you make your own. Adds optional two-step sign-in and an audit log that can't be edited.
-- Backs itself up daily, and imports and exports CSV.
+- Knows object types: a device must have its serial number, a box of pens needn't.
+- Prints labels at the size you choose and builds A4 reports, with a preview, print and email.
+- Tracks what is on loan, to whom, and when it is due back.
+- Backs itself up daily. The inventory and the server configuration can also be saved and restored separately.
+- Imports and exports CSV.
+- Shows your own name and logo.
 - Offers seven colour themes in light and dark, seven fonts and four text sizes.
 
 ## Install
@@ -49,13 +54,17 @@ If you have your own certificate, save it as `certs/site.crt` and `certs/site.ke
 | See that everything is well | `./inventoryctl health` and `docker compose ps` |
 | Read the logs | `docker compose logs -f web` |
 | Back up now | `./inventoryctl backup create` |
+| Save the server's own files | `./scripts/backup-server-files.sh` |
 | Update to a new version | replace the files, then `./scripts/update.sh` |
 | Stop, keeping all data | `docker compose down` |
 
 Never add `-v` to `docker compose down`: that deletes the database.
 
+The folder, containers and data volumes are still called `branch-inventory`, the project's first name, so that updates keep their data.
+
 ## Guides
 
+- [Handover: state of the project](HANDOVER.md)
 - [Architecture, database, permissions and risks](docs/architecture.md)
 - [User guide](docs/user-guide.md)
 - [Administrator guide](docs/admin-guide.md)

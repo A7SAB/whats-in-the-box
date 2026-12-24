@@ -1,0 +1,50 @@
+from django import forms
+from django.utils import timezone
+
+from . import paper, reports
+
+
+class ReportForm(forms.Form):
+    title = forms.CharField(max_length=100)
+    details = forms.MultipleChoiceField(label="Details to include", required=False, widget=forms.CheckboxSelectMultiple,
+                                        choices=[(key, label) for key, label, _ in reports.DETAILS])
+    group_by = forms.ChoiceField(label="Group by", choices=reports.GROUPINGS)
+    layout = forms.ChoiceField(label="Layout", choices=[("table", "Table"), ("cards", "One block per item")])
+    orientation = forms.ChoiceField(label="Paper", choices=[
+        ("auto", "A4, best fit"), ("portrait", "A4 upright"), ("landscape", "A4 sideways")])
+    tick_boxes = forms.BooleanField(label="Empty tick box beside every item, for checking by hand", required=False)
+    signature = forms.BooleanField(label="Lines for name, signature and date at the end", required=False)
+    message = forms.CharField(label="Text under the title", max_length=600, required=False,
+                              widget=forms.Textarea(attrs={"rows": 2}))
+
+    @staticmethod
+    def defaults():
+        return {"title": f"Inventory report {timezone.localdate():%d %B %Y}", "group_by": "type", "layout": "table",
+                "orientation": "auto", "tick_boxes": False, "signature": False, "message": "",
+                "details": [key for key, _, on in reports.DETAILS if on]}
+
+
+class LabelForm(forms.Form):
+    width = forms.DecimalField(label="Width in mm", min_value=paper.MIN_WIDTH, max_value=paper.MAX_WIDTH,
+                               max_digits=4, decimal_places=1, widget=forms.NumberInput(attrs={"step": "1"}))
+    height = forms.DecimalField(label="Height in mm", min_value=paper.MIN_HEIGHT, max_value=paper.MAX_HEIGHT,
+                                max_digits=4, decimal_places=1, widget=forms.NumberInput(attrs={"step": "1"}))
+    show = forms.MultipleChoiceField(label="Print on the label", required=False, widget=forms.CheckboxSelectMultiple,
+                                     choices=[("number", "Box number"), ("serial", "Serial number"),
+                                              ("model", "Brand and model"), ("place", "Room or location"),
+                                              ("category", "Category"), ("site", "Site name")])
+    copies = forms.IntegerField(label="Copies of each", min_value=1, max_value=20)
+    skip = forms.IntegerField(label="Labels already used on the first sheet", min_value=0, max_value=100)
+    cut_lines = forms.BooleanField(label="Cutting lines", required=False)
+
+    @staticmethod
+    def defaults():
+        return {"width": 95, "height": 55, "show": ["number", "serial", "model", "place"], "copies": 1, "skip": 0,
+                "cut_lines": True}
+
+
+class EmailForm(forms.Form):
+    to = forms.CharField(label="To", max_length=1000, widget=forms.TextInput(attrs={
+        "inputmode": "email", "autocapitalize": "none", "placeholder": "name@example.com, another@example.com"}))
+    subject = forms.CharField(max_length=150)
+    body = forms.CharField(label="Message", max_length=4000, widget=forms.Textarea(attrs={"rows": 4}))

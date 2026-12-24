@@ -1,23 +1,28 @@
 from django import forms
 
+from . import services
 from .csv_io import read_text
 from .icons import CATEGORY_ICONS
-from .models import COLOURS, Category, Group, Item, Location
+from .models import COLOURS, Category, Group, Item, ItemType, Location, TypeField
 from .services import MAX_QUANTITY
 
+PICTURES = "image/jpeg,image/png,image/webp"
 
-def group_choices(current=None):
-    """Groups listed under their category, so one choice settles both."""
+
+def group_sections(current=None):
+    """[(category, [groups])], with the groups that can be chosen."""
     groups = Group.objects.active().filter(category__is_archived=False).select_related("category")
     if current:
         groups = groups | Group.objects.filter(pk=current.pk).select_related("category")
     sections = {}
     for group in groups:
-        sections.setdefault(group.category.name, []).append((group.pk, group.name))
-    return [("", "Choose a group")] + [(name, options) for name, options in sections.items()]
+        sections.setdefault(group.category, []).append(group)
+    return list(sections.items())
 
 
 class ItemForm(forms.ModelForm):
+    """Collects the input. What is required depends on the object type, and the service decides that."""
+
     class Meta:
         model = Item
         fields = ["name", "group", "unit", "description", "manufacturer", "model_number", "part_number",
@@ -30,24 +35,93 @@ class ItemForm(forms.ModelForm):
         }
 
     version = forms.IntegerField(widget=forms.HiddenInput, required=False)
+    category = forms.CharField(required=False)
+    new_category = forms.CharField(label="Name of the new category", max_length=80, required=False)
+    new_category_image = forms.FileField(label="Picture", required=False,
+                                         widget=forms.FileInput(attrs={"accept": PICTURES}))
+    type = forms.ModelChoiceField(ItemType.objects.none(), label="Object type", empty_label=None)
+    photo = forms.FileField(label="Photo of the item", required=False,
+                            widget=forms.FileInput(attrs={"accept": PICTURES}))
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["group"].label = "Category and group"
-        self.fields["group"].choices = group_choices(self.instance.group if self.instance.pk else None)
-        if self.instance.pk:
-            self.fields["version"].initial = self.instance.version
+        self.actor, item = actor, self.instance if self.instance.pk else None
+        self.fields["group"].required = False
+        self.sections = group_sections(item.group if item else None)
+        self.fields["group"].queryset = Group.objects.filter(
+            pk__in=[group.pk for _, groups in self.sections for group in groups]).select_related("category")
+        self.types = list((ItemType.objects.active() | ItemType.objects.filter(pk=item.type_id if item else None))
+                          .prefetch_related("fields"))
+        self.fields["type"].queryset = ItemType.objects.filter(pk__in=[t.pk for t in self.types])
+        self.fields["notes"].required = False
+        if item:
+            self.fields["version"].initial = item.version
+            self.fields["category"].initial = str(item.group.category_id)
+            self.fields["type"].initial = item.type_id
+            del self.fields["photo"]
+        else:
+            self.fields["type"].initial = services.general_type().pk
+            self.fields["serial_number"] = forms.CharField(
+                label="Serial number", required=False, max_length=6000, widget=forms.Textarea(attrs={"rows": 1}))
+        if not actor.can("catalogue.manage"):
+            del self.fields["new_category"], self.fields["new_category_image"]
+        else:
+            self.fields["new_category"].must = True
+        for kind in self.types:
+            for own in kind.fields.all():
+                widget = forms.DateInput(attrs={"type": "date"}) if own.kind == "date" else forms.TextInput(
+                    attrs={"inputmode": "decimal"} if own.kind == "number" else {})
+                self.fields[f"x_{own.key}"] = forms.CharField(
+                    label=own.label, required=False, max_length=200, widget=widget,
+                    initial=item.extra.get(own.key, "") if item else "")
+                # Only required while this type is chosen, so the service checks it. This is for the label.
+                self.fields[f"x_{own.key}"].must = own.required
 
-    MORE = ["manufacturer", "model_number", "part_number", "serial_number", "low_stock_at", "notes"]
+    TYPED = ItemType.RULES
 
-    def more_fields(self):
-        return [self[name] for name in self.MORE]
+    def typed_fields(self):
+        return [self[name] for name in self.TYPED]
 
     def more_open(self):
-        return any(self[name].value() not in (None, "") or self[name].errors for name in self.MORE)
+        return any(self[name].value() not in (None, "") or self[name].errors
+                   for name in [*self.TYPED, "notes", "low_stock_at"])
+
+    def own_details(self):
+        """[(type, [fields])] for the parts of the form that belong to one type."""
+        return [(kind, [self[f"x_{own.key}"] for own in kind.fields.all()]) for kind in self.types if kind.fields.all()]
+
+    def categories(self):
+        current = self.instance.group.category_id if self.instance.pk else None
+        return Category.objects.active() | Category.objects.filter(pk=current)
+
+    def clean(self):
+        data = super().clean()
+        choice, group = data.get("category", ""), data.get("group")
+        if choice == "new" and "new_category" in self.fields:
+            if not data.get("new_category"):
+                self.add_error("new_category", "Give the new category a name.")
+        elif group is None:
+            if not choice.isascii() or not choice.isdigit():
+                self.add_error("category", "Choose a category.")
+            else:
+                # No group chosen: “General” is the obvious place, else the first one.
+                options = Group.objects.active().filter(category=choice)
+                data["group"] = options.filter(name__iexact="General").first() or options.first()
+                if data["group"] is None:
+                    self.add_error("group", "This category has no groups. Add one first.")
+        elif choice.isdigit() and str(group.category_id) != choice:
+            self.add_error("group", "This group belongs to another category. Choose the group again.")
+        return data
+
+    def serials(self):
+        """Serial numbers, one per line. Each becomes an item of its own."""
+        lines = [line.strip() for line in self.cleaned_data.get("serial_number", "").splitlines()]
+        return [line for line in lines if line] or [""]
 
     def values(self):
-        return {name: self.cleaned_data[name] for name in self.Meta.fields}
+        values = {name: self.cleaned_data[name] for name in self.Meta.fields}
+        extra = {name[2:]: value for name, value in self.cleaned_data.items() if name.startswith("x_")}
+        return {**values, "type": self.cleaned_data["type"], "extra": extra}
 
     def _post_clean(self):
         # The service validates and saves; the form only collects the input.
@@ -84,11 +158,14 @@ class StockFormSet(forms.BaseFormSet):
                 if f.cleaned_data.get("location") and not f.cleaned_data.get("DELETE")]
 
 
-def stock_formset(data=None, item=None):
+def stock_formset(data=None, item=None, like=None):
+    """`like` is a similar item, whose location is suggested for the new one."""
     rows = [{"location": s.location_id, "quantity": s.quantity} for s in item.stock.all()] if item else []
+    if like and data is None and (first := like.stock.first()):
+        rows = [{"location": first.location_id}]
     factory = forms.formset_factory(StockRowForm, formset=StockFormSet, extra=0 if rows else 1, can_delete=True,
                                     max_num=100, validate_max=True, absolute_max=120)
-    return factory(data, prefix="stock", initial=rows, keep=[r["location"] for r in rows])
+    return factory(data, prefix="stock", initial=rows, keep=[r["location"] for r in rows] if item else ())
 
 
 class AdjustForm(forms.Form):
@@ -110,8 +187,12 @@ class MoveForm(AdjustForm):
 class CategoryForm(forms.ModelForm):
     class Meta:
         model = Category
-        fields = ["name", "icon", "colour"]
+        fields = ["name", "icon", "colour", "default_type"]
 
+    image = forms.FileField(label="Picture", required=False, widget=forms.FileInput(attrs={"accept": PICTURES}))
+    remove_image = forms.BooleanField(label="Remove the picture and use the icon", required=False)
+    default_type = forms.ModelChoiceField(ItemType.objects.active(), label="Usual object type", required=False,
+                                          empty_label="No preference")
     icon = forms.ChoiceField(choices=[(i, i.replace("-", " ")) for i in CATEGORY_ICONS], initial="package")
     colour = forms.ChoiceField(choices=COLOURS, initial="slate")
 
@@ -129,6 +210,33 @@ class LocationForm(forms.ModelForm):
         model = Location
         fields = ["kind", "room", "spot"]
         widgets = {"room": forms.TextInput(attrs={"list": "rooms", "autocomplete": "off"})}
+
+
+class TypeForm(forms.ModelForm):
+    class Meta:
+        model = ItemType
+        fields = ["name", "description", "one_of_a_kind", *(f"need_{name}" for name in ItemType.RULES)]
+
+
+class TypeFieldForm(forms.Form):
+    id = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    label = forms.CharField(label="Name of the detail", max_length=40)
+    kind = forms.ChoiceField(label="Kind", choices=TypeField.Kind.choices)
+    required = forms.BooleanField(label="Must be filled in", required=False)
+
+
+def type_fields_formset(data=None, kind=None):
+    initial = [{"id": f.pk, "label": f.label, "kind": f.kind, "required": f.required}
+               for f in kind.fields.all()] if kind else []
+    factory = forms.formset_factory(TypeFieldForm, extra=0, can_delete=True, max_num=12, validate_max=True,
+                                    absolute_max=20)
+    return factory(data, prefix="own", initial=initial)
+
+
+class LendForm(AdjustForm):
+    person = forms.CharField(label="Who is it for", max_length=120, widget=forms.TextInput(
+        attrs={"autocomplete": "off", "list": "borrowers"}))
+    due = forms.DateField(label="Due back", required=False, widget=forms.DateInput(attrs={"type": "date"}))
 
 
 class NumberedForm(forms.Form):

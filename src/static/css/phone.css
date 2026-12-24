@@ -65,3 +65,17 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
 .is-none { display: none !important; }
 .big-count strong { overflow-wrap: anywhere; font-size: 2.6rem; }
 .place-qty { overflow-wrap: anywhere; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+.own-row { grid-template-columns: minmax(0, 1fr) !important; }
+.own-row .remove-row { margin-top: 0; padding-bottom: .4rem; }
+.has-pick tr { grid-template-columns: 2.75rem minmax(0, 1fr) fit-content(33vw); }
+.stocklist .cell-pick { width: auto; grid-row: 1; }
+.stocklist .cell-where { grid-column: 1 / -1; }
+.pickbar { margin-inline: -1rem; border-inline: 0; }
+.pick-count { flex-basis: 100%; }
+.pickbar.has-picks .pick-count { flex-basis: 6rem; }
+.pickbar .btn { flex: 1; }
+#picked:not(.has-picks) .btn:not(.pick-everything) { display: none; }
+.picture-field { align-items: flex-start; }
+.cell-qty { white-space: normal; max-width: 38vw; overflow-wrap: anywhere; }
+[data-font="dyslexic"][data-size="larger"] .cell-item .chip { display: none; }

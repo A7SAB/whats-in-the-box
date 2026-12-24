@@ -6,10 +6,10 @@ running lives in core.models.SiteSettings.
 """
 from pathlib import Path
 
-from .env import env, env_bool, secret
+from .env import env, env_bool, optional_secret, secret
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 
 DEBUG = env_bool("DJANGO_DEBUG", False)
 SECRET_KEY = secret("DJANGO_SECRET_KEY")
@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "accounts",
     "audit",
     "inventory",
+    "documents",
 ]
 
 MIDDLEWARE = [
@@ -145,9 +146,30 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
                     if not DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+# Large uploads are parked next to the media, because /tmp is small in the container.
+_incoming = Path(MEDIA_ROOT) / "incoming"
+try:
+    _incoming.mkdir(parents=True, exist_ok=True)
+    FILE_UPLOAD_TEMP_DIR = str(_incoming)
+except OSError:
+    pass  # containers without the media volume (migrate, mailer) never receive uploads
+MAX_RESTORE_MB = 1024
 MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "10"))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # form data; files have their own limit
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 2000
+
+# --- Email ------------------------------------------------------------------
+# Only used for sending reports. The web container just queues them; the "mailer"
+# container, which exists only when email is switched on, delivers them.
+EMAIL_HOST = env("MAIL_HOST")
+MAIL_ENABLED = bool(EMAIL_HOST)
+EMAIL_PORT = int(env("MAIL_PORT", "587"))
+EMAIL_HOST_USER = env("MAIL_USER")
+EMAIL_HOST_PASSWORD = optional_secret("MAIL_PASSWORD")
+EMAIL_USE_TLS = env("MAIL_SECURITY", "starttls") == "starttls"
+EMAIL_USE_SSL = env("MAIL_SECURITY", "starttls") == "ssl"
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = env("MAIL_FROM", "inventory@localhost")
 
 # --- Language and time ----------------------------------------------------
 LANGUAGE_CODE = "en-gb"
@@ -161,7 +183,9 @@ LOGGING = {
     "formatters": {"line": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "line"}},
     "root": {"handlers": ["console"], "level": "INFO"},
-    "loggers": {"django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+    "loggers": {
+        "fontTools": {"level": "WARNING"}, "weasyprint": {"level": "ERROR"},
+        "django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
 }
 SILENCED_SYSTEM_CHECKS = [
     "auth.W004",  # usernames are unique regardless of case, through a database constraint

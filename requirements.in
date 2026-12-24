@@ -8,3 +8,5 @@ whitenoise~=6.12         # serves hashed static files, no CDN
 Pillow                   # re-encodes uploaded images
 pyotp~=2.12              # TOTP codes
 segno~=1.6               # QR codes, generated locally
+weasyprint               # A4 reports and labels as PDF, with proper Arabic text
+pypdfium2                # shows the finished PDF pages as pictures in the preview

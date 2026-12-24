@@ -29,6 +29,7 @@ Passwords are typed at a prompt, or piped in with `--password-stdin`. They are n
 ./inventoryctl location add-boxes --room "IT Storage Room" --count 10
 ./inventoryctl location list
 ./inventoryctl item add --name "Catalyst 9200" --category Switches --room "IT Storage Room" --spot "Shelf A2" --quantity 2
+./inventoryctl item add --name "FortiGate 60F" --category Firewalls --type Device --manufacturer Fortinet --model-number FG-60F --serial-number FGT60F123 --room "Network Cabinet" --quantity 1
 ./inventoryctl item list cisco
 ./inventoryctl item show 12
 ./inventoryctl item edit 12 --manufacturer Cisco
@@ -59,6 +60,11 @@ An import is all or nothing. Rows with the same name, group, model, part and ser
 ./inventoryctl backup list
 ./inventoryctl backup verify inventory-20260101-020000.tar
 ./inventoryctl restore inventory-20260101-020000.tar
+./inventoryctl backup inventory
+./inventoryctl backup config
+./inventoryctl restore-inventory inventory-only-20260101-120000.zip
+./inventoryctl restore-config server-20260101-120000.config
+./inventoryctl site-name "Example Branch"
 ```
 
 `health` ends with an error code when something is broken, so a monitoring tool can use it. Commands work from cron. Add `--yes` to skip the questions that `item delete` and `restore` ask.

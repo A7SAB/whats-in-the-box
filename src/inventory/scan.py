@@ -1,6 +1,4 @@
 """What opens when someone scans the QR label on a box, drawer or shelf."""
-import segno
-from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -103,25 +101,6 @@ def place_check(request, number):
 
 
 # --- Labels -----------------------------------------------------------------
-
-def label_address(request, spot):
-    path = reverse("place", args=[spot.pk])
-    return request.build_absolute_uri(path) if settings.DEBUG else f"{settings.PUBLIC_URL}{path}"
-
-
-@needs("locations.manage")
-@require_safe
-def labels(request):
-    """A printable sheet of QR labels for chosen locations, one room, or everything."""
-    spots = Location.objects.active()
-    if numbers := [int(n) for n in request.GET.getlist("n") if n.isascii() and n.isdigit() and len(n) < 10]:
-        spots = spots.filter(pk__in=numbers)
-    elif room := request.GET.get("room"):
-        spots = spots.filter(room=room)
-    sheet = [{"place": s, "qr": segno.make(label_address(request, s), error="m", micro=False).svg_inline(
-        border=2, dark="#000", omitsize=True)} for s in spots.order_by("pk")[:300]]
-    return render(request, "scan/labels.html", {"sheet": sheet, "section": "locations"})
-
 
 @needs("locations.manage")
 def add_numbered(request):

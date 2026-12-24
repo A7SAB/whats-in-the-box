@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Labels{% endblock %}
+{% block content %}<div class="page-head"><h1>Labels for {{ count|commas }} thing{{ count|pluralize }}</h1></div>{% include "partials/form_errors.html" %}
+<div class="builder"><form method="post" class="panel" novalidate data-label-form data-max-width="{{ paper.MAX_WIDTH }}" data-max-height="{{ paper.MAX_HEIGHT }}" data-gap="{{ paper.GAP }}">{% csrf_token %}
+<fieldset><legend>Size</legend><div class="sizes needs-js" hidden>{% for name, w, h in presets %}<button type="button" class="btn btn-outline-primary btn-sm" data-size="{{ w }}x{{ h }}">{{ name }}</button>{% endfor %}</div>
+<div class="pair-even">{% field form.width %}{% field form.height %}</div>
+<p class="field-help">From {{ paper.MIN_WIDTH }} × {{ paper.MIN_HEIGHT }} mm, so phones can still read the code, up to {{ paper.MAX_WIDTH }} × {{ paper.MAX_HEIGHT }} mm, the most that fits on A4. <strong data-fits></strong></p></fieldset>
+<fieldset><legend>Print on the label</legend><div class="ticks">{% for box in form.show %}<label>{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div><p class="field-help">The name and the QR code are always there.</p></fieldset>
+<div class="pair-even">{% field form.copies %}{% field form.skip %}</div>{% field form.cut_lines %}
+<button class="btn btn-primary btn-wide">Update the preview</button><p class="field-help">When you print, choose A4 and 100% or “Actual size”.</p></form>
+{% include "documents/preview.html" %}</div>{% endblock %}

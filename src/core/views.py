@@ -1,21 +1,31 @@
+import json
+import uuid
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
+from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import Count, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST, require_safe
 
+from accounts import throttle, twofactor
+from accounts.forms import PasswordOnlyForm
 from accounts.models import User
 from audit.log import diff, record, snapshot
-from inventory.models import Category, Item, Stock
+from inventory.models import Category, Item, Loan, Stock
+from inventory.uploads import clean_logo
 
-from . import backups
+from . import archives, backups
 from .appearance import DENSITIES, FONTS, MODES, TEXT_SIZES, THEMES
-from .forms import AppearanceForm, SettingsForm
-from .models import BackupJob, SiteSettings
+from .forms import AppearanceForm, LogoForm, PassphraseForm, RestoreForm, SettingsForm
+from .models import BackupJob, RestoreJob, SiteSettings
 from .web import attempt, needs
 
 
@@ -64,6 +74,8 @@ def dashboard(request):
         "unsorted": SiteSettings.load().unsorted_group,
         "unsorted_count": items.filter(group=SiteSettings.load().unsorted_group_id or 0).count()
         if request.actor.can("items.edit") else 0,
+        "overdue": Loan.objects.open().filter(due__lt=timezone.localdate()).select_related("item")[:8],
+        "lent_count": Loan.objects.open().count(),
         "low": low[:8], "low_count": low.count(),
     })
 
@@ -105,6 +117,7 @@ ADMIN_PAGES = [  # capability, url name, icon, label
     ("users.manage", "users", "users", "Users"),
     ("roles.manage", "roles", "shield-check", "Roles"),
     ("catalogue.manage", "categories", "layers", "Categories and groups"),
+    ("catalogue.manage", "types", "tag", "Object types"),
     ("locations.manage", "locations", "map-pin", "Locations"),
     ("audit.view", "audit", "history", "Audit log"),
     ("backups.manage", "backups", "database-backup", "Backups"),
@@ -120,21 +133,59 @@ def administration(request):
     return forbidden(request)
 
 
+def _change_logo(site, logo_form):
+    """Returns the audit entry for a changed logo, if any."""
+    upload, remove = logo_form.cleaned_data["logo"], logo_form.cleaned_data["remove_logo"]
+    if not upload and not (remove and site.logo):
+        return {}
+    old, had = site.logo.name, bool(site.logo)
+    if upload:
+        site.logo.save("logo", clean_logo(upload), save=False)
+    else:
+        site.logo = ""
+    site.save(update_fields=["logo"])
+    if old:
+        transaction.on_commit(lambda: site.logo.storage.delete(old))
+    return {"logo": ["own" if had else "standard", "own" if upload else "standard"]}
+
+
+@login_not_required
+@require_safe
+def logo(request):
+    """The site's own logo. Public, because the sign-in page shows it."""
+    site = SiteSettings.load()
+    if not site.logo:
+        raise Http404
+    try:
+        stream = site.logo.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404 from exc
+    response = FileResponse(stream, content_type="image/png")
+    response.headers["Cache-Control"] = "public, max-age=2592000"
+    return response
+
+
 @needs("settings.manage")
 def settings_page(request):
     site = SiteSettings.load()
     fields = SettingsForm().fields.keys()
     before = snapshot(site, fields)
     form = SettingsForm(request.POST or None, instance=site)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            site = form.save()
-            changes = diff(before, snapshot(site, fields))
-            if changes:
-                record(request.actor, "settings.updated", site, changes)
-        messages.success(request, "Settings saved.")
-        return redirect("settings")
-    return render(request, "manage/settings.html", {"form": form, "section": "settings"})
+    logo_form = LogoForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid() & logo_form.is_valid():
+        try:
+            with transaction.atomic():
+                site = form.save()
+                changes = {**diff(before, snapshot(site, fields)), **_change_logo(site, logo_form)}
+                if changes:
+                    record(request.actor, "settings.updated", site, changes)
+        except ValidationError as exc:
+            logo_form.add_error("logo", exc)
+        else:
+            messages.success(request, "Settings saved.")
+            return redirect("settings")
+    return render(request, "manage/settings.html", {
+        "form": form, "logo_form": logo_form, "section": "settings", "version": settings.APP_VERSION})
 
 
 @needs("backups.manage")
@@ -144,7 +195,104 @@ def backups_page(request):
                 success="Backup requested. It starts within a few seconds; reload to see it.")
         return redirect("backups")
     return render(request, "manage/backups.html", {
-        "section": "backups", "backups": backups.list_backups(), "jobs": BackupJob.objects.all()[:8]})
+        "section": "backups", "backups": backups.list_backups(), "jobs": BackupJob.objects.all()[:8],
+        "restores": RestoreJob.objects.exclude(status="checked").defer("payload")[:5],
+        "full_control": _full_control(request), "passphrase_form": PassphraseForm(), "restore_form": RestoreForm()})
+
+
+def _full_control(request):
+    return all(request.actor.can(c) for c in ("backups.manage", "settings.manage", "users.manage", "roles.manage"))
+
+
+def _stamp():
+    return f"{timezone.localtime():%Y%m%d-%H%M%S}"
+
+
+@needs("backups.manage")
+@require_POST
+def inventory_backup(request):
+    """Part A: the whole inventory, readable and restorable."""
+    path = archives.export_inventory(request.actor)
+    stream = path.open("rb")
+    path.unlink()  # the open file stays readable until it has been sent
+    return FileResponse(stream, as_attachment=True, filename=f"inventory-only-{_stamp()}.zip",
+                        content_type="application/zip")
+
+
+@needs("backups.manage")
+@require_POST
+@sensitive_post_parameters()
+def config_backup(request):
+    """Part B: users, roles and settings, encrypted."""
+    form = PassphraseForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, " ".join(m for errors in form.errors.values() for m in errors))
+        return redirect("backups")
+    data = archives.export_config(request.actor, form.cleaned_data["passphrase"])
+    return HttpResponse(data, content_type="application/octet-stream", headers={
+        "Content-Disposition": f'attachment; filename="server-{_stamp()}.config"'})
+
+
+@needs("backups.manage")
+@require_POST
+@sensitive_post_parameters("passphrase")
+def restore_upload(request):
+    """Check an uploaded backup from start to finish. Nothing changes yet."""
+    form = RestoreForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, "Choose a backup file first.")
+        return redirect("backups")
+    upload, parked = form.cleaned_data["file"], None
+    try:
+        if upload.size > settings.MAX_RESTORE_MB * 1024 * 1024:
+            raise archives.ArchiveError("This file is too large to restore in the browser. Use the command line.")
+        head = upload.read(len(archives.MAGIC))
+        upload.seek(0)
+        if head == archives.MAGIC:
+            if not _full_control(request):
+                raise archives.ArchiveError("Only an administrator can restore a configuration.")
+            content = archives.read_config(upload.read(), form.cleaned_data["passphrase"])
+            job = RestoreJob(kind="config", payload=twofactor.encrypt(json.dumps(content)),
+                             summary=archives.describe_config(content),
+                             made_at=content["created"])
+        else:
+            parked = archives.incoming() / f"{uuid.uuid4().hex}.zip"
+            with parked.open("wb") as target:
+                for chunk in upload.chunks():
+                    target.write(chunk)
+            manifest, _ = archives.read_inventory(parked)
+            job = RestoreJob(kind="inventory", upload=parked.name, summary=archives.describe_inventory(manifest),
+                             made_at=manifest["created"])
+    except ValidationError as exc:
+        if parked:
+            parked.unlink(missing_ok=True)
+        messages.error(request, " ".join(exc.messages))
+        return redirect("backups")
+    job.requested_by = request.user
+    job.save()
+    return redirect("restore_confirm", job.pk)
+
+
+@needs("backups.manage")
+@sensitive_post_parameters("password")
+def restore_confirm(request, pk):
+    job = get_object_or_404(RestoreJob.objects.defer("payload"), pk=pk, requested_by=request.user, status="checked")
+    form = PasswordOnlyForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        limits = throttle.code_limits(f"password-{request.user.pk}")
+        wait, _ = throttle.attempt(limits)
+        if wait:
+            form.add_error("password", "Too many attempts. Try again in 15 minutes.")
+        elif not request.user.check_password(form.cleaned_data["password"]):
+            form.add_error("password", "That isn't your password.")
+        else:
+            throttle.clear_after_success(limits)
+            RestoreJob.objects.filter(pk=job.pk, status="checked").update(status="requested")
+            record(request.actor, "backup.restore_requested", job, note=job.summary)
+            messages.success(request, "Restore started. A full backup is saved first. Reload this page to follow it.")
+            return redirect("backups")
+    return render(request, "manage/restore.html", {"job": job, "form": form, "section": "backups", "now_count": {
+        "items": Item.objects.count(), "users": User.objects.count()}})
 
 
 @needs("backups.manage")

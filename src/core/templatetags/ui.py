@@ -1,5 +1,6 @@
 from django import template
 from django.templatetags.static import static
+from django.urls import reverse
 from django.utils.html import format_html
 
 register = template.Library()
@@ -27,6 +28,12 @@ def query(context, **changes):
 @register.filter
 def can(caps, code):
     return code in caps
+
+
+@register.filter
+def rules(kind):
+    """An object type's rules, for the script on the item form."""
+    return " ".join(f"{name}:{need}" for name, need in kind.rules.items())
 
 
 @register.filter
@@ -77,3 +84,28 @@ def show(value):
 @register.filter
 def spaced(value):
     return str(value).replace("_", " ")
+
+
+@register.simple_tag
+def chip(category, extra=""):
+    """A category's picture, or its icon on its colour when it has none."""
+    if category.image:
+        version = category.image.name.rsplit("/", 1)[-1][:12]
+        return format_html('<span class="chip {}"><img src="{}?v={}" alt="" loading="lazy"></span>', extra,
+                           reverse("category_image", args=[category.pk]), version)
+    return format_html('<span class="chip {} c-{}">{}</span>', extra, category.colour, icon(category.icon))
+
+
+@register.filter
+def must_fill(kind):
+    names = [kind._meta.get_field(f"need_{name}").verbose_name.lower() for name, need in kind.rules.items()
+             if need == "required"]
+    return ", ".join(names + [f.label for f in kind.fields.all() if f.required]) or "nothing extra"
+
+
+@register.simple_tag(takes_context=True)
+def site_logo(context):
+    """The site's own logo, or the standard one. The name beside it is the text alternative."""
+    logo = context["site"].logo
+    address = f"{reverse('logo')}?v={logo.name[-12:]}" if logo else static("logo.svg")
+    return format_html('<img class="brand-mark" src="{}" alt="">', address)
