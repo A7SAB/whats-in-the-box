@@ -21,6 +21,3 @@ staticfiles/
 .coverage
 .ruff_cache/
 .DS_Store
-
-# --- Instructions for Claude on one computer. The shared ones are in AGENTS.md ---
-/CLAUDE.md

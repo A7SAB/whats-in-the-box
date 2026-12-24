@@ -11,7 +11,7 @@ tags: [history]
 
 **Why:** a new session with an agent, on any computer, should know how the project works, what was decided and what happened, without starting over.
 
-**What was done:** the folder `memory`, with colors for the graph in Obsidian. `AGENTS.md` tells agents to read it first and to update it with each change. `CLAUDE.md`, which makes Claude Code read those instructions by itself, stays on each computer and is ignored by git. A job on GitHub checks that the notes on the code match the code and that every link works.
+**What was done:** the folder `memory`, with colors for the graph in Obsidian. `AGENTS.md` tells agents to read it first and to update it with each change. `CLAUDE.md` makes Claude Code read those instructions by itself. A job on GitHub checks that the notes on the code match the code and that every link works.
 
 **Watch out:** the check can't see that a note written by hand is out of date, or that a note on the history is missing. That is up to whoever makes the change.
 
