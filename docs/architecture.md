@@ -32,7 +32,7 @@ Only the proxy publishes ports. The `app` and `data` networks have no route to t
 | Module | Contents |
 | --- | --- |
 | `accounts` | Users, roles, capabilities, sign-in, rate limits, two-step sign-in, remembered devices |
-| `inventory` | Categories, groups, locations, items, stock, files, search, CSV, scanning |
+| `inventory` | Categories, models, pieces, groups, locations, stock, saved filters, files, search, CSV, scanning |
 | `audit` | The append-only log |
 | `documents` | A4 reports and labels as PDF, their preview, the email queue |
 | `core` | Partial and full backups, settings, appearance, backups, scheduler, health, command line, security headers |
@@ -43,10 +43,11 @@ Rules live in `services.py` files. Views and the command line only collect input
 
 ```mermaid
 erDiagram
-  CATEGORY ||--o{ GROUP : has
-  GROUP ||--o{ ITEM : has
-  ITEM_TYPE ||--o{ ITEM : "sets rules for"
-  ITEM_TYPE ||--o{ TYPE_FIELD : has
+  CATEGORY ||--o{ PRODUCT : has
+  CATEGORY ||--o{ CATEGORY_FIELD : "asks for"
+  PRODUCT ||--o{ ITEM : "has as pieces"
+  GROUP }o--o{ ITEM : collects
+  USER ||--o{ SAVED_FILTER : keeps
   ITEM ||--o{ LOAN : "is lent as"
   ITEM ||--o{ STOCK : "is kept as"
   LOCATION ||--o{ STOCK : holds
@@ -61,15 +62,16 @@ erDiagram
 
 | Table | Main columns | Rules kept by the database |
 | --- | --- | --- |
-| item type | name, one_of_a_kind, what is asked for | name unique; can't be deleted while used |
-| type field | type, label, kind, required | label unique in its type |
+| product (a “model” on screen) | category, name, brand, model and part number, photo, unit, low_stock_at, next piece number, version | can't lose its category while used |
+| category field | category, label, kind, required | label unique in its category |
+| saved filter | user, name, query | |
 | loan | item, quantity, person, due, source, returned_at | at least one |
 | document, outgoing email | finished PDFs for a day; the email queue | |
 | restore job | an uploaded partial backup waiting for confirmation, encrypted if it is a configuration | |
-| category | name, icon, picture, colour, serial number rule, usual type, is_archived | name unique, ignoring case |
-| group | category, name, is_archived | unique in its category; category can't be deleted while used |
+| category | name, icon, picture, colour, followed by piece or counted, what is asked for, is_archived | name unique, ignoring case |
+| group | name, is_archived | name unique, ignoring case |
 | location | kind (place, box, drawer), room, spot, label code, checked_at, checked_by | room and spot unique together; its id is the number on the label and is never reused |
-| item | group, type, name, details of its type, description, unit, manufacturer, model, part and serial number, notes, low_stock_at, version | trigram indexes on every searched column |
+| item | product, piece number (empty when counted), serial number, groups, extra details, own description, notes, version | trigram indexes on every searched column |
 | stock | item, location, quantity | one row per pair; quantity never below zero |
 | attachment | item, file, name, content_type, size | removed with its item |
 | user | username, email, role, password (Argon2id), encrypted two-step secret, appearance | username and email unique, ignoring case; never deleted, only deactivated |
@@ -77,7 +79,7 @@ erDiagram
 | audit_event | time, actor, name at the time, source, address, action, record, before and after | a trigger rejects UPDATE, DELETE and TRUNCATE |
 | site_settings | one row | a check allows only one |
 
-An item's category comes from its group, so the two can never disagree. For categories that require serial numbers, the service makes sure that the serial number is unique and that there is only one, in stock or on loan. Its total is the sum of its stock rows, so it can't drift. `version` goes up with every change, which is how two people editing the same item is noticed. Stock changes lock the item row, so two people taking the last one can't both succeed.
+An item is either one piece, with a number, or a counted amount. Its category comes from its product, so the two can never disagree. The service makes sure that a piece is there only once, in stock or on loan, and that its serial number is unique. Piece numbers are never reused. Its total is the sum of its stock rows, so it can't drift. `version` goes up with every change, which is how two people editing the same item is noticed. Stock changes lock the item row, so two people taking the last one can't both succeed.
 
 Migrations are in `*/migrations/`. They run automatically at start.
 
@@ -97,7 +99,7 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | Print labels | | yes | yes | yes |
 | Make reports, import and export CSV | | yes | yes | yes |
 | Send reports by email | | yes | yes | yes |
-| Manage categories, groups and object types | | yes | yes | yes |
+| Manage categories and groups | | yes | yes | yes |
 | Manage locations, boxes and labels | | yes | yes | yes |
 | View the audit log | |  | yes | yes |
 | Create accounts, reset passwords, deactivate users | |  |  | yes |

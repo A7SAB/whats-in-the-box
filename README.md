@@ -6,11 +6,13 @@ It runs on one Linux server with Docker, works without internet access once inst
 
 **What it does**
 
-- Searches items by name, brand, model, part number, category, group or place.
+- Searches by name, brand, model, serial or part number, category, group or place, and saves the filters you use often.
 - Keeps stock in several places per item, with low-stock warnings, photos and PDFs.
 - Gives every shelf, box and drawer a number and a QR label. Anyone can scan to see what is inside; putting in and taking out needs an account.
 - Has four roles, from View Only to Administrator, and lets you make your own. Adds optional two-step sign-in and an audit log that can't be edited.
-- Knows object types: a device must have its serial number, a box of pens needn't.
+- Keeps shared details once per model. Five identical firewalls are one model with five numbered pieces; a box of pens is only counted.
+- Asks only for a name. Serial numbers and other details can wait, unless you make them required for a category.
+- Collects things from any category in groups, such as “Spares” or “New branch kit”.
 - Prints labels at the size you choose and builds A4 reports, with a preview, print and email.
 - Tracks what is on loan, to whom, and when it is due back.
 - Backs itself up daily. The inventory and the server configuration can also be saved and restored separately.

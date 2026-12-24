@@ -5,7 +5,7 @@
 | Backup | Holds | Restore |
 | --- | --- | --- |
 | **Everything** (daily, `.tar`) | The whole database and all files | On the server: `./inventoryctl restore` |
-| **Inventory only** (`.zip`) | Items, categories, types, locations, loans, pictures, files, and `inventory.csv` for Excel | In the browser or on the command line. Users and settings stay |
+| **Inventory only** (`.zip`) | Items, models, categories, groups, locations, loans, pictures, files, and `inventory.csv` for Excel | In the browser or on the command line. Users and settings stay |
 | **Server configuration** (`.config`) | Users with their passwords and two-step sign-in, roles, settings, logo. Locked with a passphrase | In the browser or on the command line. The inventory stays |
 | **Server files** (`.tar.enc`) | `.env`, secrets, certificates. Locked with a passphrase | On a new server: `./scripts/restore-server-files.sh` |
 
@@ -43,7 +43,7 @@ Copy the `.tar` and `.sha256` files to a USB disk, or download them under Admini
 
 This stops the website, checks every file in the backup, saves the current state as a new backup, replaces the data and starts the website again. If anything goes wrong in the database, it stays as it was. Everyone has to sign in again. To undo a restore, restore the backup it made first.
 
-A backup from an older version works; it is upgraded while restoring. One from a newer version is refused until you update.
+A backup from an older version works, also an inventory or configuration on its own; it is upgraded while restoring. One from a newer version is refused until you update.
 
 ## Rebuild on a new server
 

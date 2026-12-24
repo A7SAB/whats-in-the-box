@@ -75,7 +75,7 @@ git pull
 The database is upgraded with each version, so going back means restoring the backup that `update.sh` made. Anything entered since then is lost.
 
 ```
-git checkout v1.2.0
+git checkout v1.3.0                         # the version you came from
 docker compose up -d --build
 ./inventoryctl backup list
 ./inventoryctl restore inventory-….tar      # the one from just before the update

@@ -5,7 +5,7 @@
 1. **Settings:** set the name at the top left, your logo, the default look and the idle time.
 2. **Two-step sign-in:** turn it on for yourself, then consider requiring it for everyone with administrative access.
 3. **Locations:** add rooms and shelves, or use “Add numbered boxes” to make several at once.
-4. **Categories and groups:** six categories are ready. Each can have a picture and a usual object type. Each has a “General” group; add more as you need them.
+4. **Categories and groups:** six categories are ready. Each can have a picture and decides what people are asked for. Groups are optional and can hold things from any category.
 5. **Import** your spreadsheet, or start adding items.
 6. **Users:** create an account for each person. Don't share accounts, or the audit log loses its meaning.
 7. Make a backup and try restoring it. See [Backup and recovery](backup-and-recovery.md).
@@ -37,21 +37,34 @@ To let one person do one more thing, tick it under “Extra permissions”. To c
 
 If someone loses the phone with their authenticator app, use “Turn off two-step sign-in” on their page. If they lose a phone that stays signed in, remove it from the same page.
 
-## Serial numbers
+## Categories: what people are asked for
 
-You decide per category, when you create it or later under Categories and groups:
+Only the name is always needed. Everything else is optional until you say otherwise, for each category, under Administration, Categories:
 
 | Setting | Meaning |
 | --- | --- |
-| Not needed | The form doesn't ask. This is the standard for new categories |
-| Optional | People can fill it in |
-| Required | Every piece is a record of its own, with a serial number that nothing else has |
+| How things are followed | *Piece by piece* gives each one its own number, place and borrower, for example devices. *Only counted* keeps an amount per place, for example pens |
+| Serial numbers | Not asked, optional, or must be filled in. A piece's serial number can't be used twice |
+| Description, brand, model number, part number | Not asked, optional, or must be filled in |
+| Extra details | Your own, such as “Warranty until” or “MAC address”, optional or required |
 
-Use Required for devices such as switches and laptops, not for pens or cables. You can only turn it on for an existing category when all its items already have a serial number and a quantity of 1. The page tells you if they don't.
+Require as little as you can. People who don't know a number type something to get past the form, and then nobody can trust the numbers.
 
-## Object types
+When you change how things are followed, what is already there stays as it is. Use “Split into pieces” on an item's page to follow it piece by piece from then on.
 
-A type decides which other details people must enter. Three are ready: General item, Device (brand and model required) and Consumable. Add your own, with details only that type has, such as “Warranty until” or “MAC address”.
+## Groups
+
+A group collects things from any category, for example “Spares” or “New branch kit”. An item can be in several, or in none. Add them under Administration, Groups, and put items in from the catalogue: tick them and select Groups.
+
+## After updating from 1.3 to 1.4
+
+The update sorts what you have into models. Nothing is added up or dropped: quantities, places, loans, files, history, `/items/…` addresses and printed labels stay the same.
+
+- Items with the same category, name, brand, model number, part number and unit are combined under one model. Capitals and outer spaces don't matter. Each combination is in the audit log under “Upgrade to 1.4”.
+- An item with a serial number, or of a type or category that required one, becomes piece #1, #2 and so on. Any other item stays one record with its amount.
+- Object types are gone. Their extra details moved to the categories that used them. The built-in “Device” type no longer requires a serial, brand or model number. Requirements that you made yourself are kept.
+- Groups are no longer part of a category. The automatic “General” ones are gone. Where two categories had a group with the same name, they are now called, for example, “Switches – Spares”. Rename or merge them as you like.
+- Serial numbers such as “n/a” are kept as they are. Filter the catalogue by brand or category to find and clear them.
 
 ## QR labels
 

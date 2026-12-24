@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 24 December 2026, version 1.3.0. Read this first when you continue, with or without Claude.
+State of the project on 24 December 2026, version 1.4.0. Read this first when you continue, with or without Claude.
 
 ## What it is
 
@@ -10,7 +10,7 @@ State of the project on 24 December 2026, version 1.3.0. Read this first when yo
 
 | Area | Contents |
 | --- | --- |
-| Inventory | Categories with pictures, groups, object types with their own required details, several locations per item, low stock, photos and PDFs, search, CSV in and out |
+| Inventory | Categories with pictures, models with numbered pieces or counted stock, free groups, several locations per item, low stock, photos and PDFs, search, combined and saved filters, CSV in and out |
 | Boxes and drawers | Numbered, with QR labels. Scanning opens Put, Take and Check. Unknown things go to “Unsorted” |
 | Lending | Who has it, when it is due, overdue list |
 | Printing | Labels at a chosen size, reports with ticked details, all on A4 with a real preview. Reports can be emailed |
@@ -22,7 +22,9 @@ State of the project on 24 December 2026, version 1.3.0. Read this first when yo
 ## Decisions worth knowing
 
 - **Standard User** does everything except accounts, roles, settings, backups and the audit log. That was the owner's request. Deleting items is included.
-- **Serial numbers are decided per category** (not needed, optional, required). Required means one record per piece. An object type can also insist, for objects that need one everywhere.
+- **Category, model, piece.** The table for a model is called `Product`, because `Model` means something else in Django. `Item` is one piece (it has a `number`) or one counted record (it hasn't). `Item` kept its ids, so stock, loans, files, history and old addresses stay linked.
+- **Only the name is required.** A category can ask for more. People typed gibberish to get past required fields, so be careful with new ones.
+- **The upgrade from 1.3 is a plain function**, `inventory/upgrade_to_1_4.py`. The migration uses it, and so does restoring an inventory from 1.2 or 1.3. Don't let it use the models: they will change.
 - **Scanning a label needs no account for looking**, at the owner's request. The address has a random code, `/b/14-XXXXXXXXXX`; the plain `/b/14` asks for a sign-in.
 - **There is no default administrator.** `./inventoryctl create-admin` makes the first one.
 - **Location numbers are database ids.** They are printed on labels, so they must never change or be reused. The inventory restore keeps them.
@@ -34,29 +36,30 @@ State of the project on 24 December 2026, version 1.3.0. Read this first when yo
 
 ## How it was tested
 
-- 224 automated tests on PostgreSQL 16, all passing.
-- The real `docker-compose.yml`, with every restriction on: install, upgrades from 1.1.1 and 1.2.0 with data, email to a test mail server, both partial restores in a browser, rebuilding on empty servers in two ways (with 1.2.0), and printed labels that keep working after the server's IP address changes.
-- Every page at ten phone, tablet and text-size combinations in Chrome.
+- 248 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
+- The upgrade to 1.4.0 on filled databases from 1.2.0 and 1.3.0 and on an empty one. Stock, loans, files, locations, serial numbers, users and history were compared before and after. Full, inventory-only and configuration backups from 1.2 and 1.3 were restored, and 1.4.0 was taken back to 1.3.0.
+- GitHub installs the previous release from the real `docker-compose.yml` with the official images, fills it, updates it with `scripts/update.sh`, and goes back again, on every push.
+- For 1.3.0, on the real compose file with every restriction on: upgrades from 1.1.1 and 1.2.0 with data, email to a test mail server, both partial restores in a browser, rebuilding on empty servers in two ways (with 1.2.0), and printed labels that keep working after the server's IP address changes.
+- Every page of 1.3.0 at ten phone, tablet and text-size combinations in Chrome. The 33 pages that 1.4.0 changed: at 320 and 390 px, with normal and the largest text, light and dark, and OpenDyslexic.
 - Printed pages measured from the PDF: A4, and the smallest label read back from a 300 dpi image.
 
 ## Not tested, or still open
 
-1. **The official Docker images.** Docker Hub wasn't reachable, so stand-ins with PostgreSQL 16 were used. Try the first installation on a spare machine. The PDF engine's system packages in the `Dockerfile` are part of this.
-2. **Real phones and Safari**, real printers, and a real mail server with STARTTLS and a password.
-3. **Pillow CVE-2026-137940** has no fix yet. It isn't reachable from this application; see `scripts/security-check.sh`.
-4. The interface is in English. Arabic text works everywhere, but the menus aren't translated.
+1. **Real phones and Safari**, real printers, and a real mail server with STARTTLS and a password.
+2. **Pillow CVE-2026-137940** has no fix yet. It isn't reachable from this application; see `scripts/security-check.sh`.
+3. The interface is in English. Arabic text works everywhere, but the menus aren't translated.
 
 ## Ideas that were not built
 
 A camera scanner inside the page, a reminder email for overdue loans, history for ordinary users, an Arabic interface.
 
-**Next up:** version 1.4.0, planned in [docs/plan-1.4.0.md](docs/plan-1.4.0.md).
+**Last built:** version 1.4.0, planned in [docs/plan-1.4.0.md](docs/plan-1.4.0.md).
 
 ## The repository
 
-- `main` is what you deploy. Each release has a tag, such as `v1.3.0`.
+- `main` is what you deploy. Each release has a tag, such as `v1.3.0`. Version 1.4.0 is on the branch `v1.4.0-work` until the owner approves it; then merge it and tag it `v1.4.0`.
 - Nothing that belongs to one server is in it: `.env`, `secrets/`, `certs/` and backups are ignored. Keep it that way, and keep the repository private.
-- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. The tests pass there; the security job is red for now, see the 1.4.0 plan. The security job fails when a scanner finds something serious in the official images; that is a notice to update, not a broken build.
+- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. On 24 December 2026 the application's own image is clean, after removing pip. The security job is still red because of the two official images: `gosu` in `postgres:17-trixie` (its maintainer doesn't rebuild for findings that can't affect it) and Alpine packages and Caddy itself in `caddy:2-alpine`, which need newer official images. Nothing is hidden: the exceptions are the owner's decision.
 - No licence file is included. Without one, nobody else may reuse the code, which is right for a private project.
 
 ## Working on it
@@ -73,4 +76,4 @@ ruff check ..
 - New permission: add it to `accounts/capabilities.py`, plus a migration for the built-in roles on existing installations.
 - New icon: add its Lucide name to `inventory/icons.py`, then `python manage.py build_assets --icons path/to/lucide-static/icons`.
 - New audit action: add it to `audit/log.py`.
-- New version: change `APP_VERSION` in `config/settings.py` and the image tag in `docker-compose.yml`, `scripts/security-check.sh` and `.github/workflows/checks.yml`.
+- New version: change `APP_VERSION` in `config/settings.py` and the image tag in `docker-compose.yml`, `scripts/security-check.sh` and `.github/workflows/checks.yml`. There, set `PREVIOUS` to the last release.

@@ -29,7 +29,8 @@ Passwords are typed at a prompt, or piped in with `--password-stdin`. They are n
 ./inventoryctl location add-boxes --room "IT Storage Room" --count 10
 ./inventoryctl location list
 ./inventoryctl item add --name "Catalyst 9200" --category Switches --room "IT Storage Room" --spot "Shelf A2" --quantity 2
-./inventoryctl item add --name "FortiGate 60F" --category Firewalls --type Device --manufacturer Fortinet --model-number FG-60F --serial-number FGT60F123 --room "Network Cabinet" --quantity 1
+./inventoryctl item add --name "FortiGate 60F" --category Firewalls --group Spares --manufacturer Fortinet --model-number FG-60F --serial-number FGT60F123 --room "Network Cabinet" --quantity 1
+./inventoryctl item add --name "FortiGate 60F" --category Firewalls --manufacturer Fortinet --model-number FG-60F --room "Network Cabinet" --quantity 5
 ./inventoryctl item list cisco
 ./inventoryctl item show 12
 ./inventoryctl item edit 12 --manufacturer Cisco
@@ -38,6 +39,8 @@ Passwords are typed at a prompt, or piped in with `--password-stdin`. They are n
 ./inventoryctl item restore 12
 ./inventoryctl item delete 12
 ```
+
+`item add` finds the model by its name, brand and numbers, and makes it if it is new. In a category that is followed piece by piece, `--quantity 5` adds five pieces. Use `--group` more than once to put something in several groups.
 
 ## CSV
 
@@ -49,7 +52,7 @@ The command runs inside a container, so pass files through `-`:
 ./inventoryctl export-csv > stock.csv
 ```
 
-An import is all or nothing. Rows with the same name, group, model, part and serial number are one item. If it already exists, its quantity at that location is replaced.
+An import is all or nothing. Rows with the same category, name, brand, model and part number belong to one model. A row with a `piece` number or a `serial_number` is one piece; any other row is an amount in one place. If it already exists, its quantity at that location is replaced. Files exported by version 1.3, with `group` and `type`, still work.
 
 ## Maintenance
 

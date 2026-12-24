@@ -1,6 +1,6 @@
 # Plan for 1.4.0: models, pieces, groups and filters
 
-**Status:** planned, no code written yet. The owner read the plan, said OK and asked for a new session to build it. Read `HANDOVER.md` first.
+**Status:** built on the branch `v1.4.0-work`, waiting for the owner's approval.
 
 ## Why
 

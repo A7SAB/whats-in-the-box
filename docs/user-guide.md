@@ -8,9 +8,13 @@ Open the address you were given and enter your username or email and your passwo
 
 ## Find something
 
-Type part of a name, brand, model, part number or place in the search box. Several words narrow it down: `cisco shelf a2`. In the catalogue you can also filter by category, group, location and stock, and select a column heading to sort.
+Type part of a name, brand, model, part number or place in the search box. Several words narrow it down: `cisco shelf a2`. In the catalogue you can also filter by category, brand, model, group, location, stock and missing serial numbers, all at the same time. Select a column heading to sort.
 
-The bright label shows where an item is. If it is in several places, each one shows its own count.
+Do you use the same filters often? Select “Save this filter” and give it a name. It then stays at the top of the catalogue, only for you.
+
+The catalogue has one line per model, with the total. Where there is more than one piece, select “5 pieces” under the name to see each of them.
+
+The bright label shows where something is. If it is in several places, each one shows its own count.
 
 ## Boxes, drawers and shelves
 
@@ -36,14 +40,18 @@ The same menu has “Change password”, “Two-step sign-in” and “Your devi
 
 This part is for everyone except View Only accounts.
 
-- **Add an item:** choose the category by its picture, then the object type. The form asks for what that type needs. Not in the list? “New category” makes one on the spot, with a picture, and asks whether its items need serial numbers. The Group and Location lists end with “+ New” for the same reason. “Add similar” on an item's page copies everything but the serial number.
-- **Several devices at once:** in a category that requires serial numbers, enter one per line. Each becomes a record of its own.
+- **How it fits together:** a *category* (Firewalls) holds *models* (FortiGate 40F), and a model holds *pieces* (#1, #2). What is the same for all, such as the brand and the photo, belongs to the model and is entered once. Place, borrower and serial number belong to the piece. Pens and cables aren't followed piece by piece, only counted.
+- **Add more of something you have:** open the model and select “Add more”, type how many, choose the place, save. That is all.
+- **Add something new:** select “Add item”, choose the category by its picture, and type a name. Everything else can wait, unless your administrator requires it. Not in the list? “New category” makes one on the spot. The Location list ends with “+ New” for the same reason.
+- **Serial numbers:** type or scan them while adding, one for each piece, or later with “Serial numbers” on the model's page. To see what is still open, filter the catalogue by Serial number, Missing.
+- **Several of a kind that are only counted:** on the item's page, “Split into pieces” gives each its own number, place and borrower. This is useful for devices that were entered as “5 pcs” before version 1.4.
+- **Groups:** a group collects things from any category, for example “New branch kit”. Something can be in several groups, or in none. Tick items in the catalogue and select Groups to change many at once.
 - **Lend something:** on its page, choose “Lend to someone”. “On loan” at the top lists who has what, and overdue ones show on the dashboard. Select Returned when it is back.
 - **Reports:** tick items in the catalogue (your ticks stay while you search), then Report. Choose the details, look at the A4 preview, and print, save, share or email it. For a stock count, turn on the empty tick boxes and signature lines.
 - **Labels:** tick items and select Labels.
 - **Change a quantity:** on the item's page, use Take and Add. “Move to another location” keeps the total the same.
-- **Sort new things:** the dashboard tells you when items put in by scanning are waiting. Edit each one, give it a proper name and group, and it leaves “Unsorted”.
-- **Import from Excel:** Catalogue, Import. Save your sheet as “CSV UTF-8”, use the template's columns, and select “Check the file” first. If any row has a problem, nothing is imported.
-- **Categories and locations:** open “Manage” at the top to add groups, shelves and boxes, and to print labels.
+- **Sort new things:** the dashboard tells you when items put in by scanning are waiting. Edit each one, give it a proper name, category or model, and it leaves “Unsorted”.
+- **Import from Excel:** Catalogue, Import. Save your sheet as “CSV UTF-8”, use the template's columns, and select “Check the file” first. If any row has a problem, nothing is imported. A row with a piece number or serial number is one piece; any other row is an amount. Files exported by version 1.3 still work.
+- **Categories and locations:** open “Manage” at the top to add categories, groups, shelves and boxes, and to print labels.
 - **Delete or archive:** archiving hides an item and can be undone. Deleting can't.
 - **Export:** downloads whatever the catalogue is showing, with your filters.
