@@ -1,0 +1,23 @@
+---
+kind: topic
+tags: [topic]
+---
+
+# Packs
+
+A pack is a file with ready-made lists and logos: categories, groups, locations and models. JSON, or a zip with pictures. The format is in [the guide on packs](../../docs/packs.md), and eight come with the application: [Ready-made packs](../code/Ready-made%20packs.md).
+
+[inventory.packs](../code/inventory.packs.md) works in three steps, and knows nothing about pages:
+
+1. `check` reads everything and names every problem, with its place in the file.
+2. `plan` puts it next to what is already here. Probably-the-same models are marked and not ticked.
+3. `take_over` adds the chosen rows through the normal services.
+
+- **Adding a pack changes nothing** until somebody picks rows, and then it only adds. See [Packs are data](../decisions/Packs%20are%20data.md).
+- A newer pack with the same `id` replaces the old one and offers only what is new.
+- A category or a location that is refused stops everything; nothing is half added.
+- Pictures are made again as PNG. SVG is refused, because it can contain scripts.
+- A refused pack comes with a text to paste into an assistant. The skill in `skills/inventory-packs` helps Claude to make and correct packs; a test compares the skill and the guide with the code.
+- Quantities, serial numbers and people are never in a shared pack.
+
+Tables: [Table Pack](../code/Table%20Pack.md), [Table Logo](../code/Table%20Logo.md). Pages: [inventory.pack_views](../code/inventory.pack_views.md). Tests: [tests.test_packs](../code/tests.test_packs.md).

@@ -1,0 +1,101 @@
+---
+generated: true
+kind: overview
+tags: [code/overview]
+---
+
+# Templates
+
+The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
+
+| Template | Inside | Includes | Used by |
+| --- | --- | --- | --- |
+| `account/devices.html` | `base.html` |  | [accounts.views](accounts.views.md) |
+| `account/password.html` | `base.html` | `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `account/recovery_codes.html` | `base.html` |  | [accounts.views](accounts.views.md) |
+| `account/two_factor_on.html` | `base.html` | `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `account/two_factor_setup.html` | `base.html` | `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `appearance.html` | `base.html` |  | [core.views](core.views.md) |
+| `auth/code.html` | `auth/frame.html` | `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `auth/confirm.html` | `auth/frame.html` | `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `auth/frame.html` | `base.html` |  |  |
+| `auth/login.html` | `auth/frame.html` | `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `base.html` |  | `partials/messages.html` |  |
+| `dashboard.html` | `base.html` |  | [core.views](core.views.md) |
+| `documents/holders_report.html` | `base.html` | `documents/preview.html`, `documents/send_panel.html`, `partials/form_errors.html` | [documents.views](documents.views.md) |
+| `documents/labels.html` | `base.html` | `documents/preview.html`, `partials/form_errors.html` | [documents.views](documents.views.md) |
+| `documents/preview.html` |  |  |  |
+| `documents/report.html` | `base.html` | `documents/preview.html`, `documents/send_panel.html`, `partials/form_errors.html` | [documents.views](documents.views.md) |
+| `documents/send.html` | `base.html` | `partials/form_errors.html` | [documents.views](documents.views.md) |
+| `documents/send_panel.html` |  |  |  |
+| `documents/sent.html` | `base.html` |  | [documents.views](documents.views.md) |
+| `error.html` | `auth/frame.html` |  | [core.views](core.views.md) |
+| `inventory/bulk_groups.html` | `base.html` | `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/catalogue.html` | `base.html` | `inventory/piece_facts.html`, `inventory/sort_head.html`, `inventory/where.html`, `partials/pages.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `inventory/given.html` | `base.html` | `inventory/loan_row.html` | [inventory.views](inventory.views.md) |
+| `inventory/group_fields.html` |  |  |  |
+| `inventory/import.html` | `base.html` |  | [inventory.views](inventory.views.md) |
+| `inventory/item.html` | `base.html` | `inventory/loan_row.html`, `inventory/model_facts.html`, `manage/events.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `inventory/item_delete.html` | `base.html` |  | [inventory.views](inventory.views.md) |
+| `inventory/item_edit.html` | `base.html` | `inventory/group_fields.html`, `inventory/own_fields.html`, `inventory/owner_fields.html`, `inventory/shared_fields.html`, `inventory/stock_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/item_form.html` | `base.html` | `inventory/group_fields.html`, `inventory/own_fields.html`, `inventory/owner_fields.html`, `inventory/shared_fields.html`, `inventory/stock_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/loan_buttons.html` |  |  |  |
+| `inventory/loan_row.html` |  | `inventory/loan_buttons.html`, `partials/tag.html` |  |
+| `inventory/loans.html` | `base.html` | `inventory/loan_row.html` | [inventory.views](inventory.views.md) |
+| `inventory/mine.html` | `base.html` | `inventory/loan_row.html`, `inventory/where.html` | [inventory.views](inventory.views.md) |
+| `inventory/model.html` | `base.html` | `inventory/model_facts.html`, `inventory/piece_facts.html`, `inventory/where.html`, `manage/events.html` | [inventory.views](inventory.views.md) |
+| `inventory/model_delete.html` | `base.html` |  | [inventory.views](inventory.views.md) |
+| `inventory/model_facts.html` |  |  |  |
+| `inventory/model_form.html` | `base.html` | `inventory/shared_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/model_serials.html` | `base.html` |  | [inventory.views](inventory.views.md) |
+| `inventory/own_fields.html` |  |  |  |
+| `inventory/owner_fields.html` |  |  |  |
+| `inventory/pass.html` | `base.html` | `inventory/take_fields.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/piece_facts.html` |  |  |  |
+| `inventory/return.html` | `base.html` | `partials/form_errors.html`, `partials/place_names.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `inventory/shared_fields.html` |  |  |  |
+| `inventory/sort_head.html` |  |  |  |
+| `inventory/stock_fields.html` |  | `inventory/stock_row.html`, `partials/place_names.html` |  |
+| `inventory/stock_row.html` |  |  |  |
+| `inventory/take.html` | `base.html` | `inventory/take_fields.html`, `partials/form_errors.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `inventory/take_fields.html` |  |  |  |
+| `inventory/tiles.html` |  |  |  |
+| `inventory/where.html` |  | `partials/tag.html` |  |
+| `manage/audit.html` | `manage/base.html` | `manage/events.html`, `partials/pages.html` | [audit.views](audit.views.md) |
+| `manage/backups.html` | `manage/base.html` |  | [core.views](core.views.md) |
+| `manage/base.html` | `base.html` |  |  |
+| `manage/categories.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
+| `manage/category_form.html` | `manage/base.html` | `manage/detail_row.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `manage/detail_row.html` |  |  |  |
+| `manage/entry_buttons.html` |  |  |  |
+| `manage/events.html` |  |  |  |
+| `manage/group_form.html` | `manage/base.html` | `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `manage/groups.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
+| `manage/location_form.html` | `manage/base.html` | `partials/form_errors.html`, `partials/place_names.html` | [inventory.views](inventory.views.md) |
+| `manage/locations.html` | `manage/base.html` | `manage/entry_buttons.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `manage/pack.html` | `manage/base.html` |  | [inventory.pack_views](inventory.pack_views.md) |
+| `manage/pack_card.html` |  |  |  |
+| `manage/packs.html` | `manage/base.html` | `manage/pack_card.html` | [inventory.pack_views](inventory.pack_views.md) |
+| `manage/permissions.html` |  |  |  |
+| `manage/restore.html` | `manage/base.html` |  | [core.views](core.views.md) |
+| `manage/role_form.html` | `manage/base.html` | `manage/permissions.html`, `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `manage/roles.html` | `manage/base.html` |  | [accounts.views](accounts.views.md) |
+| `manage/settings.html` | `manage/base.html` | `partials/form_errors.html` | [core.views](core.views.md) |
+| `manage/user_form.html` | `manage/base.html` | `manage/permissions.html`, `partials/form_errors.html` | [accounts.views](accounts.views.md) |
+| `manage/users.html` | `manage/base.html` |  | [accounts.views](accounts.views.md) |
+| `partials/field.html` |  |  | [core.templatetags.ui](core.templatetags.ui.md) |
+| `partials/form_errors.html` |  |  |  |
+| `partials/messages.html` |  |  |  |
+| `partials/pages.html` |  |  |  |
+| `partials/place_names.html` |  |  |  |
+| `partials/tag.html` |  |  |  |
+| `pdf/labels.html` |  |  | [documents.services](documents.services.md) |
+| `pdf/report.html` |  |  | [documents.services](documents.services.md) |
+| `pdf/strips.html` |  |  | [documents.services](documents.services.md) |
+| `scan/add_numbered.html` | `manage/base.html` | `partials/form_errors.html`, `partials/place_names.html` | [inventory.scan](inventory.scan.md) |
+| `scan/loan_row.html` |  |  |  |
+| `scan/matches.html` |  | `scan/loan_row.html`, `scan/row.html` | [inventory.scan](inventory.scan.md) |
+| `scan/place.html` | `base.html` | `inventory/take_fields.html`, `partials/form_errors.html`, `scan/loan_row.html`, `scan/matches.html`, `scan/row.html` | [inventory.scan](inventory.scan.md) |
+| `scan/public.html` | `base.html` |  | [inventory.scan](inventory.scan.md) |
+| `scan/public_item.html` | `base.html` | `partials/tag.html` | [inventory.scan](inventory.scan.md) |
+| `scan/row.html` |  |  |  |

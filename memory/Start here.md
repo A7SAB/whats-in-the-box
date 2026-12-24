@@ -1,0 +1,67 @@
+---
+kind: index
+tags: [index]
+---
+
+# Start here
+
+What's in the Box is a self-hosted inventory for one place, such as an office, a lab or a workshop. It answers three questions: what do we have, how many, and where is it? These notes are the memory of the project: how it works, why it is built this way, and what is still open.
+
+They describe version **1.6.1**, 24 December 2026. When a note and the code disagree, the code is right: correct the note.
+
+## Read in this order
+
+1. [Words on screen and in the code](project/Words%20on%20screen%20and%20in%20the%20code.md). A “model” on screen is `Product` in the code.
+2. [Category, model, piece](topics/Category%2C%20model%2C%20piece.md), the idea that everything else rests on.
+3. [Services and the Actor](system/Services%20and%20the%20Actor.md), the rule that every change follows.
+4. [Containers](system/Containers.md), what runs where.
+5. [Known issues](project/Known%20issues.md) and [Ideas that were not built](project/Ideas%20that%20were%20not%20built.md).
+
+## The rules that matter most
+
+- [Rules live in services](decisions/Rules%20live%20in%20services.md). A view, a command or an import never writes to the tables itself.
+- Every change that people make is in the [Audit log](topics/Audit%20log.md).
+- [Label numbers never change](decisions/Label%20numbers%20never%20change.md). They are stuck on real shelves.
+- [No outside services](decisions/No%20outside%20services.md). It works without internet once installed.
+- [Only the name is required](decisions/Only%20the%20name%20is%20required.md). Think twice before asking people for more.
+- [Nothing inline in the pages](decisions/Nothing%20inline%20in%20the%20pages.md), and pages work without JavaScript, on a phone, with the largest text.
+- Nothing from a real installation belongs in the repository: use made-up names and `example.com`.
+
+## The map
+
+```mermaid
+flowchart TD
+  People[Browser, phone, command line, CSV] --> Views[Views and commands]
+  Views --> Actor[Actor: who, from where, may they?]
+  Actor --> Services[services.py: all the rules]
+  Services --> Tables[(Tables)]
+  Services --> Log[(Audit log)]
+  Views --> Search[search.py: finding things]
+  Search --> Tables
+  Views --> Documents[PDF reports and labels]
+  Views -. queues work .-> Scheduler[scheduler and mailer]
+```
+
+## All notes
+
+**The inventory:** [Category, model, piece](topics/Category%2C%20model%2C%20piece.md) · [Stock](topics/Stock.md) · [Locations](topics/Locations.md) · [QR labels and scanning](topics/QR%20labels%20and%20scanning.md) · [Who has what](topics/Who%20has%20what.md) · [Personal things](topics/Personal%20things.md) · [Groups and saved filters](topics/Groups%20and%20saved%20filters.md) · [Search](topics/Search.md) · [Packs](topics/Packs.md) · [CSV import and export](topics/CSV%20import%20and%20export.md) · [Photos and files](topics/Photos%20and%20files.md)
+
+**People and safety:** [Roles and permissions](topics/Roles%20and%20permissions.md) · [Signing in](topics/Signing%20in.md) · [Two-step sign-in](topics/Two-step%20sign-in.md) · [Remembered phones](topics/Remembered%20phones.md) · [Audit log](topics/Audit%20log.md) · [Security in layers](topics/Security%20in%20layers.md)
+
+**Output and looks:** [Reports and labels as PDF](topics/Reports%20and%20labels%20as%20PDF.md) · [Email](topics/Email.md) · [Themes and page layout](topics/Themes%20and%20page%20layout.md)
+
+**Running it:** [Containers](system/Containers.md) · [Configuration](system/Configuration.md) · [Address and host names](system/Address%20and%20host%20names.md) · [Backups](system/Backups.md) · [Partial backups and restores](system/Partial%20backups%20and%20restores.md) · [Command line](system/Command%20line.md) · [Path of a request](system/Path%20of%20a%20request.md) · [Services and the Actor](system/Services%20and%20the%20Actor.md)
+
+**Working on it:** [Set up for development](how-to/Set%20up%20for%20development.md) · [Tests](how-to/Tests.md) · [Checks on GitHub](how-to/Checks%20on%20GitHub.md) · [How to change things](how-to/How%20to%20change%20things.md) · [Make a release](how-to/Make%20a%20release.md)
+
+**Decisions:** [Decisions](decisions/Decisions.md) · **Past and future:** [Version history](project/Version%20history.md) · [Known issues](project/Known%20issues.md) · [Ideas that were not built](project/Ideas%20that%20were%20not%20built.md) · [Upgrade from 1.3 to 1.4](project/Upgrade%20from%201.3%20to%201.4.md)
+
+**From the code itself:** [Code index](code/Code%20index.md) lists every module and table. [Addresses](code/Addresses.md), [Capabilities](code/Capabilities.md), [Audit actions](code/Audit%20actions.md), [Templates](code/Templates.md), [Migrations](code/Migrations.md) and [Ready-made packs](code/Ready-made%20packs.md) are complete lists.
+
+**The guides for people:** [README](../README.md) · [User guide](../docs/user-guide.md) · [Administrator guide](../docs/admin-guide.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Changes](../CHANGELOG.md)
+
+## Keep this up to date
+
+- The notes in `memory/code` are made from the source. After a change to the code, run `python memory/refresh.py` in the folder of the repository.
+- The other notes are written by hand. Change the note about a subject together with its code, and write down *why*. The code already says what.
+- For a new session with Claude: “Read memory/Start here.md first” is enough. Follow the links from there, instead of reading everything.
