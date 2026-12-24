@@ -87,3 +87,9 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
 .pieces li, .serial-list li { grid-template-columns: minmax(0, 1fr); }
 .save-filter form { flex-wrap: wrap; }
 .save-filter form .btn { flex: 1; }
+/* Large text on a small phone: the words matter more than the picture beside them. */
+.tile span, .item-name { hyphens: auto; }
+@media (max-width: 400px) {
+  [data-size="larger"] .has-pick .cell-item .chip { display: none; }
+  [data-size="larger"] .stock-row, [data-size="larger"] .pair { grid-template-columns: minmax(0, 1fr); }
+}
