@@ -55,9 +55,10 @@ def combine(apps, schema_editor):
                    object_label=label[:300], changes=changes, note=note[:300])
         for action, kind, pk, label, changes, note in notes])
     with schema_editor.connection.cursor() as cursor:  # the rows above came with their own numbers
-        for name in ("categoryfield", "product"):
-            cursor.execute(f"SELECT setval(pg_get_serial_sequence('inventory_{name}', 'id'), "  # noqa: S608
-                           f"(SELECT COALESCE(MAX(id), 0) + 1 FROM inventory_{name}), false)")
+        cursor.execute("SELECT setval(pg_get_serial_sequence('inventory_categoryfield', 'id'), "
+                       "(SELECT COALESCE(MAX(id), 0) + 1 FROM inventory_categoryfield), false)")
+        cursor.execute("SELECT setval(pg_get_serial_sequence('inventory_product', 'id'), "
+                       "(SELECT COALESCE(MAX(id), 0) + 1 FROM inventory_product), false)")
 
 
 def _make(model, pk, fields):

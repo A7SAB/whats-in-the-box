@@ -37,3 +37,41 @@ jobs:
       - run: docker build -t branch-inventory:1.4.0 .
       - run: docker pull -q postgres:17-trixie && docker pull -q caddy:2-alpine
       - run: ./scripts/security-check.sh
+  update:   # the real compose file: install the previous version, update it, and go back
+    runs-on: ubuntu-latest
+    env: {PREVIOUS: v1.3.0}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Install the previous version and fill it
+        run: |
+          git checkout -q "$PREVIOUS"
+          sudo ./scripts/setup.sh </dev/null
+          docker compose up -d --build --quiet-pull --wait --wait-timeout 180 db web scheduler proxy
+          ./inventoryctl location add --room Storage --spot "Shelf A"
+          ./inventoryctl item add --name "FortiGate 40F" --category Firewalls --type Device --manufacturer Fortinet --model-number FG-40F --serial-number S1 --room Storage --spot "Shelf A" --quantity 1
+          ./inventoryctl item add --name "FortiGate 40F" --category Firewalls --type Device --manufacturer Fortinet --model-number FG-40F --serial-number S2 --room Storage --spot "Shelf A" --quantity 1
+          ./inventoryctl item add --name "Blue pen" --category Stationery --room Storage --spot "Shelf A" --quantity 40
+          ./inventoryctl export-csv
+      - name: Update as described in docs/proxmox.md
+        run: |
+          git checkout -q "$GITHUB_SHA"
+          sudo ./scripts/update.sh
+          docker compose up -d --wait --wait-timeout 180 db web scheduler proxy
+          ./inventoryctl health
+          ./inventoryctl export-csv | tee after.txt
+          grep -q S1 after.txt && grep -q S2 after.txt && grep -q 40 after.txt
+          curl --silent --fail --insecure --resolve inventory.lan:443:127.0.0.1 https://inventory.lan/login/ | grep -q "Sign in"
+          ! docker compose exec -T web python -c "import pip"
+      - name: Go back to the previous version
+        run: |
+          backup=$(./inventoryctl backup list | grep -o 'inventory-[0-9]*-[0-9]*\.tar' | head -1)
+          git checkout -q "$PREVIOUS"
+          docker compose up -d --build --wait --wait-timeout 180 db web scheduler proxy
+          ./inventoryctl restore "$backup" --yes
+          docker compose up -d --wait --wait-timeout 180 db web scheduler proxy
+          ./inventoryctl health
+          ./inventoryctl export-csv | tee back.txt
+          grep -q S1 back.txt && grep -q S2 back.txt
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 60

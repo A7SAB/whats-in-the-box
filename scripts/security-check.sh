@@ -14,9 +14,14 @@ bandit --quiet --recursive src --exclude src/tests
 #   never calls ImageMath and only opens JPEG, PNG and WebP. No fix released on 2026-12-24.
 pip-audit --require-hashes -r requirements.txt --ignore-vuln CVE-2026-137940
 if command -v docker >/dev/null; then
+    failed=""
     for image in branch-inventory:1.4.0 postgres:17-trixie caddy:2-alpine; do
         docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image" || failed="$failed $image"
     done
+    if [ -n "$failed" ]; then
+        echo "Serious problems with a fix available in:$failed" >&2
+        exit 1
+    fi
 fi
 echo "All checks passed."
