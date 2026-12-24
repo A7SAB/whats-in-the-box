@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.core.validators import MinLengthValidator
 from django.db import models
-from django.db.models import F, Q, Sum, Value
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, Lower, Upper
 from django.utils import timezone
 
@@ -17,9 +17,9 @@ COLOURS = [("blue", "Blue"), ("sky", "Sky"), ("teal", "Teal"), ("green", "Green"
            ("brown", "Brown"), ("slate", "Slate")]
 
 
-def trigram(field):
+def trigram(table, field):
     """An index that makes case-insensitive “contains” searches fast."""
-    return GinIndex(OpClass(Upper(field), name="gin_trgm_ops"), name=f"item_{field}_trgm")
+    return GinIndex(OpClass(Upper(field), name="gin_trgm_ops"), name=f"{table}_{field}_trgm")
 
 
 def attachment_path(instance, filename):
@@ -38,47 +38,58 @@ class Need(models.TextChoices):
     REQUIRED = "required", "Must be filled in"
 
 
-class ItemType(models.Model):
-    """What kind of object an item is, and which details people must enter for it."""
+class Category(models.Model):
+    """The top level. It says what people are asked for, and whether things are followed piece by piece."""
+
+    class Tracking(models.TextChoices):
+        PIECES = "pieces", "Piece by piece, such as switches and laptops"
+        COUNTED = "counted", "Only counted, such as cables and pens"
 
     RULES = ["description", "manufacturer", "model_number", "part_number", "serial_number"]
 
-    name = models.CharField(max_length=60)
-    description = models.CharField("What it is for", max_length=200, blank=True)
-    one_of_a_kind = models.BooleanField(
-        "Always ask for a serial number, whatever the category says", default=False,
-        help_text="Usually you set this on the category. Tick it only for objects that need one everywhere.")
+    name = models.CharField(max_length=80)
+    icon = models.CharField(max_length=40, default="package", choices=[(i, i) for i in CATEGORY_ICONS])
+    colour = models.CharField(max_length=12, default="slate", choices=COLOURS)
+    image = models.FileField(upload_to=attachment_path, blank=True)  # shown instead of the icon
+    tracking = models.CharField("How things are followed", max_length=10, choices=Tracking.choices,
+                                default=Tracking.COUNTED)
+    serial_numbers = models.CharField("Serial numbers", max_length=10, default=Need.HIDDEN, choices=[
+        (Need.HIDDEN, "Don't ask"), (Need.OPTIONAL, "Optional"), (Need.REQUIRED, "Must be filled in")])
     need_description = models.CharField("Description", max_length=10, choices=Need.choices, default=Need.OPTIONAL)
-    need_manufacturer = models.CharField("Manufacturer or brand", max_length=10, choices=Need.choices,
-                                         default=Need.OPTIONAL)
+    need_manufacturer = models.CharField("Brand", max_length=10, choices=Need.choices, default=Need.OPTIONAL)
     need_model_number = models.CharField("Model number", max_length=10, choices=Need.choices, default=Need.OPTIONAL)
     need_part_number = models.CharField("Part number", max_length=10, choices=Need.choices, default=Need.OPTIONAL)
-    need_serial_number = models.CharField("Serial number", max_length=10, choices=Need.choices, default=Need.OPTIONAL)
     is_archived = models.BooleanField(default=False)
     objects = ArchivableQuerySet.as_manager()
 
     class Meta:
+        verbose_name_plural = "categories"
         ordering = [Lower("name")]
-        constraints = [models.UniqueConstraint(Lower("name"), name="itemtype_name_unique",
-                                               violation_error_message="There is already a type with this name.")]
+        constraints = [models.UniqueConstraint(Lower("name"), name="category_name_unique",
+                                               violation_error_message="There is already a category with this name.")]
 
     def __str__(self):
         return self.name
 
     @property
+    def by_piece(self):
+        return self.tracking == self.Tracking.PIECES
+
+    @property
     def rules(self):
-        return {name: getattr(self, f"need_{name}") for name in self.RULES}
+        return {name: self.serial_numbers if name == "serial_number" else getattr(self, f"need_{name}")
+                for name in self.RULES}
 
 
-class TypeField(models.Model):
-    """An extra detail that only this type has, such as “MAC address” or “Warranty until”."""
+class CategoryField(models.Model):
+    """An extra detail of every piece in one category, such as “MAC address” or “Warranty until”."""
 
     class Kind(models.TextChoices):
         TEXT = "text", "Text"
         NUMBER = "number", "Number"
         DATE = "date", "Date"
 
-    type = models.ForeignKey(ItemType, on_delete=models.CASCADE, related_name="fields")
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="fields")
     label = models.CharField(max_length=40)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEXT)
     required = models.BooleanField(default=False)
@@ -86,8 +97,9 @@ class TypeField(models.Model):
 
     class Meta:
         ordering = ["order", "id"]
-        constraints = [models.UniqueConstraint("type", Lower("label"), name="typefield_label_unique",
-                                               violation_error_message="This type already has a detail with this name.")]
+        constraints = [models.UniqueConstraint(
+            "category", Lower("label"), name="categoryfield_label_unique",
+            violation_error_message="This category already has a detail with this name.")]
 
     def __str__(self):
         return self.label
@@ -99,47 +111,28 @@ class TypeField(models.Model):
     def show(self, value):
         """Dates are stored as 2027-03-31 and shown as 31 Mar 2027."""
         if self.kind == self.Kind.DATE and value:
-            return f"{date.fromisoformat(value):%d %b %Y}"
+            try:
+                return f"{date.fromisoformat(value):%d %b %Y}"
+            except ValueError:  # typed before the detail became a date
+                return value
         return value
 
 
-class Category(models.Model):
-    name = models.CharField(max_length=80)
-    icon = models.CharField(max_length=40, default="package", choices=[(i, i) for i in CATEGORY_ICONS])
-    colour = models.CharField(max_length=12, default="slate", choices=COLOURS)
-    image = models.FileField(upload_to=attachment_path, blank=True)  # shown instead of the icon
-    default_type = models.ForeignKey(ItemType, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
-                                     verbose_name="Usual object type")
-    serial_numbers = models.CharField("Serial numbers", max_length=10, default=Need.HIDDEN, choices=[
-        (Need.HIDDEN, "Not needed"), (Need.OPTIONAL, "Optional"),
-        (Need.REQUIRED, "Required: every piece has its own")])
+class Group(models.Model):
+    """A free collection, such as “Spares” or “New branch kit”. It can hold things from any category."""
+
+    name = models.CharField(max_length=170)
+    description = models.CharField("What it is for", max_length=200, blank=True)
     is_archived = models.BooleanField(default=False)
     objects = ArchivableQuerySet.as_manager()
 
     class Meta:
         ordering = [Lower("name")]
-        verbose_name_plural = "categories"
-        constraints = [models.UniqueConstraint(Lower("name"), name="category_name_unique",
-                                               violation_error_message="There is already a category with this name.")]
+        constraints = [models.UniqueConstraint(Lower("name"), name="group_name_only_once",
+                                               violation_error_message="There is already a group with this name.")]
 
     def __str__(self):
         return self.name
-
-
-class Group(models.Model):
-    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="groups")
-    name = models.CharField(max_length=80)
-    is_archived = models.BooleanField(default=False)
-    objects = ArchivableQuerySet.as_manager()
-
-    class Meta:
-        ordering = [Lower("category__name"), Lower("name")]
-        constraints = [models.UniqueConstraint(
-            "category", Lower("name"), name="group_name_unique",
-            violation_error_message="This category already has a group with this name.")]
-
-    def __str__(self):
-        return f"{self.category.name} / {self.name}"
 
 
 def new_code():
@@ -188,32 +181,98 @@ class Location(models.Model):
         return self.spot or self.room
 
 
+class ProductQuerySet(models.QuerySet):
+    def with_totals(self):
+        """`total` counts what is in stock, without archived pieces."""
+        stock = Stock.objects.filter(item__product=OuterRef("pk"), item__is_archived=False).order_by() \
+            .values("item__product").annotate(n=Sum("quantity")).values("n")
+        return self.annotate(total=Coalesce(Subquery(stock), Value(0)))
+
+    def current(self):
+        """Not the ones whose every piece is archived."""
+        items = Item.objects.filter(product=OuterRef("pk"))
+        return self.filter(Exists(items.active()) | ~Exists(items))
+
+    def low_stock(self):
+        return self.current().with_totals().filter(low_stock_at__isnull=False, total__lte=F("low_stock_at"))
+
+
+class Product(models.Model):
+    """A model: what identical things have in common. “FortiGate 40F” is one, however many there are.
+
+    It is called “model” everywhere people can see it. In the code that word already
+    means a database table.
+    """
+
+    # Two models with all of these the same would be one. The unit is part of it,
+    # because boxes and single sheets can't be added up.
+    IDENTITY = ["name", "manufacturer", "model_number", "part_number", "unit"]
+
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
+    name = models.CharField(max_length=160, validators=[MinLengthValidator(2)])
+    manufacturer = models.CharField("Brand", max_length=120, blank=True)
+    model_number = models.CharField(max_length=120, blank=True)
+    part_number = models.CharField(max_length=120, blank=True)
+    unit = models.CharField("Unit", max_length=20, default="pcs", blank=True)
+    description = models.TextField(blank=True, max_length=4000)
+    image = models.FileField(upload_to=attachment_path, blank=True)
+    usual_location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                       verbose_name="Usual location")
+    low_stock_at = models.PositiveIntegerField("Warn when the total is at or below", null=True, blank=True)
+    # The number that the next piece gets. It only goes up, so #2 never becomes another piece.
+    next_number = models.PositiveIntegerField(default=1, editable=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name="+", editable=False)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name="+", editable=False)
+    version = models.PositiveIntegerField(default=1)  # goes up with every change; catches conflicting edits
+    objects = ProductQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "model"
+        ordering = [Lower("name"), "id"]
+        constraints = [models.UniqueConstraint(
+            "category", Lower("name"), Lower("manufacturer"), Lower("model_number"), Lower("part_number"), Lower("unit"),
+            name="product_once", violation_error_message="There is already a model with exactly these details.")]
+        indexes = [*(trigram("product", f) for f in ("name", "manufacturer", "model_number", "part_number")),
+                   models.Index(Lower("name"), name="product_name_sort")]
+
+    def __str__(self):
+        return self.name
+
+
 class ItemQuerySet(ArchivableQuerySet):
-    def one_of_a_kind(self):
-        """Items tracked piece by piece, because their category or their type says so."""
-        return self.filter(Q(group__category__serial_numbers=Need.REQUIRED) | Q(type__one_of_a_kind=True))
+    def pieces(self):
+        return self.exclude(number=None)
+
+    def with_product(self):
+        return self.select_related("product__category")
 
     def with_totals(self):
         return self.annotate(total=Coalesce(Sum("stock__quantity"), Value(0)))
 
-    def low_stock(self):
-        return self.with_totals().filter(low_stock_at__isnull=False, total__lte=F("low_stock_at"))
+
+def _from_product(name):
+    return property(lambda self: getattr(self.product, name))
 
 
 class Item(models.Model):
-    name = models.CharField(max_length=160, validators=[MinLengthValidator(2)])
-    group = models.ForeignKey(Group, on_delete=models.PROTECT, related_name="items")
-    type = models.ForeignKey(ItemType, on_delete=models.PROTECT, related_name="items")
-    description = models.TextField(blank=True, max_length=4000)
-    unit = models.CharField("Unit", max_length=20, default="pcs")
-    manufacturer = models.CharField("Manufacturer or brand", max_length=120, blank=True)
-    model_number = models.CharField(max_length=120, blank=True)
-    part_number = models.CharField(max_length=120, blank=True)
+    """What is really there: one piece with a number of its own, or a counted amount of a model.
+
+    The primary key is in printed labels (/i/12), so it never changes.
+    """
+
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="items", verbose_name="Model")
+    # #1, #2 and so on within the model. Empty for a counted amount.
+    number = models.PositiveIntegerField(null=True, blank=True, editable=False)
     serial_number = models.CharField(max_length=120, blank=True)
+    groups = models.ManyToManyField(Group, blank=True, related_name="items")
+    description = models.TextField("About this one", blank=True, max_length=4000)
     notes = models.TextField(blank=True, max_length=4000)
-    extra = models.JSONField(default=dict, blank=True, editable=False)  # {TypeField id: value}
+    extra = models.JSONField(default=dict, blank=True, editable=False)  # {CategoryField id: value}
     extra_text = models.TextField(blank=True, editable=False)  # the same values, for searching
-    low_stock_at = models.PositiveIntegerField("Warn when stock falls to", null=True, blank=True)
     is_archived = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField("Date added", auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField("Last modified", auto_now=True, db_index=True)
@@ -225,34 +284,25 @@ class Item(models.Model):
     objects = ItemQuerySet.as_manager()
 
     class Meta:
-        ordering = [Lower("name"), "id"]
-        indexes = [trigram("name"), trigram("manufacturer"), trigram("model_number"), trigram("part_number"),
-                   trigram("serial_number"), trigram("extra_text"), models.Index(Lower("name"), name="item_name_sort")]
+        ordering = [Lower("product__name"), "number", "id"]
+        constraints = [models.UniqueConstraint(fields=["product", "number"], name="piece_number_once")]
+        indexes = [trigram("item", "serial_number"), trigram("item", "extra_text")]
+
+    # Shared by every piece, so kept once, in the model.
+    name, unit, category = _from_product("name"), _from_product("unit"), _from_product("category")
+    manufacturer, model_number = _from_product("manufacturer"), _from_product("model_number")
+    part_number, low_stock_at = _from_product("part_number"), _from_product("low_stock_at")
 
     def __str__(self):
-        return self.name
+        return f"{self.product.name} #{self.number}" if self.is_piece else self.product.name
 
     @property
-    def category(self):
-        return self.group.category
-
-    @property
-    def one_of_a_kind(self):
-        return self.category.serial_numbers == Need.REQUIRED or self.type.one_of_a_kind
-
-    def rules(self):
-        """What must, may or needn't be filled in. The category decides about serial numbers."""
-        rules = self.type.rules
-        both = {rules["serial_number"], self.category.serial_numbers}
-        if self.one_of_a_kind or Need.REQUIRED in both:
-            rules["serial_number"] = Need.REQUIRED
-        elif Need.HIDDEN in both:
-            rules["serial_number"] = Need.HIDDEN
-        return rules
+    def is_piece(self):
+        return self.number is not None
 
     def extra_details(self):
-        """[(TypeField, value)] for the details that are filled in."""
-        return [(f, self.extra[f.key]) for f in self.type.fields.all() if self.extra.get(f.key)]
+        """[(CategoryField, value)] for the details that are filled in."""
+        return [(f, self.extra[f.key]) for f in self.category.fields.all() if self.extra.get(f.key)]
 
     def shown_details(self):
         return [(f, f.show(value)) for f, value in self.extra_details()]
@@ -330,3 +380,19 @@ class Loan(models.Model):
     @property
     def is_overdue(self):
         return self.returned_at is None and self.due is not None and self.due < timezone.localdate()
+
+
+class SavedFilter(models.Model):
+    """A combination of catalogue filters that someone uses often. Only they see it."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_filters")
+    name = models.CharField(max_length=60)
+    query = models.CharField(max_length=600)  # the part of the address after “?”, checked and tidied
+
+    class Meta:
+        ordering = [Lower("name")]
+        constraints = [models.UniqueConstraint("user", Lower("name"), name="savedfilter_name_unique",
+                                               violation_error_message="You already have a filter with this name.")]
+
+    def __str__(self):
+        return self.name

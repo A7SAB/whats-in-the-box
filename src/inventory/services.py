@@ -15,12 +15,15 @@ from django.utils import timezone
 from audit.log import diff, record, snapshot
 from core.models import SiteSettings
 
-from .models import Attachment, Category, Group, Item, ItemType, Loan, Location, Need, Stock, TypeField
+from .models import Attachment, Category, CategoryField, Group, Item, Loan, Location, Need, Product, SavedFilter, Stock
 from .uploads import clean_picture, clean_upload
 
-ITEM_FIELDS = ["name", "group", "type", "description", "unit", "manufacturer", "model_number", "part_number",
-               "serial_number", "notes", "low_stock_at"]
+# What all pieces of a model share, and what each piece or counted amount has for itself.
+PRODUCT_FIELDS = ["category", "name", "manufacturer", "model_number", "part_number", "unit", "description",
+                  "usual_location", "low_stock_at"]
+ITEM_FIELDS = ["serial_number", "description", "notes"]
 MAX_QUANTITY = 1_000_000_000
+MAX_PIECES = 200  # added or split off at one time
 MAX_ATTACHMENTS = 12
 
 
@@ -35,13 +38,18 @@ def _quantity(value):
 
 
 def _lock(item):
-    return Item.objects.select_for_update().get(pk=item.pk)
+    return Item.objects.select_for_update(of=("self",)).with_product().get(pk=item.pk)
 
 
-def _touch(actor, item):
-    item.updated_by = actor.user
-    item.version += 1
-    item.save()
+def _lock_product(product):
+    return Product.objects.select_for_update(of=("self",)).select_related("category").get(pk=product.pk)
+
+
+def _touch(actor, record_):
+    """For an item or a model that changed."""
+    record_.updated_by = actor.user
+    record_.version += 1
+    record_.save()
 
 
 def _stock_of(item):
@@ -53,29 +61,19 @@ def _stock_changes(before, after):
     return {str(place): change for place, change in diff(before, after).items()}
 
 
-# --- Object types ------------------------------------------------------------
+# --- What the category asks for ----------------------------------------------
 
-GENERAL_TYPE = "General item"
-
-
-def general_type():
-    found = ItemType.objects.filter(name__iexact=GENERAL_TYPE).first() or ItemType.objects.active().first()
-    return found or ItemType.objects.create(name=GENERAL_TYPE)
-
-
-def _clean_extra(item, given):
-    """Check the details that only this type has, and drop those it doesn't."""
+def _clean_extra(category, given):
+    """Check the extra details of this category, and drop those it doesn't have."""
     values, errors = {}, {}
-    for field in item.type.fields.all():
+    for field in category.fields.all():
         raw = given.get(field.key, "")
         value = str(raw).strip() if raw is not None else ""
         if not value:
-            if field.required:
-                errors[f"x_{field.key}"] = f"{field.label} is required for “{item.type}”."
             continue
-        if field.kind == TypeField.Kind.NUMBER and not re.fullmatch(r"-?[0-9]{1,15}([.][0-9]{1,6})?", value):
+        if field.kind == CategoryField.Kind.NUMBER and not re.fullmatch(r"-?[0-9]{1,15}([.][0-9]{1,6})?", value):
             errors[f"x_{field.key}"] = f"{field.label} must be a number."
-        elif field.kind == TypeField.Kind.DATE:
+        elif field.kind == CategoryField.Kind.DATE:
             try:
                 value = date.fromisoformat(value).isoformat()
             except ValueError:
@@ -86,157 +84,412 @@ def _clean_extra(item, given):
     return values, errors
 
 
+def _missing(category, names, now, before=None):
+    """Errors for details that must be filled in.
+
+    `before` holds the old values when something is changed. What was already empty may
+    stay empty: a rule made later must not stop people from correcting something else.
+    """
+    errors = {}
+    for name in names:
+        if category.rules[name] == Need.REQUIRED and not now[name] and (before is None or before[name]):
+            label = "Brand" if name == "manufacturer" else name.replace("_", " ").capitalize()
+            errors[name] = f"{label} is required in “{category}”."
+    return errors
+
+
 def _serial_number_lock():
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(724502)")
 
 
-def _check_type(item):
-    """Enforce what the item's type asks for."""
-    item.extra, errors = _clean_extra(item, item.extra or {})
+def _check_details(item, extra_before=None, serial_before=None, moved=False):
+    """Everything about one item that its category decides."""
+    category, fresh = item.category, item.pk is None or moved
+    item.extra, errors = _clean_extra(category, item.extra or {})
     item.extra_text = " ".join(item.extra.values())
-    for name, need in item.rules().items():
-        if need == Need.REQUIRED and not getattr(item, name):
-            label = Item._meta.get_field(name).verbose_name
-            reason = item.type if item.type.rules[name] == Need.REQUIRED else item.category
-            errors[name] = f"{label.capitalize()} is required for “{reason}”."
-    if item.one_of_a_kind and item.serial_number:
+    for field in category.fields.all():
+        if field.required and not item.extra.get(field.key) and (fresh or (extra_before or {}).get(field.key)):
+            errors.setdefault(f"x_{field.key}", f"{field.label} is required in “{category}”.")
+    errors.update(_missing(category, ["serial_number"], {"serial_number": item.serial_number},
+                           None if fresh else {"serial_number": serial_before}))
+    if item.is_piece and item.serial_number and item.serial_number.lower() != (serial_before or "").lower():
         # The lock makes two people adding the same serial number at once take turns.
         _serial_number_lock()
-        twin = Item.objects.one_of_a_kind().filter(serial_number__iexact=item.serial_number).exclude(pk=item.pk).first()
+        twin = Item.objects.pieces().with_product().filter(serial_number__iexact=item.serial_number) \
+            .exclude(pk=item.pk).first()
         if twin:
             errors["serial_number"] = f"Serial number {item.serial_number} is already recorded for “{twin}”."
     if errors:
         raise ValidationError(errors)
 
 
-def _check_single(item):
-    """A one-of-a-kind item exists once: in one place, or with one person."""
-    if not item.one_of_a_kind:
-        return
-    held = sum(item.stock.values_list("quantity", flat=True)) + \
+def _held(item):
+    """In stock and on loan together."""
+    return sum(item.stock.values_list("quantity", flat=True)) + \
         sum(item.loans.open().values_list("quantity", flat=True))
-    if held > 1:
-        raise ValidationError(f"“{item}” is one particular object with its own serial number, so there can only be 1. "
-                              "Add the others as items of their own.")
+
+
+def _check_single(item):
+    """A piece exists once: in one place, or with one person."""
+    if item.is_piece and _held(item) > 1:
+        raise ValidationError(f"“{item}” is one piece, so there can only be 1. Add the others as pieces of their own.")
 
 
 def _extra_labels(item):
-    return {f.label: item.extra.get(f.key, "") for f in item.type.fields.all() if item.extra.get(f.key)}
-
-
-@transaction.atomic
-def save_type(actor, instance=None, *, fields=(), **values):
-    """`fields` is a list of dicts with label, kind, required and, for existing ones, id."""
-    actor.require("catalogue.manage")
-    created = instance is None
-    kind = ItemType() if created else ItemType.objects.select_for_update().get(pk=instance.pk)
-    names = ["name", "description", "one_of_a_kind", *(f"need_{n}" for n in ItemType.RULES)]
-
-    def picture():
-        return {**snapshot(kind, names), "extra details": [
-            f"{f.label} ({f.get_kind_display().lower()}{', required' if f.required else ''})" for f in kind.fields.all()]}
-
-    before = {} if created else picture()
-    for name, value in values.items():
-        if name not in names:
-            raise ValueError(name)
-        setattr(kind, name, _clean(value))
-    if kind.one_of_a_kind:
-        kind.need_serial_number = Need.REQUIRED
-        if not created:
-            _check_can_be_single(kind.items.all(), "of this type")
-    kind.full_clean()
-    kind.save()
-    keep = []
-    for order, data in enumerate(fields):
-        field = kind.fields.filter(pk=data["id"]).first() if data.get("id") else None
-        field = field or TypeField(type=kind)
-        field.label, field.kind, field.required, field.order = (
-            data["label"].strip(), data["kind"], bool(data.get("required")), order)
-        field.full_clean()
-        field.save()
-        keep.append(field.pk)
-    kind.fields.exclude(pk__in=keep).delete()
-    changes = diff(before, picture())
-    if created or changes:
-        record(actor, "itemtype.created" if created else "itemtype.updated", kind, changes)
-    return kind
+    return {f.label: item.extra.get(f.key, "") for f in item.category.fields.all() if item.extra.get(f.key)}
 
 
 def _check_can_be_single(items, which):
-    """Before asking for serial numbers, make sure that the existing items could answer."""
+    """Before insisting on serial numbers, make sure that the existing items could answer."""
     _serial_number_lock()
-    lent = dict(Loan.objects.open().filter(item__in=items).values_list("item").annotate(Sum("quantity")))
+    lent = dict(Loan.objects.open().filter(item__in=items).order_by().values_list("item").annotate(Sum("quantity")))
     rows = list(items.with_totals())
     if any(item.total + lent.get(item.pk, 0) > 1 for item in rows):
         raise ValidationError(f"Some items {which} have more than 1 piece in one record, so they can't each have a "
-                              "serial number. Split or move them first.")
+                              "serial number. Split them into pieces first.")
     serials = [item.serial_number.lower() for item in rows]
-    others = Item.objects.one_of_a_kind().exclude(pk__in=[item.pk for item in rows])
+    others = Item.objects.pieces().exclude(pk__in=[item.pk for item in rows])
     if "" in serials or len(serials) != len(set(serials)) or set(serials) & {
             n.lower() for n in others.values_list("serial_number", flat=True)}:
         raise ValidationError(f"Some items {which} have no serial number, or share one. Correct them first.")
 
 
-# --- Items ------------------------------------------------------------------
+# --- Models -----------------------------------------------------------------
+
+def _clean_product(product, before=None):
+    product.unit = product.unit or "pcs"
+    product.full_clean()
+    errors = _missing(product.category, ["description", "manufacturer", "model_number", "part_number"],
+                      {name: getattr(product, name) for name in PRODUCT_FIELDS}, before)
+    if errors:
+        raise ValidationError(errors)
+
+
+def _check_category(category):
+    if category.is_archived:
+        raise ValidationError({"category": f"The category “{category}” is archived. Choose another one."})
+
 
 @transaction.atomic
-def create_item(actor, *, stock=(), **values):
-    """`stock` is a list of (location, quantity)."""
+def create_product(actor, *, image=None, **values):
     actor.require("items.add")
-    return _create_item(actor, stock, values)
+    return _create_product(actor, image, values)
 
 
-def _create_item(actor, stock, values):
-    values.setdefault("type", None)
-    values["type"] = values["type"] or general_type()
-    item = Item(created_by=actor.user, updated_by=actor.user, **{k: _clean(v) for k, v in values.items()})
+def _create_product(actor, image, values):
+    unknown = set(values) - set(PRODUCT_FIELDS)
+    if unknown:
+        raise ValueError(unknown)
+    product = Product(created_by=actor.user, updated_by=actor.user, **{k: _clean(v) for k, v in values.items()})
+    _clean_product(product)
+    _check_category(product.category)
+    if image:
+        product.image.save("picture", _product_picture(image), save=False)
+    product.save()
+    changes = {k: v for k, v in diff({}, snapshot(product, PRODUCT_FIELDS)).items() if v[1] not in ("", None)}
+    record(actor, "product.created", product, changes)
+    return product
+
+
+def _product_picture(upload):
+    content, content_type = clean_upload(upload)
+    if not content_type.startswith("image/"):
+        raise ValidationError("Use a JPEG, PNG or WebP image.")
+    return content
+
+
+def find_product(category, name, **values):
+    """The model with exactly these details, ignoring capitals. `values` may leave some out."""
+    wanted = {f"{field}__iexact": _clean(values[field]) for field in Product.IDENTITY if field in values}
+    return Product.objects.filter(category=category, name__iexact=_clean(name), **wanted).order_by("pk").first()
+
+
+@transaction.atomic
+def update_product(actor, product, *, expected_version=None, image=None, remove_image=False, **values):
+    """Change what all pieces of a model share."""
+    actor.require("items.edit")
+    return _update_product(actor, product, expected_version, image, remove_image, values)
+
+
+def _update_product(actor, product, expected_version, image, remove_image, values):
+    product = _lock_product(product)
+    if expected_version is not None and product.version != expected_version:
+        raise ValidationError("Someone else changed this model while you were editing it. "
+                              "Open it again to see their changes, then redo yours.", code="conflict")
+    before, category = snapshot(product, PRODUCT_FIELDS), product.category
+    for name, value in values.items():
+        if name not in PRODUCT_FIELDS:
+            raise ValueError(name)
+        setattr(product, name, _clean(value))
+    product.unit = product.unit or "pcs"
+    changes = diff(before, snapshot(product, PRODUCT_FIELDS))
+    if changes:
+        _clean_product(product, None if product.category != category else before)
+        if product.category != category:
+            _check_category(product.category)
+            _change_category(product, category)
+    if image or (remove_image and product.image):
+        changes["picture"] = ["yes" if product.image else "no", "yes" if image else "no"]
+        if product.image:
+            _delete_files_after_commit([(product.image.storage, product.image.name)])
+        if image:
+            product.image.save("picture", _product_picture(image), save=False)
+        else:
+            product.image = ""
+    if changes:
+        _touch(actor, product)
+        record(actor, "product.updated", product, changes)
+    return product
+
+
+def _change_category(product, old):
+    """The model moves to another category, with everything in it."""
+    items = product.items.all()
+    if product.category.serial_numbers == Need.REQUIRED:
+        _check_can_be_single(items, "of this model")
+    for item in items:
+        item.product = product
+        _carry_details(item, old)
+        if product.category.serial_numbers == Need.REQUIRED and not item.is_piece:
+            _give_number(item)
+        item.save()
+    product.save()
+
+
+def _carry_details(item, old):
+    """Extra details keep their value where the new category has one of the same name; the rest goes to the notes."""
+    if old == item.category:
+        return
+    new = {field.label.lower(): field.key for field in item.category.fields.all()}
+    extra = {key: item.extra[key] for key in new.values() if item.extra.get(key)}  # just filled in for the new one
+    leftover = []
+    for field in old.fields.all():
+        if value := item.extra.get(field.key):
+            if field.label.lower() in new:
+                extra.setdefault(new[field.label.lower()], value)
+            else:
+                leftover.append(f"{field.label}: {value}")
+    kept, errors = _clean_extra(item.category, extra)
+    for field in item.category.fields.all():
+        if f"x_{field.key}" in errors:  # a text that isn't the date or number the new category wants
+            leftover.append(f"{field.label}: {kept.pop(field.key)}")
+    item.extra, item.extra_text = kept, " ".join(kept.values())
+    if leftover:
+        item.notes = "\n".join(filter(None, [item.notes, *leftover]))
+        item.full_clean(exclude=["product"])
+
+
+@transaction.atomic
+def delete_product(actor, product):
+    """A model with everything in it."""
+    actor.require("items.delete")
+    product = _lock_product(product)
+    for item in list(product.items.all()):
+        _delete_item(actor, item)
+    _delete_product(actor, product)
+
+
+def _delete_product(actor, product):
+    record(actor, "product.deleted", product, {
+        k: [v, None] for k, v in snapshot(product, PRODUCT_FIELDS).items() if v not in ("", None)})
+    if product.image:
+        _delete_files_after_commit([(product.image.storage, product.image.name)])
+    product.delete()
+
+
+@transaction.atomic
+def set_product_archived(actor, product, archived):
+    """Archive or restore every piece of a model."""
+    actor.require("items.delete")
+    product = _lock_product(product)
+    items = list(product.items.filter(is_archived=not archived))
+    if archived and not product.items.exists():
+        raise ValidationError(f"“{product}” has nothing to archive. Delete it instead.")
+    for item in items:
+        _set_archived(actor, item, archived)
+    return product
+
+
+# --- Items: pieces and counted amounts ----------------------------------------
+
+def _give_number(item, number=None):
+    """Make this a piece. Its number is new, or the given one when it comes from a file."""
+    product = Product.objects.select_for_update().get(pk=item.product_id)
+    if number and product.items.filter(number=number).exists():
+        raise ValidationError(f"“{product}” already has a piece #{number}.")
+    item.number = number or product.next_number
+    if item.number > 2_000_000_000:
+        raise ValidationError("This piece number is too high.")
+    product.next_number = max(product.next_number, item.number + 1)
+    product.save(update_fields=["next_number"])
+    item.product.next_number = product.next_number  # so that saving the model in hand doesn't put it back
+
+
+@transaction.atomic
+def create_item(actor, *, stock=(), piece=None, number=None, **values):
+    """Add exactly one record: a piece, or a counted amount.
+
+    `stock` is a list of (location, quantity). Give a `product`, or a category, a name and
+    other shared details; then a model with those details is found or created.
+    `piece` says which of the two it is; left out, the category and the quantity decide.
+    """
+    actor.require("items.add")
+    return _create_item(actor, stock, values, piece, number)
+
+
+def product_for(actor, values):
+    """Take the shared details out of `values`, and find or create their model.
+
+    A description that differs from the one the model has stays behind, as `about`.
+    """
+    shared = {name: values.pop(name) for name in PRODUCT_FIELDS if name in values}
+    identity = {"manufacturer": "", "model_number": "", "part_number": "", "unit": "pcs", **shared}
+    identity["unit"] = identity["unit"] or "pcs"
+    if not shared.get("category"):
+        raise ValidationError({"category": "Choose a category."})
+    found = find_product(shared["category"], shared.get("name") or "",
+                         **{name: identity[name] for name in Product.IDENTITY if name != "name"})
+    if found is None:
+        return _create_product(actor, None, shared)
+    if (_clean(shared.get("description")) or found.description) != found.description:
+        values["about"] = shared["description"]  # this one differs, so it says so itself
+    others = {name: shared[name] for name in ("usual_location", "low_stock_at") if shared.get(name) is not None}
+    return update_product(actor, found, **others) if others and actor.can("items.edit") else found
+
+
+def _create_item(actor, stock, values, piece=None, number=None):
+    own = {"groups": values.pop("groups", ()), "extra": values.pop("extra", {})}
+    if values.get("product") is None:
+        values.pop("product", None)
+        product = product_for(actor, values)
+        values = {**values, "product": product, "description": values.pop("about", "")}
+    category = values["product"].category
+    _check_category(category)
+    item = Item(created_by=actor.user, updated_by=actor.user, extra=own["extra"],
+                **{k: _clean(v) for k, v in values.items()})
+    amount = sum(quantity for _, quantity in stock if isinstance(quantity, int))
+    if piece is None:
+        piece = category.serial_numbers == Need.REQUIRED or (
+            amount <= 1 and (category.by_piece or bool(item.serial_number)))
+    if piece:
+        _give_number(item, number)
     item.full_clean()
-    if item.group.is_archived or item.group.category.is_archived:
-        raise ValidationError({"group": "This group is archived. Choose another one."})
-    _check_type(item)
+    _check_details(item)
     item.save()
+    item.groups.set(_usable_groups(own["groups"]))
     _write_stock(item, stock)
     _check_single(item)
-    changes = diff({}, snapshot(item, ITEM_FIELDS))
-    changes = {k: v for k, v in changes.items() if v[1] not in ("", None)}
+    changes = {k: v for k, v in diff({}, snapshot(item, ITEM_FIELDS)).items() if v[1] not in ("", None)}
     changes.update({label: [None, value] for label, value in _extra_labels(item).items()})
+    if names := _group_names(item):
+        changes["groups"] = [None, names]
     record(actor, "item.created", item, {**changes, "stock": [None, _describe(_stock_of(item))]})
     return item
 
 
 @transaction.atomic
-def update_item(actor, item, *, stock=None, expected_version=None, extra=None, **values):
-    """Change details, and optionally replace the whole set of locations and quantities."""
+def add_items(actor, product, *, stock=(), serials=(), **values):
+    """Add several of one model at once. Returns the records that were added or topped up.
+
+    Pieces become one record each, with the serial numbers handed out in order for as far
+    as they go. A counted model gets one amount, on top of what it already has.
+    """
+    actor.require("items.add")
+    product = _lock_product(product)
+    serials = [s.strip() for s in serials if s.strip()]
+    stock = [(place, _quantity(quantity)) for place, quantity in stock]
+    amount = sum(quantity for _, quantity in stock)
+    if not product.category.by_piece:
+        if serials:
+            raise ValidationError({"serials": f"“{product.category}” is only counted, so it has no serial numbers."})
+        return [_top_up(actor, product, stock, values)] if stock else []
+    if len(serials) > amount:
+        raise ValidationError({"serials": f"You entered {len(serials)} serial numbers for {amount} "
+                                          f"piece{'' if amount == 1 else 's'}."})
+    if amount > MAX_PIECES:
+        raise ValidationError(f"You can add up to {MAX_PIECES} pieces at a time.")
+    if product.category.serial_numbers == Need.REQUIRED and len(serials) < amount:
+        raise ValidationError({"serials": f"Serial number is required in “{product.category}”. Enter one for each "
+                                          "piece, each on its own line."})
+    if len({s.lower() for s in serials}) != len(serials):
+        raise ValidationError({"serials": "The same serial number is in the list twice."})
+    made, waiting = [], iter(serials)
+    for place, quantity in stock:
+        for _ in range(quantity):
+            try:
+                made.append(_create_item(actor, [(place, 1)], {
+                    **values, "product": product, "serial_number": next(waiting, "")}, piece=True))
+            except ValidationError as exc:
+                if "serial_number" in getattr(exc, "error_dict", {}):
+                    raise ValidationError({"serials": exc.message_dict["serial_number"]}) from exc
+                raise
+    return made
+
+
+def _top_up(actor, product, stock, values):
+    """Counted things go onto the amount that is there, unless the new ones are described differently."""
+    groups = set(values.get("groups", ()))
+    special = values.get("notes") or values.get("description") or any((values.get("extra") or {}).values())
+    if not special and actor.can("stock.update"):
+        for item in product.items.active().filter(number=None, serial_number="", notes="", description="", extra={}):
+            if set(item.groups.all()) == groups:
+                for place, quantity in stock:
+                    if quantity:
+                        _adjust(actor, item, place, quantity, "", "item.quantity")
+                return item
+    return _create_item(actor, stock, {**values, "product": product}, piece=False)
+
+
+@transaction.atomic
+def update_item(actor, item, *, stock=None, expected_version=None, extra=None, groups=None, product=None, **values):
+    """Change details, and optionally replace the whole set of locations and quantities.
+
+    `product` moves the item to another model. Shared details, such as the name or the
+    brand, are changed in the model and so for every piece of it. The one name that both
+    have is `description`; here it is the item's own.
+    """
+    shared = {name: values.pop(name) for name in PRODUCT_FIELDS if name in values and name != "description"}
     item = _lock(item)
     if expected_version is not None and item.version != expected_version:
         raise ValidationError("Someone else changed this item while you were editing it. "
                               "Open it again to see their changes, then redo yours.", code="conflict")
+    if shared:
+        actor.require("items.edit")
+        item.product = _update_product(actor, item.product, None, None, False, shared)
+        item = _lock(item)
     before, stock_before = snapshot(item, ITEM_FIELDS), _stock_of(item)
-    old_group, extra_before = item.group_id, _extra_labels(item)
+    extra_before, labels_before, groups_before = dict(item.extra), _extra_labels(item), _group_names(item)
+    old = item.product
     for name, value in values.items():
         if name not in ITEM_FIELDS:
             raise ValueError(name)
         setattr(item, name, _clean(value))
     if extra is not None:
         item.extra = {**item.extra, **extra}
+    moved = product is not None and product.pk != old.pk
+    if moved:
+        _move_to(item, _lock_product(product), stock)
     changes = diff(before, snapshot(item, ITEM_FIELDS))
+    if moved:
+        changes["model"] = [str(old), str(item.product)]
     if changes or extra is not None:
         item.full_clean()
-        _check_type(item)
-        changes.update(diff(extra_before, _extra_labels(item)))
+        _check_details(item, extra_before, before["serial_number"], moved and item.category != old.category)
+        changes.update(diff(labels_before, _extra_labels(item)))
+    if groups is not None:
+        item.groups.set(_usable_groups(groups, item))
+        if _group_names(item) != groups_before:
+            changes["groups"] = [groups_before, _group_names(item)]
     if changes:
         actor.require("items.edit")
-        if item.group_id != old_group and (item.group.is_archived or item.group.category.is_archived):
-            raise ValidationError({"group": "This group is archived. Choose another one."})
     stock_after = stock_before
     if stock is not None:
         _write_stock(item, stock, replace=True)
         stock_after = _stock_of(item)
         if stock_after != stock_before:
             actor.require("stock.update")
-    if stock is not None or "type" in changes or "group" in changes:
+    if stock is not None or moved:
         _check_single(item)
     if changes or stock_after != stock_before:
         _touch(actor, item)
@@ -244,7 +497,112 @@ def update_item(actor, item, *, stock=None, expected_version=None, extra=None, *
         record(actor, "item.updated", item, changes)
     if stock_after != stock_before:
         record(actor, "item.quantity", item, _stock_changes(stock_before, stock_after))
+    if moved and not old.items.exists():
+        _delete_product(actor, old)  # nothing is left of it, for example after sorting a scanned-in thing
     return item
+
+
+def _move_to(item, product, stock):
+    old = item.product.category
+    _check_category(product.category)
+    item.product = product
+    _carry_details(item, old)
+    held = sum(q for _, q in stock) + sum(item.loans.open().values_list("quantity", flat=True)) \
+        if stock is not None else _held(item)
+    if item.is_piece or product.category.serial_numbers == Need.REQUIRED or (product.category.by_piece and held <= 1):
+        item.number = None
+        _give_number(item)
+
+
+def _usable_groups(groups, item=None):
+    """An archived group takes nothing new, but keeps what it has."""
+    groups = list(groups)
+    held = set(item.groups.all()) if item else set()
+    for group in groups:
+        if group.is_archived and group not in held:
+            raise ValidationError({"groups": f"The group “{group}” is archived. Choose another one."})
+    return groups
+
+
+def _group_names(item):
+    return [str(group) for group in item.groups.all()]
+
+
+@transaction.atomic
+def change_groups(actor, items, *, add=(), remove=()):
+    """Put many items in groups, or take them out, in one go. Returns how many changed."""
+    actor.require("items.edit")
+    changed = 0
+    for item in Item.objects.filter(pk__in=[i.pk for i in items]).order_by("pk"):
+        item = _lock(item)
+        before = _group_names(item)
+        item.groups.set(_usable_groups((set(item.groups.all()) - set(remove)) | set(add), item))
+        after = _group_names(item)
+        if after != before:
+            _touch(actor, item)
+            record(actor, "item.updated", item, {"groups": [before, after]})
+            changed += 1
+    return changed
+
+
+@transaction.atomic
+def set_serial_numbers(actor, product, serials):
+    """Fill in serial numbers later. `serials` is {item id: serial number}; empty ones are skipped."""
+    actor.require("items.edit")
+    changed = 0
+    for item in product.items.filter(pk__in=serials).order_by("pk"):
+        serial = serials[item.pk].strip()
+        if serial and serial != item.serial_number:
+            try:
+                update_item(actor, item, serial_number=serial)
+            except ValidationError as exc:
+                raise ValidationError(f"{item}: {' '.join(exc.messages)}") from exc
+            changed += 1
+    return changed
+
+
+@transaction.atomic
+def split_item(actor, item):
+    """Turn a counted amount into pieces, each where it is now. Returns the pieces.
+
+    Without loans this record becomes the first piece, so its history and its printed label go
+    on. With loans it stays, for as long as something is out, and only what is here is split.
+    """
+    for capability in ("items.edit", "stock.update"):
+        actor.require(capability)
+    item = _lock(item)
+    if item.is_piece:
+        raise ValidationError(f"“{item}” is already one piece.")
+    if item.is_archived:
+        raise ValidationError("This item is archived. Restore it first.")
+    before = _stock_of(item)
+    places = [place for place, quantity in before.items() for _ in range(min(quantity, MAX_PIECES + 1))]
+    if not places:
+        raise ValidationError("None are in stock, so there is nothing to split.")
+    if len(places) > MAX_PIECES:
+        raise ValidationError(f"You can split up to {MAX_PIECES} at a time.")
+    if item.category.serial_numbers == Need.REQUIRED and not (len(places) == 1 and item.serial_number):
+        raise ValidationError(f"“{item.category}” requires serial numbers. Make them optional before splitting.")
+    lent = item.loans.open().exists()
+    first = [] if lent else [places.pop(0)]
+    if first:
+        _give_number(item)
+        item.save()
+    _write_stock(item, [(place, 1) for place in first] or [(place, 0) for place in before], replace=True)
+    groups, made = list(item.groups.all()), []
+    for place in places:
+        piece = Item(product=item.product, description=item.description, notes=item.notes, extra=item.extra,
+                     extra_text=item.extra_text, created_by=actor.user, updated_by=actor.user)
+        _give_number(piece)
+        piece.save()
+        piece.groups.set(groups)
+        _write_stock(piece, [(place, 1)])
+        record(actor, "item.created", piece, {"stock": [None, f"1 at {place}"]}, note=f"Split from record {item.pk}")
+        made.append(piece)
+    _touch(actor, item)
+    pieces = [item, *made] if first else made
+    record(actor, "item.split", item, _stock_changes(before, _stock_of(item)), note=f"Into {len(pieces)} pieces")
+    return pieces
 
 
 def _describe(stock):
@@ -317,11 +675,15 @@ def move_stock(actor, item, source, target, quantity, note=""):
 @transaction.atomic
 def set_item_archived(actor, item, archived):
     actor.require("items.delete")
+    return _set_archived(actor, item, archived)
+
+
+def _set_archived(actor, item, archived):
     item = _lock(item)
     if item.is_archived == archived:
         return item
-    if not archived and (item.group.is_archived or item.group.category.is_archived):
-        raise ValidationError(f"Restore the group “{item.group}” first.")
+    if not archived and item.category.is_archived:
+        raise ValidationError(f"Restore the category “{item.category}” first.")
     if archived:
         _nothing_lent(item, "archiving")
     item.is_archived = archived
@@ -332,7 +694,19 @@ def set_item_archived(actor, item, archived):
 
 @transaction.atomic
 def delete_item(actor, item):
+    """Delete one record.
+
+    A model outlives its last piece, so that more can be added. A counted amount is all
+    there is to its model, so the model goes with the last one.
+    """
     actor.require("items.delete")
+    product = _lock_product(item.product)
+    _delete_item(actor, item)
+    if not item.is_piece and not product.items.exists():
+        _delete_product(actor, product)
+
+
+def _delete_item(actor, item):
     item = _lock(item)
     _nothing_lent(item, "deleting")
     record(actor, "item.deleted", item, {
@@ -450,13 +824,13 @@ def put_in(actor, location, item, quantity):
     location = _open_place(actor, location)
     if _quantity(quantity) == 0:
         raise ValidationError("Enter how many you are putting in.")
-    if item.one_of_a_kind:
+    if item.is_piece:
         return _bring(actor, location, item)
     return _adjust(actor, item, location, quantity, "", "item.put")
 
 
 def _bring(actor, location, item):
-    """A one-of-a-kind item that turns up here must have left wherever it was."""
+    """A piece that turns up here must have left wherever it was."""
     item = _lock(item)
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it before changing its stock.")
@@ -487,27 +861,34 @@ def put_in_new(actor, location, name, quantity, photo=None):
     location = _open_place(actor, location)
     if _quantity(quantity) == 0:
         raise ValidationError("Enter how many you are putting in.")
-    item = _create_item(actor, [(location, quantity)], {"name": name, "group": unsorted_group()})
+    group, category = unsorted()
+    item = _create_item(actor, [(location, quantity)], {"name": name, "category": category, "groups": [group]}, piece=False)
     if photo:
         _attach(actor, item, photo)
     return item
 
 
-def unsorted_group():
+def unsorted():
+    """The group and the category where scanned-in things wait for someone to sort them."""
     SiteSettings.load()
     site = SiteSettings.objects.select_for_update().get(pk=1)
     group = site.unsorted_group
-    # Things thrown in by scanning have no serial number yet, so their category can't demand one.
-    usable = Category.objects.active().exclude(serial_numbers=Need.REQUIRED)
-    if group and not group.is_archived and group.category in usable:
-        return group
-    category = (usable.filter(name__iexact="Miscellaneous").first() or usable.first()
-                or Category.objects.create(name="Unsorted"))
-    group = Group.objects.active().filter(category=category, name__iexact="Unsorted").first()
-    group = group or Group.objects.create(category=category, name="Unsorted")
-    site.unsorted_group = group
-    site.save(update_fields=["unsorted_group"])
-    return group
+    if not group or group.is_archived:
+        group = Group.objects.active().filter(name__iexact="Unsorted").first()
+        if not group:
+            taken = Group.objects.filter(name__iexact="Unsorted").exists()
+            group = Group.objects.create(name=f"Unsorted {uuid.uuid4().hex[:4]}" if taken else "Unsorted")
+        site.unsorted_group = group
+        site.save(update_fields=["unsorted_group"])
+    # Nobody knows the details yet, so the category can't demand any.
+    usable = [c for c in Category.objects.active().prefetch_related("fields")
+              if Need.REQUIRED not in c.rules.values() and not any(f.required for f in c.fields.all())]
+    category = next((c for c in usable if c.name.lower() == "miscellaneous"), None) \
+        or next((c for c in usable if not c.by_piece), None) or next((c for c in usable if c.name.lower() == "unsorted"), None)
+    if category is None:
+        name = "Unsorted" if not Category.objects.filter(name__iexact="Unsorted").exists() else "Unsorted things"
+        category = Category.objects.get_or_create(name=name)[0]
+    return group, category
 
 
 @transaction.atomic
@@ -527,6 +908,7 @@ def check_contents(actor, location, counts):
             raise ValidationError(f"Someone just changed {item}. Count it again.")
         if counted != row.quantity:
             _write_stock(item, [(location, _quantity(counted))])
+            _check_single(item)
             _touch(actor, item)
             record(actor, "item.quantity", item, {str(location): [expected, counted]}, note="Found while checking")
             changes[str(item)] = [expected, counted]
@@ -549,27 +931,53 @@ def add_numbered(actor, kind, room, count):
 
 # --- Categories, groups and locations ---------------------------------------
 
+CATEGORY_FIELDS = ["name", "icon", "colour", "tracking", "serial_numbers",
+                   *(f"need_{name}" for name in Category.RULES if name != "serial_number")]
 KINDS = {
-    Category: ("catalogue.manage", "category", ["name", "icon", "colour", "serial_numbers", "default_type"]),
-    Group: ("catalogue.manage", "group", ["category", "name"]),
+    Category: ("catalogue.manage", "category", CATEGORY_FIELDS),
+    Group: ("catalogue.manage", "group", ["name", "description"]),
     Location: ("locations.manage", "location", ["kind", "room", "spot"]),
-    ItemType: ("catalogue.manage", "itemtype", ["name"]),
 }
 
 
-def _check_category_serials(category, before):
-    strict = category.default_type
-    if category.serial_numbers != Need.REQUIRED:
-        if strict and strict.one_of_a_kind:
-            raise ValidationError({"serial_numbers": f"The usual object type “{strict}” always needs a serial number. "
-                                                     "Choose Required, or another usual type."})
-    elif before and before["serial_numbers"] != Need.REQUIRED:
-        _check_can_be_single(Item.objects.filter(group__category=category), "in this category")
+def _settle_tracking(category, values, before):
+    """Serial numbers and counting exclude each other, so one follows from the other."""
+    if category.serial_numbers != Need.HIDDEN and "tracking" not in values:
+        category.tracking = Category.Tracking.PIECES
+    if not category.by_piece:
+        if values.get("serial_numbers") == Need.REQUIRED:
+            raise ValidationError({"serial_numbers": "Only things followed piece by piece can have serial numbers."})
+        category.serial_numbers = Need.HIDDEN
+    if before and category.serial_numbers == Need.REQUIRED and before["serial_numbers"] != Need.REQUIRED:
+        items = Item.objects.filter(product__category=category)
+        _check_can_be_single(items, "in this category")
+        for item in items.filter(number=None):
+            _give_number(item)
+            item.save(update_fields=["number"])
+
+
+def _save_details(category, fields):
+    """`fields` is a list of dicts with label, kind, required and, for existing ones, id."""
+    keep = []
+    for order, data in enumerate(fields):
+        field = category.fields.filter(pk=data["id"]).first() if data.get("id") else None
+        field = field or CategoryField(category=category)
+        field.label, field.kind, field.required, field.order = (
+            data["label"].strip(), data["kind"], bool(data.get("required")), order)
+        field.full_clean()
+        field.save()
+        keep.append(field.pk)
+    category.fields.exclude(pk__in=keep).delete()
+
+
+def _details_picture(category):
+    return [f"{f.label} ({f.get_kind_display().lower()}{', required' if f.required else ''})"
+            for f in category.fields.all()]
 
 
 @transaction.atomic
-def save_entry(actor, model, instance=None, *, image=None, remove_image=False, **values):
-    """Create or change a category, group or location. Categories can have a picture."""
+def save_entry(actor, model, instance=None, *, image=None, remove_image=False, details=None, **values):
+    """Create or change a category, group or location. Categories can have a picture and extra details."""
     capability, label, fields = KINDS[model]
     actor.require(capability)
     created = instance is None
@@ -580,12 +988,7 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, *
             raise ValueError(name)
         setattr(obj, name, _clean(value))
     if model is Category:
-        if created and "serial_numbers" not in values and obj.default_type and obj.default_type.one_of_a_kind:
-            obj.serial_numbers = Need.REQUIRED
-        _check_category_serials(obj, before)
-    if model is Group and not created and obj.category.serial_numbers == Need.REQUIRED \
-            and before["category"] != str(obj.category):
-        _check_can_be_single(obj.items.all(), "in this group")
+        _settle_tracking(obj, values, before)
     unnamed = model is Location and obj.kind != Location.Kind.PLACE and not obj.spot
     if unnamed and not created:
         obj.spot = f"{obj.get_kind_display()} {obj.pk}"
@@ -597,10 +1000,12 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, *
         obj.spot = f"{obj.get_kind_display()} {obj.pk}"
         obj.full_clean()
         obj.save(update_fields=["spot"])
-    if created and model is Category:
-        # Gives every category somewhere to put things straight away.
-        Group.objects.create(category=obj, name="General")
     changes = diff(before, snapshot(obj, fields))
+    if model is Category and details is not None:
+        details_before = _details_picture(obj)
+        _save_details(obj, details)
+        if _details_picture(obj) != details_before:
+            changes["extra details"] = [details_before, _details_picture(obj)]
     if model is Category and (image or remove_image):
         changes["picture"] = ["yes" if obj.image else "no", "yes" if image else "no"]
         if obj.image:
@@ -617,9 +1022,9 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, *
 
 def _in_use(obj):
     if isinstance(obj, Category):
-        return Item.objects.active().filter(group__category=obj).exists()
-    if isinstance(obj, (Group, ItemType)):
-        return obj.items.active().exists()
+        return Item.objects.active().filter(product__category=obj).exists()
+    if isinstance(obj, Group):
+        return False  # a group is only a way of looking at things
     return obj.stock.filter(quantity__gt=0).exists()
 
 
@@ -642,11 +1047,13 @@ def set_entry_archived(actor, obj, archived):
 def delete_entry(actor, obj):
     capability, label, fields = KINDS[type(obj)]
     actor.require(capability)
-    record(actor, f"{label}.deleted", obj, {k: [v, None] for k, v in snapshot(obj, fields).items()})
+    gone = {k: [v, None] for k, v in snapshot(obj, fields).items()}
+    if isinstance(obj, Group):
+        gone["items"] = [obj.items.count(), None]  # they stay; only the group goes
+    record(actor, f"{label}.deleted", obj, gone)
     try:
         with transaction.atomic():
             if isinstance(obj, Category):
-                obj.groups.all().delete()
                 if obj.image:
                     _delete_files_after_commit([(obj.image.storage, obj.image.name)])
             obj.delete()
@@ -654,3 +1061,19 @@ def delete_entry(actor, obj):
         # Raising here also rolls back the audit entry above.
         raise ValidationError(f"“{obj}” is used by items, so it can't be deleted. "
                               "Move those items first, or archive it instead.") from exc
+
+
+# --- Saved filters ----------------------------------------------------------
+
+@transaction.atomic
+def save_filter(user, name, query):
+    """Remember a combination of filters for this person. The same name replaces the old one."""
+    if not query:
+        raise ValidationError("Choose at least one filter first.")
+    saved = SavedFilter.objects.filter(user=user, name__iexact=name.strip()).first() or SavedFilter(user=user)
+    if saved.pk is None and user.saved_filters.count() >= 30:
+        raise ValidationError("You can save up to 30 filters. Remove one first.")
+    saved.name, saved.query = name.strip(), query
+    saved.full_clean()
+    saved.save()
+    return saved
