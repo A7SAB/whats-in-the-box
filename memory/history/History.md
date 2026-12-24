@@ -11,6 +11,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 | Date | What | Kind | Version | In short |
 | --- | --- | --- | --- | --- |
 | 2026-12-24 | [Things on loan were counted twice](2026-12-24%20Things%20on%20loan%20were%20counted%20twice.md) | Solved | 1.6.0 | Putting something in by scanning while it is still on loan no longer counts it twice. |
+| 2026-12-24 | [The release tags were missing](2026-12-24%20The%20release%20tags%20were%20missing.md) | Solved | 1.6.1 | The repository has release tags, so going back to an earlier version and the update check work. |
 | 2026-12-24 | [Previews could stop the web server](2026-12-24%20Previews%20could%20stop%20the%20web%20server.md) | Solved | 1.6.1 | Opening a preview with several pages no longer stops the web server for a moment. |
 | 2026-12-24 | [Item labels that anybody can read](2026-12-24%20Item%20labels%20that%20anybody%20can%20read.md) | Changed | 1.6.1 | Anyone who scans the label of an item sees what it is, without signing in. |
 | 2026-12-24 | [A memory for the project](2026-12-24%20A%20memory%20for%20the%20project.md) | Changed | next | Linked notes on how the project works, with instructions for agents to keep them up to date. |
