@@ -53,9 +53,14 @@ Category    Firewalls
 - Remembered phones keep their limited rights.
 - Location numbers and label codes never change.
 
+## Also fix: the red “Checks” on GitHub
+
+The first runs (24 December 2026) passed all 224 tests on the official PostgreSQL 17 image, with 1 skipped. The security job failed: the scanner reports 5 high findings in `msgpack`, `setuptools` and `urllib3`. None is in `requirements.txt`. They match the copies bundled inside `pip` 26.2.2, which is in the image twice (system and `/venv`) but never used while the app runs. Remove both copies of pip from the final image, then confirm that the build, the start and the scan still work. The script stopped there, so `postgres` and `caddy` haven't been scanned yet.
+
 ## Done when
 
 - The upgrade is tested on a filled 1.3.0 database, with counts, stock, loans, attachments and history compared before and after, and also on an empty one.
+- The checks on GitHub are green.
 - All tests pass (224 in 1.3.0, plus new ones), and `makemigrations --check` is clean.
 - Phone layout is checked at 320 and 390 px, with large text and in dark themes.
 - Backup, restore and rollback to 1.3.0 are rehearsed.

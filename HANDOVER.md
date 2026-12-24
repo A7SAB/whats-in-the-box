@@ -56,7 +56,7 @@ A camera scanner inside the page, a reminder email for overdue loans, history fo
 
 - `main` is what you deploy. Each release has a tag, such as `v1.3.0`.
 - Nothing that belongs to one server is in it: `.env`, `secrets/`, `certs/` and backups are ignored. Keep it that way, and keep the repository private.
-- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. It has never run yet, so expect to adjust it. The security job fails when a scanner finds something serious in the official images; that is a notice to update, not a broken build.
+- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. The tests pass there; the security job is red for now, see the 1.4.0 plan. The security job fails when a scanner finds something serious in the official images; that is a notice to update, not a broken build.
 - No licence file is included. Without one, nobody else may reuse the code, which is right for a private project.
 
 ## Working on it
