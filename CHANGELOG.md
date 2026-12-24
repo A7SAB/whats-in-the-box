@@ -8,6 +8,7 @@
 - **Shelf strips:** labels of one height that are as long as their text.
 - **The address is a setting.** It can be changed in the browser, without a restart, and the old one keeps working.
 - **Reports** no longer have the logo. The line with the site's name, totals, maker and time is a choice.
+- **Lists line up:** numbers, counts and buttons are in columns under Locations, Groups and other lists.
 - **Calmer colours:** each theme is one colour with its own tints.
 
 Updating is as usual. Nothing in your inventory changes, and CSV files and backups from earlier versions still work.

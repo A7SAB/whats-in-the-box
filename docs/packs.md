@@ -11,6 +11,22 @@ A pack is one file with ready-made lists, logos for categories, or both. Under A
 
 Everyone who may manage categories can use packs. Adding models or locations from one also needs the permission for that.
 
+## Add a product line
+
+To have a whole line of products ready to choose, such as every FortiGate firewall or switch that you buy, make a pack with only `models`:
+
+```json
+"models": [
+  {"category": "Firewalls", "name": "FortiGate 40F", "brand": "Fortinet", "model_number": "FG-40F"},
+  {"category": "Firewalls", "name": "FortiGate 60F", "brand": "Fortinet", "model_number": "FG-60F"}
+]
+```
+
+- Use the names of categories that you already have, and the models go in there. For a new category, put that in the pack too.
+- One that you typed in yourself before, with other details, is marked and not ticked, so you don't get it twice.
+- The models start at 0. When you receive some, open the model, or choose it under “Add item”, and only say how many and where.
+- When new products come out, add them to the file and add the pack again. Only the new ones are offered.
+
 ## The format
 
 A pack without logos is one `.json` file, in UTF-8:

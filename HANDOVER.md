@@ -41,7 +41,7 @@ State of the project on 24 December 2026, version 1.5.0. Read this first when yo
 
 ## How it was tested
 
-- 277 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
+- 278 automated tests, all passing on PostgreSQL 16 and, on GitHub, on 17.
 - The upgrade to 1.5.0 on filled databases from 1.2.0 and 1.3.0. Stock, loans, files, locations, serial numbers, users and history were the same before and after. The tests restore inventory backups from 1.2 and 1.3.
 - Changing the address with the real Caddy and its configuration: the new name got a certificate at the first visit, the old one kept working, and an unknown name got none.
 - The narrowest strip with a QR code, 14 mm, read back from a 300 dpi image.

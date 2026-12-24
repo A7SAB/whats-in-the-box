@@ -147,7 +147,7 @@ def detail(request, slug):
     planned = packs.plan(request.actor, content, pack)
     ticked = set(request.POST.getlist("take"))
     for entry in (entry for rows in planned.values() for entry in rows):
-        entry["ticked"] = entry["key"] in ticked if problems else entry["can"]
+        entry["ticked"] = entry["key"] in ticked if problems else entry["can"] and not entry.get("similar")
     return render(request, "manage/pack.html", {
         "section": "packs", "content": content, "pack": pack, "problems": problems, "new": packs.count_new(planned),
         "looks": sum(bool(entry["looks_key"]) for entry in planned["categories"]),

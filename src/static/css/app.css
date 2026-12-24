@@ -173,6 +173,12 @@ details > summary { cursor: pointer; }
 .ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .ledger li { display: flex; gap: .4rem 1rem; align-items: center; justify-content: space-between; padding: var(--row) 0; border-bottom: 1px solid var(--line); }
 .ledger li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; }
+/* Lists with more than one thing at the end share their columns, whatever is in each row. */
+.ledger-3, .ledger-entries { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 1.25rem; }
+.ledger-3 li, .ledger-entries li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+.ledger-entries { grid-template-columns: minmax(0, 1fr) minmax(2.75rem, auto) minmax(5rem, auto) auto minmax(3.6rem, auto) auto; }
+.ledger-entries .entry-facts { display: grid; grid-template-columns: subgrid; grid-column: span 2; text-align: right; font-variant-numeric: tabular-nums; }
+.ledger-entries .row-actions { display: grid; grid-template-columns: subgrid; grid-column: span 2; justify-items: start; }
 .low-count { font-weight: 600; white-space: nowrap; }
 
 /* Catalogue */

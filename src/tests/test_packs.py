@@ -186,6 +186,23 @@ class Using(AppTestCase):
         page = self.client.post("/manage/packs/add/", {"text": json.dumps(pack_data(id="university-lab"))})
         self.assertContains(page, "Choose another id", status_code=400)
 
+    def test_a_product_line_goes_into_the_categories_that_are_here(self):
+        """Models only, for a category that exists. One that was typed by hand before isn't ticked."""
+        self.make_item("FortiSwitch 124F", category=self.category)
+        content = packs.check(pack_data(id="line", categories=[], models=[
+            {"name": name, "category": "switches", "brand": "Fortinet", "model_number": number}
+            for name, number in (("FortiSwitch 124F", "FS-124F"), ("FortiSwitch 148F", "FS-148F"))]))
+        packs.store(Actor.web(self.standard), content, {})
+        self.sign_in(self.standard)
+        page = self.client.get("/manage/pack/line/")
+        self.assertContains(page, "You have one like this")
+        self.assertContains(page, 'value="model-1" checked')
+        self.assertNotContains(page, 'value="model-0" checked')
+        self.client.post("/manage/pack/line/", {"take": ["model-1"]})
+        added = Product.objects.get(name="FortiSwitch 148F")
+        self.assertEqual((added.category, added.manufacturer), (self.category, "Fortinet"))
+        self.assertContains(self.client.get(f"/items/new/?model={added.pk}"), "FortiSwitch 148F")
+
     def test_nothing_is_added_when_one_row_is_refused(self):
         content = packs.check(pack_data(categories=[{"name": "A", "fields": {"brand": "must"}}, {"name": "B"}],
                                         models=[{"name": "Thing", "category": "Switches"}]))
@@ -231,7 +248,7 @@ class Guides(AppTestCase):
             if not (root / path).exists():
                 self.skipTest("The container only has the application itself")
             text = (root / path).read_text()
-            packs.read_json(text.split("```json\n")[1].split("```")[0])
+            packs.read_json(next(p for p in text.split("```json\n")[1:] if p.startswith("{")).split("```")[0])
             for name in CATEGORY_ICONS:
                 self.assertRegex(text, rf"[ ,]{name}[,\n]")
             for word in [*packs.ASKED, *packs.MODEL_FIELDS, *packs.NEEDS, *Location.Kind.values, *(c for c, _ in COLOURS)]:

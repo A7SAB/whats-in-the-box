@@ -423,8 +423,11 @@ def plan(actor, content, pack=None):
     """What the pack has, next to what is here. Each row has a key to pick it by."""
     logos = {logo.key: logo for logo in pack.logos.all()} if pack else {}
     here = {c.name.casefold(): c for c in Category.objects.select_related("logo")}
+    known_models = list(Product.objects.all())
     products = {(p.category_id, *_identity(p.name, p.manufacturer, p.model_number, p.part_number, p.unit))
-                for p in Product.objects.all()}
+                for p in known_models}
+    names = {(p.category_id, p.name.casefold()) for p in known_models}
+    numbers = {p.model_number.casefold() for p in known_models if p.model_number}
     groups = {name.casefold() for name in Group.objects.values_list("name", flat=True)}
     places = {tuple(part.casefold() for part in place)
               for place in Location.objects.values_list("room", "cabinet", "spot")}
@@ -448,6 +451,9 @@ def plan(actor, content, pack=None):
             "name", "brand", "model_number", "part_number", "unit")))) in products
         result["models"].append({
             "key": f"model-{number}", "row": row, "here": bool(there),
+            # Probably the same thing, typed with more or fewer details. People decide that themselves.
+            "similar": not there and bool(category and (category.pk, row["name"].casefold()) in names
+                                          or row["model_number"] and row["model_number"].casefold() in numbers),
             "missing": row["category"].casefold() not in known, "note": ", ".join(
                 filter(None, [row["brand"], row["model_number"], row["part_number"]]))})
     for number, row in enumerate(content["locations"]):
