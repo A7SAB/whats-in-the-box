@@ -23,7 +23,7 @@ class AppTestCase(TestCase):
         cls.standard = cls.make_user("standard", "standard-user")
         cls.viewer = cls.make_user("viewer", "view-only")
         cls.category = Category.objects.get(name="Switches")
-        cls.group = Group.objects.get(category=cls.category, name="General")
+        cls.group = services.save_entry(CLI, Group, name="Spares")
         cls.shelf = services.save_entry(CLI, Location, room="Store", spot="Shelf A2")
         cls.box = services.save_entry(CLI, Location, kind="box", room="Store", spot="")
 
@@ -39,8 +39,14 @@ class AppTestCase(TestCase):
         return client
 
     def make_item(self, name="Catalyst 9200", quantity=5, location=None, **values):
-        values.setdefault("group", self.group)
+        """One counted amount, unless `piece` or a required serial number says otherwise."""
+        values = {"category": self.category, "piece": None if values.get("serial_number") else False, **values}
         return services.create_item(CLI, name=name, stock=[(location or self.shelf, quantity)], **values)
+
+    def make_pieces(self, quantity=5, product=None, location=None, **values):
+        """Pieces #1, #2 and so on of one model."""
+        product = product or services.create_product(CLI, name="FortiGate 40F", category=self.category)
+        return services.add_items(CLI, product, stock=[(location or self.shelf, quantity)], **values)
 
 
 class KeepsAuditTrigger:

@@ -1,0 +1,26 @@
+﻿name,category,group,type,description,quantity,unit,room,spot,manufacturer,model_number,part_number,serial_number,low_stock_at,notes,extra
+A4 paper,Stationery,General,Consumable,,20,reams,IT Storage Room,Box 4,,,,,5,,
+a4 paper,Stationery,Spares,Consumable,,3,reams,IT Storage Room,Box 5,,,,,8,Yellowed,
+A4 paper,Stationery,General,Consumable,,2,box,IT Storage Room,Box 5,,,,,,,
+Blue pen,Stationery,General,Consumable,Medium,48,pcs,IT Storage Room,Box 4,,,,,,,
+Blue pen,Stationery,General,Consumable,Medium,7,pcs,IT Storage Room,Shelf A2,,,,,,,
+Catalyst 9200,Switches,Spares,Device,Different 0,1,pcs,IT Storage Room,Shelf B1,Cisco,xxx,,n/a,,note 0,
+Catalyst 9200,Switches,Spares,Device,Different 1,1,pcs,IT Storage Room,Shelf B1,Cisco,xxx,,n/a,,note 1,
+Catalyst 9200,Switches,Spares,Device,Different 2,1,pcs,IT Storage Room,Shelf B1,Cisco,xxx,,n/a,,note 2,
+Catalyst 9200,Switches,Core,Device,,1,pcs,IT Storage Room,Shelf A2,Cisco,xxx,,,2,,
+Catalyst 9200,Switches,Core,Device,,2,pcs,IT Storage Room,Shelf B1,Cisco,xxx,,,2,,
+Desk phone,Miscellaneous,General,Phone,,4,pcs,IT Storage Room,Shelf A2,,,,,,,warranty until: forever | IMEI: 12345
+FortiGate 40F,Firewalls,General,Device,Branch firewall,1,pcs,IT Storage Room,Shelf A2,Fortinet,FG-40F,,FGT40F0,,,
+Fortigate 40F,Firewalls,General,Device,Branch firewall,0,pcs,IT Storage Room,Shelf A2,fortinet,FG-40F,,FGT40F1,,,
+FortiGate 40F,Firewalls,General,Device,Branch firewall,1,pcs,IT Storage Room,Box 3,Fortinet,FG-40F,,FGT40F2,,,
+FORTIGATE 40F,Firewalls,General,Device,Branch firewall,1,pcs,Network Cabinet,,Fortinet,FG-40F,,FGT40F3,,,
+FortiGate 40F,Firewalls,General,Device,Branch firewall,1,pcs,IT Storage Room,Shelf A2,Fortinet,FG-40F,,FGT40F4,,,
+Loose laptop,Miscellaneous,General,Laptop,,1,pcs,IT Storage Room,Shelf A2,HP,,,HP1,,,Warranty until: 2027-01-31
+Mystery adapter,Miscellaneous,Unsorted,General item,,2,pcs,IT Storage Room,Box 3,,,,,,,
+Mystery adapter,Miscellaneous,Unsorted,General item,,1,pcs,IT Storage Room,Box 3,,,,,,,
+Old AP,Access Points,General,Device,,0,pcs,IT Storage Room,Shelf A2,Aruba,AP-1,,AP001,,,
+Patch cable,Cable Management,Cat6,General item,2 m,35,pcs,IT Storage Room,Box 6,,,,,,,
+ThinkPad T14,Laptops,General,Laptop,,1,pcs,Network Cabinet,,Lenovo,,,PF-0,,,Warranty until: 2028-01-28 | Memory: 32
+ThinkPad T14,Laptops,General,Laptop,,1,pcs,Network Cabinet,,Lenovo,,,PF-1,,,Warranty until: 2028-02-28 | Memory: 32
+ThinkPad T14,Laptops,General,Laptop,,1,pcs,Network Cabinet,,Lenovo,,,PF-2,,,Warranty until: 2028-03-28 | Memory: 32
+كابل شبكة,Cable Management,General,General item,,12,pcs,IT Storage Room,Box 6,,,,,,,

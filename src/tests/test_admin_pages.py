@@ -26,7 +26,9 @@ class AdministrationPages(AppTestCase):
                      f"/manage/roles/{self.viewer.role_id}/", "/manage/categories/", "/manage/categories/new/",
                      f"/manage/categories/{self.category.pk}/", "/manage/groups/new/", f"/manage/groups/{self.group.pk}/",
                      "/manage/locations/", "/manage/locations/new/", f"/manage/locations/{self.box.pk}/",
-                     "/labels/?all=1", "/loans/", "/manage/types/", "/manage/types/new/", f"/manage/types/{self.item.type_id}/",
+                     "/labels/?all=1", "/loans/", "/manage/groups/",
+                     f"/models/{self.item.product_id}/edit/", f"/models/{self.item.product_id}/delete/",
+                     f"/models/{self.item.product_id}/serials/",
                      "/manage/locations/add-boxes/", "/manage/audit/", "/manage/backups/",
                      "/manage/settings/", *(f"/b/{self.box.pk}{a}" for a in ("", "/put", "/take", "/check"))):
             self.assertEqual(self.client.get(path).status_code, 200, path)
@@ -64,9 +66,9 @@ class AdministrationPages(AppTestCase):
         self.assertTrue(Role.objects.filter(pk=self.viewer.role_id).exists(), "built-in roles stay")
 
     def test_groups_and_locations(self):
-        self.client.post("/manage/groups/new/", {"category": self.category.pk, "name": "Core"})
+        self.client.post("/manage/groups/new/", {"name": "Core"})
         group = Group.objects.get(name="Core")
-        self.client.post(f"/manage/groups/{group.pk}/", {"category": self.category.pk, "name": "Core switches"})
+        self.client.post(f"/manage/groups/{group.pk}/", {"name": "Core switches", "description": "For the backbone"})
         self.client.post("/manage/locations/new/", {"kind": "drawer", "room": "Desk", "spot": ""})
         drawer = Location.objects.get(room="Desk")
         self.assertEqual(drawer.spot, f"Drawer {drawer.pk}")
@@ -83,7 +85,7 @@ class AdministrationPages(AppTestCase):
                                                        "create_missing": "on", **extra}, follow=True)
 
         self.assertContains(send(check="1"), "No problems found in 1 rows")
-        self.assertFalse(Item.objects.filter(name="Tape").exists())
+        self.assertFalse(Item.objects.filter(product__name="Tape").exists())
         self.assertContains(send(), "Imported 1 rows")
         at = f"/items/{self.item.pk}"
         self.client.post(f"{at}/stock/", {"location": self.shelf.pk, "amount": 2, "direction": "take"})

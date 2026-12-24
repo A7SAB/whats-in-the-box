@@ -19,7 +19,8 @@ from inventory.models import Category, Item, Location
 from .helpers import CLI, PASSWORD, AppTestCase
 
 PUBLIC = {"place_public", "healthz", "logo", "login", "login_code", "logout"}
-EVERYONE = {"loans", "item_short", "category_image", "document", "document_page",
+EVERYONE = {"model", "model_image", "filter_save", "filter_delete", "loans",
+            "item_short", "category_image", "document", "document_page",
             "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
             "two_factor", "confirm", "my_devices", "device_remove", "administration", "place", "place_action",
             "place_put", "place_take", "place_check"}
@@ -29,7 +30,8 @@ RESTRICTED = {
     "attachment_delete": "sm", "export": "sm", "import": "sm", "import_template": "sm", "item_archive": "sm",
     "item_delete": "sm", "categories": "sm", "category_new": "sm", "category_edit": "sm", "group_new": "sm", "group_edit": "sm",
     "locations": "sm", "location_new": "sm", "location_edit": "sm", "labels": "sm", "add_numbered": "sm", "entry_action": "sm",
-    "item_lend": "sm", "loan_return": "sm", "types": "sm", "type_new": "sm", "type_edit": "sm", "pick": "sm",
+    "item_lend": "sm", "loan_return": "sm", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
+    "model_edit": "sm", "model_serials": "sm", "model_archive": "sm", "model_delete": "sm", "pick": "sm",
     "report": "sm", "send": "sm", "sent": "sm",
     "users": "", "user_new": "", "user_edit": "", "user_active": "", "user_password": "", "user_reset_2fa": "",
     "roles": "", "role_new": "", "role_edit": "", "role_delete": "", "audit": "m", "settings": "", "backups": "",
@@ -101,9 +103,10 @@ class EveryAddress(AppTestCase):
     def test_viewers_see_no_buttons_they_cannot_use(self):
         item = self.make_item()
         self.sign_in(self.viewer)
-        for path in ("/", "/items/", f"/items/{item.pk}/"):
+        piece = self.make_pieces(2)[0]
+        for path in ("/", "/items/", f"/items/{item.pk}/", f"/items/{piece.pk}/", f"/models/{piece.product_id}/"):
             page = self.client.get(path).content.decode()
-            for word in ("/items/new/", "/manage/", "/edit/", "/archive/", "Export"):
+            for word in ("/items/new/", "/manage/", "/edit/", "/archive/", "Export", "/split/", "/serials/", "data-pick"):
                 self.assertNotIn(word, page)
 
     def test_forms_need_a_csrf_token(self):
@@ -119,7 +122,15 @@ class ServicesCheckToo(AppTestCase):
     def test_viewer_cannot_change_anything(self):
         actor, item = Actor.web(self.viewer), self.make_item()
         calls = [
-            lambda: services.create_item(actor, name="New", group=self.group),
+            lambda: services.create_item(actor, name="New", category=self.category),
+            lambda: services.create_product(actor, name="New", category=self.category),
+            lambda: services.update_product(actor, item.product, name="Changed"),
+            lambda: services.delete_product(actor, item.product),
+            lambda: services.set_product_archived(actor, item.product, True),
+            lambda: services.add_items(actor, item.product, stock=[(self.shelf, 1)]),
+            lambda: services.change_groups(actor, [item], add=[self.group]),
+            lambda: services.set_serial_numbers(actor, item.product, {item.pk: "S1"}),
+            lambda: services.split_item(actor, item),
             lambda: services.update_item(actor, item, name="Changed"),
             lambda: services.update_item(actor, item, stock=[(self.shelf, 1)]),
             lambda: services.adjust_stock(actor, item, self.shelf, 1),

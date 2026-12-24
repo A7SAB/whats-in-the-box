@@ -18,7 +18,7 @@ from documents.management.commands.run_mailer import WAITS, deliver_one
 from documents.models import Document, OutgoingEmail
 from documents.render import FontsOnly
 from inventory import services as inventory
-from inventory.models import Item, ItemType
+from inventory.models import Category, Item
 
 from .helpers import CLI, AppTestCase
 
@@ -120,20 +120,19 @@ class Labels(AppTestCase):
 
 class Reports(AppTestCase):
     def setUp(self):
-        self.device = ItemType.objects.get(name="Device")
-        self.pen = self.make_item("Blue pen", 48, manufacturer="Pilot")
-        self.switch = self.make_item("Catalyst", 1, type=self.device, manufacturer="Cisco", model_number="C9200",
+        self.pen = self.make_item("Blue pen", 48, manufacturer="Pilot", category=Category.objects.get(name="Stationery"))
+        self.switch = self.make_item("Catalyst", 1, manufacturer="Cisco", model_number="C9200",
                                      serial_number="FOC1")
 
     def make(self, ids=None, user=None, **options):
         return services.make_report(Actor.web(user or self.standard), ids or [self.pen.pk, self.switch.pk],
                                     {**ReportForm.defaults(), **options})
 
-    def test_each_type_gets_its_own_columns(self):
+    def test_each_category_gets_its_own_columns(self):
         _, sections = reports.build([self.pen.pk, self.switch.pk], ReportForm.defaults())
         columns = {s.title: [k for k, _ in s.columns] for s in sections}
-        self.assertNotIn("serial_number", columns["General item"])  # empty for all of them, so left out
-        self.assertIn("serial_number", columns["Device"])
+        self.assertNotIn("serial_number", columns["Stationery"])  # empty for all of them, so left out
+        self.assertIn("serial_number", columns["Switches"])
 
     def test_ticked_details_decide_the_contents(self):
         text = read(self.make(details=["quantity"]).pdf)[0][2]
@@ -168,7 +167,8 @@ class Reports(AppTestCase):
     def test_pick_then_preview(self):
         self.sign_in(self.standard)
         self.assertRedirects(self.client.get("/report/"), "/items/")
-        response = self.client.post("/items/pick/", {"items": f"{self.pen.pk},abc,99999", "item": [self.switch.pk],
+        response = self.client.post("/items/pick/", {
+            "items": f"{self.pen.pk},abc,99999", "item": [f"{self.switch.pk},{self.pen.pk}"],
                                                      "then": "report"}, follow=True)
         self.assertContains(response, "Report on 2 items")
         response = self.client.post("/items/pick/", {"all": "1", "q": "pen", "then": "report"}, follow=True)

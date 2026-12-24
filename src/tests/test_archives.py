@@ -24,25 +24,27 @@ from inventory import services
 from inventory.models import Attachment, Category, Item, Loan, Location
 
 from .helpers import CLI, PASSWORD, AppTestCase
-from .test_types_and_loans import picture
+from .test_models_and_loans import picture
 
 PASSPHRASE = "seven boxes in the desert"
 
 
 def everything():
     """The complete inventory in a form that can be compared, including numbers and dates."""
-    return {model.__name__: list(model.objects.order_by("pk").values()) for model in archives.MODELS}
+    return {**{model.__name__: list(model.objects.order_by("pk").values()) for model in archives.MODELS},
+            "links": sorted(Item.groups.through.objects.values_list("item", "group"))}
 
 
 class InventoryArchive(AppTestCase):
     def setUp(self):
-        kind = services.save_type(CLI, name="Laptop", one_of_a_kind=True, fields=[
-            {"label": "Warranty until", "kind": "date", "required": True}])
-        self.category = services.save_entry(CLI, Category, name="Laptops", default_type=kind, image=picture())
+        self.category = services.save_entry(
+            CLI, Category, name="Laptops", serial_numbers="required", image=picture(),
+            details=[{"label": "Warranty until", "kind": "date", "required": True}])
         self.item = services.create_item(
-            Actor.web(self.manager), name="محمول ThinkPad", group=self.category.groups.get(), type=kind,
-            serial_number="PF-1", extra={kind.fields.get().key: "2028-03-31"}, stock=[(self.shelf, 1)])
+            Actor.web(self.manager), name="محمول ThinkPad", category=self.category, groups=[self.group],
+            serial_number="PF-1", extra={self.category.fields.get().key: "2028-03-31"}, stock=[(self.shelf, 1)])
         services.add_attachment(CLI, self.item, SimpleUploadedFile("manual.pdf", b"%PDF-1.7 the manual"))
+        services.update_product(CLI, self.item.product, image=picture(), usual_location=self.shelf)
         services.lend(CLI, self.item, self.shelf, 1, "Khalid", due=timezone.localdate() + timedelta(days=3))
         services.put_in_new(Actor.web(self.standard), self.box, "Odd thing", 2)
         services.check_contents(Actor.web(self.standard), self.box, {})
@@ -55,7 +57,7 @@ class InventoryArchive(AppTestCase):
         # Files get new names on disk when restored; their contents are compared separately.
         for row in state["Attachment"]:
             row.pop("file")
-        for row in state["Category"]:
+        for row in state["Category"] + state["Product"]:
             row["image"] = bool(row["image"])
         return state
 
@@ -72,7 +74,7 @@ class InventoryArchive(AppTestCase):
         for item in Item.objects.all():
             services.delete_item(CLI, item)
         services.save_entry(CLI, Location, self.box, room="Somewhere else")
-        self.make_item("Added after the backup")
+        self.make_item("Added after the backup", category=Category.objects.get(name="Switches"))
         self.assertNotEqual(everything(), self.before)
 
         archives.restore_inventory(CLI, self.path)
@@ -85,7 +87,7 @@ class InventoryArchive(AppTestCase):
         # New things get new numbers, never one that is on a printed label.
         highest = max(Location.objects.values_list("pk", flat=True))
         self.assertGreater(services.save_entry(CLI, Location, room="New").pk, highest)
-        self.make_item("Works afterwards")
+        self.make_item("Works afterwards", category=Category.objects.get(name="Switches"))
 
     def test_restoring_twice_gives_the_same(self):
         archives.restore_inventory(CLI, self.path)
@@ -97,7 +99,7 @@ class InventoryArchive(AppTestCase):
         User.objects.filter(pk=self.manager.pk).update(username="renamed")
         archives.restore_inventory(CLI, self.path)
         self.assertIsNone(Item.objects.get(serial_number="PF-1").created_by)
-        self.assertEqual(Item.objects.get(name="Odd thing").created_by, self.standard)
+        self.assertEqual(Item.objects.get(product__name="Odd thing").created_by, self.standard)
 
     def rewrite(self, change):
         with zipfile.ZipFile(self.path) as archive:

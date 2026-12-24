@@ -131,7 +131,7 @@ class Headers(AppTestCase):
         self.sign_in(self.admin)
         for path in ("/", "/items/", f"/items/{item.pk}/", "/items/new/", "/appearance/", f"/manage/users/{self.viewer.pk}/",
                      
-                     "/manage/categories/new/", "/labels/?all=1", "/manage/types/new/", "/loans/",
+                     "/manage/categories/new/", "/labels/?all=1", "/manage/groups/new/", "/items/new/", "/loans/",
                      "/account/two-step/", f"/b/{self.box.pk}/put"):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200, path)
@@ -242,7 +242,7 @@ class BackupAndRestore(KeepsAuditTrigger, TransactionTestCase):
         call_command("migrate", verbosity=0)
         self.category = services.save_entry(CLI, Category, name="Restorable")
         shelf = services.save_entry(CLI, Location, room="Room")
-        self.item = services.create_item(CLI, name="Original", group=self.category.groups.get(), stock=[(shelf, 5)])
+        self.item = services.create_item(CLI, name="Original", category=self.category, stock=[(shelf, 5)])
         self.file = services.add_attachment(CLI, self.item, SimpleUploadedFile("a.pdf", b"%PDF-1.7 hello"))
 
     def test_full_cycle(self):

@@ -10,16 +10,13 @@ from PIL import Image
 from audit.models import AuditEvent
 from core.actor import Actor
 from inventory import csv_io, services
-from inventory.models import Attachment, Category, Group, Item, ItemType, Location, Stock
-from inventory.search import find_items, sort_items
+from inventory.models import Attachment, Category, Group, Item, Location, Product, Stock
+from inventory.search import find_items, find_models, sort_models
 
 from .helpers import CLI, AppTestCase, KeepsAuditTrigger
 
 
 class Items(AppTestCase):
-    def setUp(self):
-        self.general = ItemType.objects.get(name="General item")
-
     def test_defaults_are_present(self):
         self.assertEqual({c.name: c.icon for c in Category.objects.all()}, {
             "Switches": "ethernet-port", "Firewalls": "brick-wall-shield", "Access Points": "wifi",
@@ -28,7 +25,7 @@ class Items(AppTestCase):
     def test_add_with_only_the_basics(self):
         self.sign_in(self.manager)
         response = self.client.post("/items/new/", {
-            "name": "Stapler", "category": self.category.pk, "type": self.general.pk, "unit": "pcs",
+            "name": "Stapler", "category": Category.objects.get(name="Stationery").pk,
             "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0,
             "stock-0-location": self.shelf.pk, "stock-0-quantity": 3})
         item = Item.objects.get()
@@ -38,15 +35,15 @@ class Items(AppTestCase):
     def test_mistakes_are_shown_and_nothing_is_saved(self):
         self.sign_in(self.manager)
         page = self.client.post("/items/new/", {
-            "name": "", "group": "", "unit": "pcs", "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0,
+            "name": "", "category": self.category.pk, "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0,
             "stock-0-location": self.shelf.pk, "stock-0-quantity": -1})
-        self.assertContains(page, "This field is required.")
+        self.assertContains(page, "Give it a name.")
         self.assertContains(page, "greater than or equal to 0")
         self.assertFalse(Item.objects.exists())
 
     def edit(self, item, **changes):
-        data = {"name": item.name, "group": item.group_id, "category": item.group.category_id, "type": item.type_id,
-                "unit": item.unit, "version": item.version,
+        data = {"name": item.name, "category": item.category.pk, "model": item.product_id, "unit": item.unit,
+                "version": item.version, "model_version": item.product.version,
                 "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 1, "stock-0-location": self.shelf.pk,
                 "stock-0-quantity": 5, **changes}
         return self.client.post(f"/items/{item.pk}/edit/", data)
@@ -64,7 +61,7 @@ class Items(AppTestCase):
         services.update_item(CLI, item, notes="Someone else was here")
         page = self.edit(item, name="My name")
         self.assertContains(page, "Someone else changed this item")
-        self.assertEqual(Item.objects.get().name, item.name)
+        self.assertEqual(Product.objects.get().name, item.name)
 
     def test_quantities_never_go_below_zero(self):
         item = self.make_item(quantity=2)
@@ -91,7 +88,8 @@ class Items(AppTestCase):
         self.client.post(f"/items/{item.pk}/archive/", {"archive": "0"})
         self.client.post(f"/items/{item.pk}/delete/")
         self.assertFalse(Item.objects.exists())
-        self.assertEqual(AuditEvent.objects.first().changes["stock"], ["5 at Store, Shelf A2", None])
+        deleted = AuditEvent.objects.get(action="item.deleted")
+        self.assertEqual(deleted.changes["stock"], ["5 at Store, Shelf A2", None])
 
     def test_text_is_escaped(self):
         nasty = "<script>alert(1)</script>"
@@ -107,43 +105,53 @@ class Items(AppTestCase):
 class Structure(AppTestCase):
     def test_used_entries_cannot_be_deleted_or_archived(self):
         self.make_item()
-        for entry in (self.category, self.group, self.shelf):
+        for entry in (self.category, self.shelf):
             for call in (services.delete_entry, lambda a, e: services.set_entry_archived(a, e, True)):
                 with self.assertRaises(ValidationError):
                     call(CLI, entry)
         self.assertFalse(AuditEvent.objects.filter(action__endswith=".deleted").exists())
 
-    def test_new_category_gets_a_group_and_can_be_deleted(self):
+    def test_deleting_a_group_leaves_its_items(self):
+        item = self.make_item(groups=[self.group])
+        services.delete_entry(CLI, self.group)
+        self.assertEqual((item.groups.count(), Item.objects.count()), (0, 1))
+        self.assertEqual(AuditEvent.objects.first().changes["items"], [1, None])
+
+    def test_an_empty_category_can_be_deleted(self):
         category = services.save_entry(CLI, Category, name="Tools", icon="wrench", colour="red")
-        self.assertEqual(category.groups.get().name, "General")
         services.delete_entry(CLI, category)
-        self.assertFalse(Group.objects.filter(category__name="Tools").exists())
+        self.assertFalse(Category.objects.filter(name="Tools").exists())
 
     def test_names_are_unique_whatever_the_case(self):
-        for model, values in ((Category, {"name": "SWITCHES"}), (Group, {"category": self.category, "name": "general"}),
+        for model, values in ((Category, {"name": "SWITCHES"}), (Group, {"name": "SPARES"}),
                               (Location, {"room": "store", "spot": "SHELF A2"})):
             with self.assertRaises(ValidationError):
                 services.save_entry(CLI, model, **values)
 
     def test_category_form(self):
         self.sign_in(self.admin)
-        self.client.post("/manage/categories/new/", {"name": "Tools", "icon": "wrench", "colour": "red",
-                                                      "serial_numbers": "required"})
-        self.assertTrue(Category.objects.filter(name="Tools", icon="wrench").exists())
-        page = self.client.post("/manage/categories/new/", {"name": "switches", "icon": "wrench", "colour": "red",
-                                                             "serial_numbers": "hidden"})
+        data = {"icon": "wrench", "colour": "red", "tracking": "pieces", "serial_numbers": "required",
+                **{f"need_{n}": "optional" for n in ("description", "manufacturer", "model_number", "part_number")},
+                "own-TOTAL_FORMS": 1, "own-INITIAL_FORMS": 0, "own-0-label": "IMEI", "own-0-kind": "text",
+                "own-0-required": "on"}
+        self.client.post("/manage/categories/new/", {**data, "name": "Phones"})
+        phones = Category.objects.get(name="Phones", icon="wrench")
+        self.assertEqual((phones.serial_numbers, phones.fields.get().label), ("required", "IMEI"))
+        page = self.client.get(f"/manage/categories/{phones.pk}/")
+        self.assertContains(page, 'value="IMEI"')
+        page = self.client.post("/manage/categories/new/", {**data, "name": "switches"})
         self.assertContains(page, "There is already a category with this name.")
 
 
 class Search(AppTestCase):
     def setUp(self):
         self.item = self.make_item("Catalyst 9200", manufacturer="Cisco", model_number="C9200-24T", part_number="PN-77",
-                                   low_stock_at=5)
-        self.other = self.make_item("Printer paper", 0, location=self.box,
-                                    group=Group.objects.get(category__name="Stationery"))
+                                   low_stock_at=5, groups=[self.group])
+        self.other = self.make_item("Printer paper", 0, location=self.box, unit="reams",
+                                    category=Category.objects.get(name="Stationery"))
 
     def test_every_field(self):
-        for text in ("catalyst", "CISCO", "9200-24", "pn-77", "switches", "general catalyst", "shelf a2", "cisco store"):
+        for text in ("catalyst", "CISCO", "9200-24", "pn-77", "switches", "spares catalyst", "shelf a2", "cisco store"):
             self.assertIn(self.item, find_items(text=text), text)
         self.assertNotIn(self.item, find_items(text="cisco paper"))
 
@@ -160,19 +168,19 @@ class Search(AppTestCase):
         self.assertEqual(find_items(location=self.box.pk, text="cisco").get().total, 9)
 
     def test_sorting(self):
-        self.assertEqual(sort_items(find_items(), "-quantity").first(), self.item)
-        self.assertEqual(sort_items(find_items(), "quantity").first(), self.other)
-        self.assertEqual(sort_items(find_items(), "-name").first(), self.other)
+        self.assertEqual(sort_models(find_models(), "-quantity").first(), self.item.product)
+        self.assertEqual(sort_models(find_models(), "quantity").first(), self.other.product)
+        self.assertEqual(sort_models(find_models(), "-name").first(), self.other.product)
 
     def test_odd_input_is_harmless(self):
         self.sign_in(self.viewer)
         for query in ("q=%27%3B%20DROP%20TABLE--", "q=%25_%5C", "category=abc", "location=room:", "location=99999999999999",
-                      "page=zzz", "sort=password", "stock=x", "group=%D9%A1"):
+                      "page=zzz", "sort=password", "stock=x", "group=%D9%A1", "model=x", "serial=x", "brand=%25_"):
             self.assertEqual(self.client.get(f"/items/?{query}").status_code, 200, query)
         self.assertEqual(self.client.get("/items/?q=%00").status_code, 400)
         self.sign_in(self.standard, self.client_class()).post(
             f"/b/{self.box.pk}/do/put", {"name": "nul\0l", "amount": 1})
-        self.assertTrue(Item.objects.filter(name="null").exists())
+        self.assertTrue(Product.objects.filter(name="null").exists())
 
     def test_pages(self):
         for n in range(30):
@@ -228,12 +236,12 @@ class Uploads(AppTestCase):
 
 
 class Csv(AppTestCase):
-    HEAD = "name,category,group,quantity,room,spot,notes\n"
+    HEAD = "name,category,groups,quantity,room,spot,notes\n"
 
     def test_round_trip(self):
         self.make_item("=cmd()", 4, notes="line one\nline two, with comma", manufacturer="شركة")
         self.make_item("Two places", 1)
-        services.adjust_stock(CLI, Item.objects.get(name="Two places"), self.box, 2)
+        services.adjust_stock(CLI, Item.objects.get(product__name="Two places"), self.box, 2)
         out = io.StringIO()
         csv_io.export_csv(CLI, out)
         self.assertIn("'=cmd()", out.getvalue())
@@ -242,12 +250,12 @@ class Csv(AppTestCase):
         for item in Item.objects.all():
             services.delete_item(CLI, item)
         csv_io.import_csv(CLI, out.getvalue())
-        self.assertEqual(Item.objects.get(name="=cmd()").manufacturer, "شركة")
-        self.assertEqual(Item.objects.with_totals().get(name="Two places").total, 3)
+        self.assertEqual(Item.objects.get(product__name="=cmd()").manufacturer, "شركة")
+        self.assertEqual(Item.objects.with_totals().get(product__name="Two places").total, 3)
 
     def test_all_or_nothing_with_row_numbers(self):
-        text = self.HEAD + "Good,Switches,General,1,Store,Shelf A2,\nBad,Switches,General,many,Store,Shelf A2,\n" \
-                           "Lost,Switches,General,1,Nowhere,,\n"
+        text = self.HEAD + "Good,Switches,Spares,1,Store,Shelf A2,\nBad,Switches,Spares,many,Store,Shelf A2,\n" \
+                           "Lost,Switches,,1,Nowhere,,\n"
         with self.assertRaises(ValidationError) as caught:
             csv_io.import_csv(CLI, text)
         self.assertIn("Row 3: quantity: “many” is not a whole number.", caught.exception.messages)
@@ -259,7 +267,7 @@ class Csv(AppTestCase):
         self.assertEqual(csv_io.import_csv(CLI, text, dry_run=True, create_missing=True)["created"], 2)
         self.assertFalse(Category.objects.filter(name="Tools").exists())
         csv_io.import_csv(CLI, text, create_missing=True)
-        self.assertEqual(Item.objects.filter(group__name="Power").count(), 2)
+        self.assertEqual(Item.objects.filter(groups__name="Power").count(), 2)
 
     def test_import_cannot_create_categories_without_that_permission(self):
         self.sign_in(self.make_user("importer", "view-only", extra=["inventory.import", "items.add"]))
@@ -321,7 +329,7 @@ class Scanning(AppTestCase):
         self.client.post(f"{self.at}/do/put", {
             "name": "Mystery adapter", "amount": 2, "photo": SimpleUploadedFile("p.png", out.getvalue())})
         item = Item.objects.get()
-        self.assertEqual((item.group.name, item.stock.get().quantity, item.attachments.count()), ("Unsorted", 2, 1))
+        self.assertEqual((item.groups.get().name, item.stock.get().quantity, item.attachments.count()), ("Unsorted", 2, 1))
         self.client.post(f"{self.at}/do/put", {"name": "Another", "amount": 1})
         self.assertEqual(Group.objects.filter(name="Unsorted").count(), 1)
         client = self.sign_in(self.manager, self.client_class())
@@ -368,7 +376,7 @@ class Audit(AppTestCase):
     def test_failed_change_leaves_no_entry(self):
         count = AuditEvent.objects.count()
         with self.assertRaises(ValidationError):
-            services.create_item(CLI, name="x", group=self.group)
+            services.create_item(CLI, name="x", category=self.category)
         self.assertEqual(AuditEvent.objects.count(), count)
 
     def test_filters(self):
@@ -383,10 +391,9 @@ class Concurrency(KeepsAuditTrigger, TransactionTestCase):
     """Real parallel transactions, each on its own connection."""
 
     def test_parallel_takes_never_oversell(self):
-        services.general_type()
         category = services.save_entry(CLI, Category, name="Parallel")
         shelf = services.save_entry(CLI, Location, room="Room")
-        item = services.create_item(CLI, name="Cable", group=category.groups.get(), stock=[(shelf, 5)])
+        item = services.create_item(CLI, name="Cable", category=category, stock=[(shelf, 5)])
         outcomes = []
 
         def take():
