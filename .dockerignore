@@ -1,6 +1,9 @@
 .git
 .env
 secrets
+certs
+*.config
+*.enc
 backups
 data
 docs

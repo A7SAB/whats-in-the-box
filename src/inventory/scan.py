@@ -1,10 +1,13 @@
 """What opens when someone scans the QR label on a box, drawer or shelf."""
 from django.contrib import messages
+from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_POST, require_safe
 
+from core.models import SiteSettings
 from core.web import apply_errors, needs
 
 from . import services
@@ -51,6 +54,22 @@ def place(request, number, action=""):
     if request.GET.get("part"):  # live results while typing
         return render(request, "scan/matches.html", context)
     return render(request, "scan/place.html", context)
+
+
+@login_not_required
+@require_safe
+def place_public(request, number, code):
+    """Where a printed label leads. Looking needs no account; doing anything does.
+
+    The code on the label can't be guessed, so nobody can page through the shelves
+    by trying numbers. Without the right code this is just the way to the sign-in.
+    """
+    if not request.user.is_authenticated and SiteSettings.load().public_labels:
+        spot = Location.objects.active().filter(pk=number).first()
+        if spot and constant_time_compare(spot.code, code.upper()):
+            return render(request, "scan/public.html", {
+                "place": spot, "contents": _contents(spot).filter(quantity__gt=0)})
+    return redirect("place", number)
 
 
 @require_POST

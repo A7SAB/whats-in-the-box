@@ -51,3 +51,5 @@ if ! chown 10001:10001 "$backup_path" 2>/dev/null; then
 fi
 chmod 750 "$backup_path" 2>/dev/null || true
 echo "Ready. Next: docker compose up -d --build"
+echo "Then create your own administrator account (there is no default one):"
+echo "  ./inventoryctl create-admin yourname"

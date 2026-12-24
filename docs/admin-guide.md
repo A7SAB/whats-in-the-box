@@ -10,6 +10,18 @@
 6. **Users:** create an account for each person. Don't share accounts, or the audit log loses its meaning.
 7. Make a backup and try restoring it. See [Backup and recovery](backup-and-recovery.md).
 
+## The first administrator
+
+There is no default username or password. You choose both on the server, after the first start:
+
+```
+./inventoryctl create-admin yourname
+```
+
+It asks for a password of at least 12 characters. Everyone else gets an account of their own from you, under Users.
+
+Forgot the password? On the server: `./inventoryctl user reset-password yourname`.
+
 ## Users and roles
 
 | Role | For |
@@ -25,21 +37,30 @@ To let one person do one more thing, tick it under “Extra permissions”. To c
 
 If someone loses the phone with their authenticator app, use “Turn off two-step sign-in” on their page. If they lose a phone that stays signed in, remove it from the same page.
 
+## Serial numbers
+
+You decide per category, when you create it or later under Categories and groups:
+
+| Setting | Meaning |
+| --- | --- |
+| Not needed | The form doesn't ask. This is the standard for new categories |
+| Optional | People can fill it in |
+| Required | Every piece is a record of its own, with a serial number that nothing else has |
+
+Use Required for devices such as switches and laptops, not for pens or cables. You can only turn it on for an existing category when all its items already have a serial number and a quantity of 1. The page tells you if they don't.
+
 ## Object types
 
-A type decides what people must enter. Three are ready: General item (nothing special), Device (serial number, brand and model required) and Consumable. Add your own under Object types, with details only that type has, such as “Warranty until” or “MAC address”.
-
-Tick “Every piece is its own record” for things you track one by one. Each then needs a unique serial number and can only exist once. When adding several, type one serial number per line: each becomes its own item.
-
-You can't make a type strict while items break the rule. Correct those items first.
+A type decides which other details people must enter. Three are ready: General item, Device (brand and model required) and Consumable. Add your own, with details only that type has, such as “Warranty until” or “MAC address”.
 
 ## QR labels
 
 Tick places under Locations, or items in the catalogue, and select Labels. Choose a ready-made size or type your own: from 45 × 22 mm, below which phones can't read the code reliably, to 194 × 281 mm, the most that fits on A4. The preview shows the real pages. Print at 100% or “Actual size”. If a label sheet is partly used, say how many are gone.
 
 - The number never changes and is never reused, so renaming or moving a box doesn't need a new label. Edit its room after you move it.
-- The code holds only the address of the box. Someone who finds a label can't see anything without signing in.
-- The address comes from `SITE_HOST`. If you change that, print the labels again.
+- **Anyone who scans a shelf or box label sees what is in it, without signing in:** names and quantities, nothing else. Putting in, taking out and checking need an account. To require an account for looking too, turn this off under Settings.
+- The code on the label contains a secret part, so nobody can look through your shelves by trying numbers. Labels printed before version 1.3 don't have it; they still work, but ask for a sign-in.
+- The address comes from `SITE_HOST`. If you change that, print the labels again. See [Names instead of IP addresses](network.md).
 
 ## Categories, groups and locations
 

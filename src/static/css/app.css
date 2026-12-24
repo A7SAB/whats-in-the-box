@@ -346,6 +346,10 @@ details > summary { cursor: pointer; }
 .tile-card:hover { background: var(--sunken); }
 .tile input:checked + .tile-card { border-color: var(--accent); background: var(--sunken); font-weight: 600; }
 .tile input:focus-visible + .tile-card { outline: 3px solid var(--accent); outline-offset: 2px; }
+.create { border-left: 4px solid var(--beam); background: var(--sunken); padding: .9rem 1rem 0; margin: .6rem 0 1rem; border-radius: var(--radius); }
+.create[hidden] { display: none; }
+.create .field { padding-bottom: .1rem; }
+.after-button { margin: .9rem 0 0; }
 .under-check { margin: -.7rem 0 1.1rem 1.75rem; }
 .own-row { grid-template-columns: minmax(0, 1fr) 7rem auto auto !important; }
 

@@ -66,9 +66,9 @@ erDiagram
 | loan | item, quantity, person, due, source, returned_at | at least one |
 | document, outgoing email | finished PDFs for a day; the email queue | |
 | restore job | an uploaded partial backup waiting for confirmation, encrypted if it is a configuration | |
-| category | name, icon, picture, colour, usual type, is_archived | name unique, ignoring case |
+| category | name, icon, picture, colour, serial number rule, usual type, is_archived | name unique, ignoring case |
 | group | category, name, is_archived | unique in its category; category can't be deleted while used |
-| location | kind (place, box, drawer), room, spot, checked_at, checked_by | room and spot unique together; its id is the number on the label and is never reused |
+| location | kind (place, box, drawer), room, spot, label code, checked_at, checked_by | room and spot unique together; its id is the number on the label and is never reused |
 | item | group, type, name, details of its type, description, unit, manufacturer, model, part and serial number, notes, low_stock_at, version | trigram indexes on every searched column |
 | stock | item, location, quantity | one row per pair; quantity never below zero |
 | attachment | item, file, name, content_type, size | removed with its item |
@@ -77,7 +77,7 @@ erDiagram
 | audit_event | time, actor, name at the time, source, address, action, record, before and after | a trigger rejects UPDATE, DELETE and TRUNCATE |
 | site_settings | one row | a check allows only one |
 
-An item's category comes from its group, so the two can never disagree. For a one-of-a-kind type, the service makes sure that the serial number is unique and that there is only one, in stock or on loan. Its total is the sum of its stock rows, so it can't drift. `version` goes up with every change, which is how two people editing the same item is noticed. Stock changes lock the item row, so two people taking the last one can't both succeed.
+An item's category comes from its group, so the two can never disagree. For categories that require serial numbers, the service makes sure that the serial number is unique and that there is only one, in stock or on loan. Its total is the sum of its stock rows, so it can't drift. `version` goes up with every change, which is how two people editing the same item is noticed. Stock changes lock the item row, so two people taking the last one can't both succeed.
 
 Migrations are in `*/migrations/`. They run automatically at start.
 
@@ -115,6 +115,7 @@ Everyone who can sign in can search and view. Everything else is a capability, g
 | --- | --- |
 | Password guessing | Argon2id; 5 tries per account and address, 25 per address, 25 per account, then 15 minutes' wait; same answer for unknown and wrong; optional two-step sign-in |
 | Stolen session | HttpOnly, Secure, SameSite cookies with the `__Host-` prefix; idle and absolute limits; deactivating ends sessions at once |
+| Shelf contents visible without an account | Chosen by the owner. Read-only, names and quantities only, behind a random code (about 50 bits) that is only on the label. Can be turned off |
 | Lost or shared phone | Remembered devices can only search, put, take and check. Anything else needs the password. Each can be removed by the owner or an administrator |
 | Copied device cookie | The token changes at each use; an old one coming back ends the device and is logged |
 | Privilege escalation | The rules above |

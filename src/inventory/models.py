@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from datetime import date
 
@@ -45,8 +46,8 @@ class ItemType(models.Model):
     name = models.CharField(max_length=60)
     description = models.CharField("What it is for", max_length=200, blank=True)
     one_of_a_kind = models.BooleanField(
-        "Every piece is its own record, told apart by its serial number", default=False,
-        help_text="For devices you track one by one. The serial number becomes required and must be unique.")
+        "Always ask for a serial number, whatever the category says", default=False,
+        help_text="Usually you set this on the category. Tick it only for objects that need one everywhere.")
     need_description = models.CharField("Description", max_length=10, choices=Need.choices, default=Need.OPTIONAL)
     need_manufacturer = models.CharField("Manufacturer or brand", max_length=10, choices=Need.choices,
                                          default=Need.OPTIONAL)
@@ -109,6 +110,9 @@ class Category(models.Model):
     image = models.FileField(upload_to=attachment_path, blank=True)  # shown instead of the icon
     default_type = models.ForeignKey(ItemType, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                      verbose_name="Usual object type")
+    serial_numbers = models.CharField("Serial numbers", max_length=10, default=Need.HIDDEN, choices=[
+        (Need.HIDDEN, "Not needed"), (Need.OPTIONAL, "Optional"),
+        (Need.REQUIRED, "Required: every piece has its own")])
     is_archived = models.BooleanField(default=False)
     objects = ArchivableQuerySet.as_manager()
 
@@ -138,6 +142,11 @@ class Group(models.Model):
         return f"{self.category.name} / {self.name}"
 
 
+def new_code():
+    """The part of a QR label that can't be guessed: about 50 random bits."""
+    return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
+
+
 class Location(models.Model):
     """A room or cabinet, and optionally a spot inside it (“IT Storage Room”, “Shelf A2”).
 
@@ -154,6 +163,8 @@ class Location(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.PLACE)
     room = models.CharField("Room or cabinet", max_length=80)
     spot = models.CharField("Shelf, drawer or bin", max_length=80, blank=True)
+    # Only on the printed label. Knowing it is what lets someone look without signing in.
+    code = models.CharField(max_length=12, unique=True, default=new_code, editable=False)
     checked_at = models.DateTimeField(null=True, blank=True, editable=False)
     checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                    related_name="+", editable=False)
@@ -178,6 +189,10 @@ class Location(models.Model):
 
 
 class ItemQuerySet(ArchivableQuerySet):
+    def one_of_a_kind(self):
+        """Items tracked piece by piece, because their category or their type says so."""
+        return self.filter(Q(group__category__serial_numbers=Need.REQUIRED) | Q(type__one_of_a_kind=True))
+
     def with_totals(self):
         return self.annotate(total=Coalesce(Sum("stock__quantity"), Value(0)))
 
@@ -220,6 +235,20 @@ class Item(models.Model):
     @property
     def category(self):
         return self.group.category
+
+    @property
+    def one_of_a_kind(self):
+        return self.category.serial_numbers == Need.REQUIRED or self.type.one_of_a_kind
+
+    def rules(self):
+        """What must, may or needn't be filled in. The category decides about serial numbers."""
+        rules = self.type.rules
+        both = {rules["serial_number"], self.category.serial_numbers}
+        if self.one_of_a_kind or Need.REQUIRED in both:
+            rules["serial_number"] = Need.REQUIRED
+        elif Need.HIDDEN in both:
+            rules["serial_number"] = Need.HIDDEN
+        return rules
 
     def extra_details(self):
         """[(TypeField, value)] for the details that are filled in."""

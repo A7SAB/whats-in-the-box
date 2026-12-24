@@ -5,6 +5,7 @@ from . import scan, views
 urlpatterns = [
     # Short, because it goes into printed QR codes: fewer characters make bigger squares.
     path("b/<int:number>", scan.place, name="place"),
+    path("b/<int:number>-<slug:code>", scan.place_public, name="place_public"),
     path("b/<int:number>/<str:action>", scan.place, name="place_action"),
     path("b/<int:number>/do/put", scan.place_put, name="place_put"),
     path("b/<int:number>/do/take", scan.place_take, name="place_take"),

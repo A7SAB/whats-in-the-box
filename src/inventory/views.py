@@ -18,6 +18,7 @@ from core.web import apply_errors, attempt, needs, paginate
 
 from . import csv_io, services
 from .forms import (
+    NEW,
     AdjustForm,
     CategoryForm,
     GroupForm,
@@ -100,24 +101,20 @@ def item_detail(request, pk):
 def _item_form(request, item=None):
     may_edit = request.actor.can("items.edit") if item else True
     may_count = request.actor.can("stock.update") if item else True
-    initial, like = None, None
+    initial, like, place = None, None, None
     if item is None and request.method == "GET":
         like = Item.objects.filter(pk=_number(request.GET.get("like")) or 0).select_related("group").first()
         initial = _starting_point(request, like)
+        place = Location.objects.active().filter(pk=_number(request.GET.get("place")) or 0).first()
     form = ItemForm(request.POST or None, request.FILES or None, instance=item, initial=initial, actor=request.actor)
-    stock = stock_formset(request.POST or None, item, like) if may_count else None
+    stock = stock_formset(
+        request.POST or None, item, like, place, request.actor.can("locations.manage")) if may_count else None
     if request.method == "POST":
         # Both are checked, so every problem shows at once.
         valid = form.is_valid() & (stock is None or stock.is_valid())
         if valid:
             try:
-                if item:
-                    values = _with_category(request.actor, form, form.values()) if may_edit else {}
-                    saved = services.update_item(
-                        request.actor, item, stock=stock.rows() if stock is not None else None,
-                        expected_version=form.cleaned_data["version"], **values)
-                else:
-                    saved, count = _add_items(request.actor, form, stock.rows())
+                saved, count = _save_item(request.actor, form, stock, item, may_edit)
             except ValidationError as exc:
                 apply_errors(form, exc)
             else:
@@ -131,7 +128,8 @@ def _item_form(request, item=None):
     heading = Item.objects.get(pk=item.pk).name if item else ""
     return render(request, "inventory/item_form.html", {
         "form": form, "stock": stock, "item": item, "heading": heading, "nav": "catalogue",
-        "has_locations": Location.objects.active().exists()})
+        "has_locations": Location.objects.active().exists(),
+        "room_names": Location.objects.active().order_by("room").values_list("room", flat=True).distinct()})
 
 
 def _starting_point(request, like):
@@ -140,22 +138,44 @@ def _starting_point(request, like):
         return {**{name: getattr(like, name) for name in ("unit", "manufacturer", "model_number", "part_number",
                                                           "description", "low_stock_at")},
                 "name": like.name, "group": like.group_id, "category": str(like.group.category_id), "type": like.type_id}
+    start = {"name": request.GET["name"][:160]} if request.GET.get("name") else {}
     category = Category.objects.active().filter(pk=_number(request.GET.get("category")) or 0).first()
     if category:
-        return {"category": str(category.pk), **({"type": category.default_type_id} if category.default_type_id else {})}
-    return None
+        start.update({"category": str(category.pk)}, **({"type": category.default_type_id} if category.default_type_id else {}))
+    return start or None
 
 
 def _with_category(actor, form, values):
+    """Create the category or group that was asked for in the form."""
     if form.cleaned_data.get("category") == "new" and form.cleaned_data.get("new_category"):
+        kind = form.cleaned_data["type"]
         try:
-            category = services.save_entry(actor, Category, name=form.cleaned_data["new_category"],
-                                           default_type=form.cleaned_data["type"],
+            category = services.save_entry(actor, Category, name=form.cleaned_data["new_category"], default_type=kind,
+                                           serial_numbers="required" if kind.one_of_a_kind
+                                           else form.cleaned_data.get("new_category_serials") or "hidden",
                                            image=form.cleaned_data.get("new_category_image"))
         except ValidationError as exc:
             raise ValidationError({"new_category": exc.messages}) from exc
         values["group"] = category.groups.get()
+    elif values["group"] == NEW:
+        category = Category.objects.get(pk=form.cleaned_data["category"])
+        name = form.cleaned_data["new_group"]
+        try:
+            values["group"] = category.groups.active().filter(name__iexact=name).first() or services.save_entry(
+                actor, Group, category=category, name=name)
+        except ValidationError as exc:
+            raise ValidationError({"new_group": exc.messages}) from exc
     return values
+
+
+@transaction.atomic
+def _save_item(actor, form, stock, item, may_edit):
+    """All or nothing: a mistake in the item also undoes a category or location made along the way."""
+    if item is None:
+        return _add_items(actor, form, stock.rows(actor))
+    values = _with_category(actor, form, form.values()) if may_edit else {}
+    return services.update_item(actor, item, stock=stock.rows(actor) if stock is not None else None,
+                                expected_version=form.cleaned_data["version"], **values), 1
 
 
 @transaction.atomic
@@ -163,9 +183,10 @@ def _add_items(actor, form, stock):
     """One item, or one for each serial number. All of them or none."""
     values, serials = _with_category(actor, form, form.values()), form.serials()
     if len(serials) > 1:
-        if not values["type"].one_of_a_kind:
-            raise ValidationError({"serial_number": f"“{values['type']}” items share one record, so enter one serial "
-                                                    "number. Choose a type that is tracked piece by piece for more."})
+        if not Item(group=values["group"], type=values["type"]).one_of_a_kind:
+            raise ValidationError({"serial_number": f"In “{values['group'].category}” one record can hold many pieces, "
+                                                    "so enter one serial number. To enter one for each piece, set the "
+                                                    "category's serial numbers to Required."})
         if len(serials) > 200:
             raise ValidationError({"serial_number": "Enter up to 200 serial numbers at a time."})
         if len(stock) != 1 or stock[0][1] not in (1, len(serials)):

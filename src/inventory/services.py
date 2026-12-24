@@ -8,8 +8,8 @@ import uuid
 from datetime import date
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.db.models import ProtectedError
+from django.db import connection, transaction
+from django.db.models import ProtectedError, Sum
 from django.utils import timezone
 
 from audit.log import diff, record, snapshot
@@ -86,19 +86,24 @@ def _clean_extra(item, given):
     return values, errors
 
 
+def _serial_number_lock():
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(724502)")
+
+
 def _check_type(item):
     """Enforce what the item's type asks for."""
     item.extra, errors = _clean_extra(item, item.extra or {})
     item.extra_text = " ".join(item.extra.values())
-    for name, need in item.type.rules.items():
+    for name, need in item.rules().items():
         if need == Need.REQUIRED and not getattr(item, name):
             label = Item._meta.get_field(name).verbose_name
-            errors[name] = f"{label.capitalize()} is required for “{item.type}”."
-    if item.type.one_of_a_kind and item.serial_number:
+            reason = item.type if item.type.rules[name] == Need.REQUIRED else item.category
+            errors[name] = f"{label.capitalize()} is required for “{reason}”."
+    if item.one_of_a_kind and item.serial_number:
         # The lock makes two people adding the same serial number at once take turns.
-        list(ItemType.objects.select_for_update().filter(one_of_a_kind=True).order_by("pk"))
-        twin = Item.objects.filter(type__one_of_a_kind=True, serial_number__iexact=item.serial_number) \
-            .exclude(pk=item.pk).first()
+        _serial_number_lock()
+        twin = Item.objects.one_of_a_kind().filter(serial_number__iexact=item.serial_number).exclude(pk=item.pk).first()
         if twin:
             errors["serial_number"] = f"Serial number {item.serial_number} is already recorded for “{twin}”."
     if errors:
@@ -107,7 +112,7 @@ def _check_type(item):
 
 def _check_single(item):
     """A one-of-a-kind item exists once: in one place, or with one person."""
-    if not item.type.one_of_a_kind:
+    if not item.one_of_a_kind:
         return
     held = sum(item.stock.values_list("quantity", flat=True)) + \
         sum(item.loans.open().values_list("quantity", flat=True))
@@ -140,7 +145,7 @@ def save_type(actor, instance=None, *, fields=(), **values):
     if kind.one_of_a_kind:
         kind.need_serial_number = Need.REQUIRED
         if not created:
-            _check_can_be_single(kind)
+            _check_can_be_single(kind.items.all(), "of this type")
     kind.full_clean()
     kind.save()
     keep = []
@@ -159,13 +164,19 @@ def save_type(actor, instance=None, *, fields=(), **values):
     return kind
 
 
-def _check_can_be_single(kind):
-    items = kind.items.with_totals()
-    if items.filter(total__gt=1).exists():
-        raise ValidationError("Some items of this type have more than 1 in stock. Give them another type first.")
-    serials = [s.lower() for s in kind.items.values_list("serial_number", flat=True)]
-    if "" in serials or len(serials) != len(set(serials)):
-        raise ValidationError("Some items of this type have no serial number, or share one. Correct them first.")
+def _check_can_be_single(items, which):
+    """Before asking for serial numbers, make sure that the existing items could answer."""
+    _serial_number_lock()
+    lent = dict(Loan.objects.open().filter(item__in=items).values_list("item").annotate(Sum("quantity")))
+    rows = list(items.with_totals())
+    if any(item.total + lent.get(item.pk, 0) > 1 for item in rows):
+        raise ValidationError(f"Some items {which} have more than 1 piece in one record, so they can't each have a "
+                              "serial number. Split or move them first.")
+    serials = [item.serial_number.lower() for item in rows]
+    others = Item.objects.one_of_a_kind().exclude(pk__in=[item.pk for item in rows])
+    if "" in serials or len(serials) != len(set(serials)) or set(serials) & {
+            n.lower() for n in others.values_list("serial_number", flat=True)}:
+        raise ValidationError(f"Some items {which} have no serial number, or share one. Correct them first.")
 
 
 # --- Items ------------------------------------------------------------------
@@ -225,7 +236,7 @@ def update_item(actor, item, *, stock=None, expected_version=None, extra=None, *
         stock_after = _stock_of(item)
         if stock_after != stock_before:
             actor.require("stock.update")
-    if stock is not None or "type" in changes:
+    if stock is not None or "type" in changes or "group" in changes:
         _check_single(item)
     if changes or stock_after != stock_before:
         _touch(actor, item)
@@ -439,7 +450,7 @@ def put_in(actor, location, item, quantity):
     location = _open_place(actor, location)
     if _quantity(quantity) == 0:
         raise ValidationError("Enter how many you are putting in.")
-    if item.type.one_of_a_kind:
+    if item.one_of_a_kind:
         return _bring(actor, location, item)
     return _adjust(actor, item, location, quantity, "", "item.put")
 
@@ -486,10 +497,12 @@ def unsorted_group():
     SiteSettings.load()
     site = SiteSettings.objects.select_for_update().get(pk=1)
     group = site.unsorted_group
-    if group and not group.is_archived and not group.category.is_archived:
+    # Things thrown in by scanning have no serial number yet, so their category can't demand one.
+    usable = Category.objects.active().exclude(serial_numbers=Need.REQUIRED)
+    if group and not group.is_archived and group.category in usable:
         return group
-    category = (Category.objects.active().filter(name__iexact="Miscellaneous").first()
-                or Category.objects.active().first() or Category.objects.create(name="Miscellaneous"))
+    category = (usable.filter(name__iexact="Miscellaneous").first() or usable.first()
+                or Category.objects.create(name="Unsorted"))
     group = Group.objects.active().filter(category=category, name__iexact="Unsorted").first()
     group = group or Group.objects.create(category=category, name="Unsorted")
     site.unsorted_group = group
@@ -537,11 +550,21 @@ def add_numbered(actor, kind, room, count):
 # --- Categories, groups and locations ---------------------------------------
 
 KINDS = {
-    Category: ("catalogue.manage", "category", ["name", "icon", "colour", "default_type"]),
+    Category: ("catalogue.manage", "category", ["name", "icon", "colour", "serial_numbers", "default_type"]),
     Group: ("catalogue.manage", "group", ["category", "name"]),
     Location: ("locations.manage", "location", ["kind", "room", "spot"]),
     ItemType: ("catalogue.manage", "itemtype", ["name"]),
 }
+
+
+def _check_category_serials(category, before):
+    strict = category.default_type
+    if category.serial_numbers != Need.REQUIRED:
+        if strict and strict.one_of_a_kind:
+            raise ValidationError({"serial_numbers": f"The usual object type “{strict}” always needs a serial number. "
+                                                     "Choose Required, or another usual type."})
+    elif before and before["serial_numbers"] != Need.REQUIRED:
+        _check_can_be_single(Item.objects.filter(group__category=category), "in this category")
 
 
 @transaction.atomic
@@ -556,6 +579,13 @@ def save_entry(actor, model, instance=None, *, image=None, remove_image=False, *
         if name not in fields:
             raise ValueError(name)
         setattr(obj, name, _clean(value))
+    if model is Category:
+        if created and "serial_numbers" not in values and obj.default_type and obj.default_type.one_of_a_kind:
+            obj.serial_numbers = Need.REQUIRED
+        _check_category_serials(obj, before)
+    if model is Group and not created and obj.category.serial_numbers == Need.REQUIRED \
+            and before["category"] != str(obj.category):
+        _check_can_be_single(obj.items.all(), "in this group")
     unnamed = model is Location and obj.kind != Location.Kind.PLACE and not obj.spot
     if unnamed and not created:
         obj.spot = f"{obj.get_kind_display()} {obj.pk}"

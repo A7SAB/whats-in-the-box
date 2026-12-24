@@ -57,6 +57,7 @@ document.querySelectorAll("[data-rows]").forEach((rows) => {
     const row = holder.firstElementChild;
     add.before(row);
     total.value = Number(total.value) + 1;
+    showCreate(row);
     row.querySelector("select, input:not([type=hidden])").focus();
   });
   rows.addEventListener("change", (event) => {
@@ -65,6 +66,22 @@ document.querySelectorAll("[data-rows]").forEach((rows) => {
     }
   });
 });
+
+// “+ New …” at the end of a list opens the fields for it, right there.
+function showCreate(root) {
+  root.querySelectorAll("[data-shown-for]").forEach((panel) => {
+    const list = document.getElementById(panel.dataset.shownFor);
+    if (list) panel.hidden = list.value !== "new";
+  });
+}
+document.addEventListener("change", (event) => {
+  if (!event.target.matches("select")) return;
+  const panel = document.querySelector(`[data-shown-for="${event.target.id}"]`);
+  if (!panel) return;
+  panel.hidden = event.target.value !== "new";
+  if (!panel.hidden) panel.querySelector("input").focus();
+});
+showCreate(document);
 
 // The item form asks for what the chosen object type needs. Without this script
 // every field is simply visible, and the server applies the same rules.
@@ -95,6 +112,8 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
   function showType() {
     const option = type.selectedOptions[0];
     const rules = Object.fromEntries(option.dataset.rules.split(" ").map((rule) => rule.split(":")));
+    if (single()) rules.serial_number = "required";
+    else if (serials() === "hidden" && rules.serial_number !== "required") rules.serial_number = "hidden";
     form.querySelector("[data-type-about]").textContent = option.dataset.about;
     typed.forEach((box) => {
       const rule = rules[box.dataset.rule];
@@ -105,8 +124,17 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
     });
     form.querySelectorAll("[data-own]").forEach((own) => { own.hidden = own.dataset.own !== type.value; });
     const amount = form.elements["stock-0-quantity"];
-    if ("single" in option.dataset && amount && !amount.value) amount.value = 1;
+    if (single() && amount && !amount.value) amount.value = 1;
   }
+
+  // The category decides about serial numbers, unless the type always wants one.
+  function serials() {
+    const chosen = form.querySelector("[name=category]:checked");
+    if (!chosen) return "optional";
+    if (chosen.value === "new") return form.elements.new_category_serials.value;
+    return chosen.dataset.serials;
+  }
+  const single = () => "single" in type.selectedOptions[0].dataset || serials() === "required";
 
   form.addEventListener("change", (event) => {
     if (event.target.name === "category") {
@@ -114,9 +142,10 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
       const usual = event.target.dataset.type;
       if (usual && !typeTouched && type.querySelector(`option[value="${usual}"]`)) {
         type.value = usual;
-        showType();
       }
+      showType();
     }
+    if (event.target.name === "new_category_serials") showType();
     if (event.target === type) {
       typeTouched = true;
       showType();
@@ -128,7 +157,7 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
       const count = serial.value.split("\n").filter((line) => line.trim()).length;
       serial.rows = Math.min(10, serial.value.split("\n").length);
       const amount = form.elements["stock-0-quantity"];
-      if (amount && "single" in type.selectedOptions[0].dataset) amount.value = Math.max(1, count);
+      if (amount && single()) amount.value = Math.max(1, count);
     });
   }
   showGroups();

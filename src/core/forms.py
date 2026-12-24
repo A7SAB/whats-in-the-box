@@ -9,8 +9,8 @@ class SettingsForm(forms.ModelForm):
     class Meta:
         model = SiteSettings
         fields = ["site_name", "default_theme", "default_mode", "default_font", "default_text_size", "default_density",
-                  "allow_personal_appearance", "low_stock_enabled", "page_size", "email_domains", "remember_days",
-                  "session_idle_minutes", "require_admin_2fa", "backup_enabled", "backup_hour",
+                  "allow_personal_appearance", "low_stock_enabled", "page_size", "public_labels", "email_domains",
+                  "remember_days", "session_idle_minutes", "require_admin_2fa", "backup_enabled", "backup_hour",
                   "backup_retention_days", "backup_keep_minimum"]
 
 

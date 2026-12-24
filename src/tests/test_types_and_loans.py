@@ -26,6 +26,7 @@ class TypedTestCase(AppTestCase):
     def setUpTestData(cls):
         super().setUpTestData()
         cls.device = ItemType.objects.get(name="Device")
+        cls.devices = services.save_entry(CLI, Category, name="Devices", serial_numbers="required")
         cls.laptop = services.save_type(CLI, name="Laptop", one_of_a_kind=True, need_manufacturer="required", fields=[
             {"label": "Warranty until", "kind": "date", "required": True},
             {"label": "Memory", "kind": "number", "required": False}])
@@ -40,7 +41,7 @@ class ObjectTypes(TypedTestCase):
     def test_serial_number_is_demanded_only_where_it_matters(self):
         self.make_item("Stapler")
         with self.assertRaises(ValidationError) as caught:
-            self.make_item("Switch", 1, type=self.device)
+            self.make_item("Switch", 1, type=self.device, group=self.devices.groups.get())
         self.assertEqual(set(caught.exception.message_dict), {"serial_number", "manufacturer", "model_number"})
 
     def test_own_details_are_checked(self):
@@ -107,7 +108,7 @@ class ObjectTypes(TypedTestCase):
         csv_io.import_csv(CLI, out.getvalue())
         self.assertEqual(Item.objects.get().extra, {self.warranty.key: "2028-03-31"})
         with self.assertRaisesMessage(ValidationError, "required"):
-            csv_io.import_csv(CLI, "name,category,quantity,room,spot,type\nX1,Switches,1,Store,Shelf A2,Device\n")
+            csv_io.import_csv(CLI, "name,category,quantity,room,spot,type\nX1,Devices,1,Store,Shelf A2,Device\n")
 
 
 class ItemFormWithTypes(TypedTestCase):
@@ -160,7 +161,7 @@ class ItemFormWithTypes(TypedTestCase):
         category = services.save_entry(CLI, Category, name="Pic", image=picture())
         first = category.image.name
         self.sign_in(self.standard)
-        data = {"name": "Pic", "icon": "package", "colour": "blue"}
+        data = {"name": "Pic", "icon": "package", "colour": "blue", "serial_numbers": "hidden"}
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(f"/manage/categories/{category.pk}/", {**data, "image": picture(kind="PNG")})
         category.refresh_from_db()

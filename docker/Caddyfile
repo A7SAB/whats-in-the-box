@@ -22,7 +22,8 @@
 	tls /certs/site.crt /certs/site.key
 }
 
-http://{$SITE_HOST} {
+# Whatever address someone types, such as the server's IP, leads to the proper name.
+http:// {
 	redir https://{$SITE_HOST}:{$HTTPS_PORT}{uri} permanent
 }
 

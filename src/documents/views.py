@@ -1,3 +1,4 @@
+import ipaddress
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
@@ -8,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST, require_safe
 
+from core.models import SiteSettings
 from core.web import apply_errors, needs
 from inventory.models import Item, Location
 from inventory.search import find_items
@@ -116,6 +118,15 @@ def sent(request):
 
 # --- Labels -----------------------------------------------------------------
 
+def _is_temporary(host):
+    """An IP address or “localhost” on a label stops working when the server's address changes."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return host == "localhost"
+    return True
+
+
 def _label_address(request):
     return request.build_absolute_uri("/").rstrip("/") if settings.DEBUG else settings.PUBLIC_URL
 
@@ -156,7 +167,9 @@ def labels(request):
         document = _latest(request, "label_document", "labels")
     return render(request, "documents/labels.html", {
         "form": form, "document": document, "presets": paper.PRESETS, "paper": paper, "nav": "catalogue",
-        "count": sum(len(v) for v in targets.values()), "file_name": services.file_name(document) if document else ""})
+        "count": sum(len(v) for v in targets.values()), "address": _label_address(request),
+        "temporary_address": _is_temporary(settings.SITE_HOST), "public": SiteSettings.load().public_labels,
+        "file_name": services.file_name(document) if document else ""})
 
 
 # --- The files themselves ---------------------------------------------------

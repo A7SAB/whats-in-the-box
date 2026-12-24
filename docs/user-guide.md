@@ -14,7 +14,7 @@ The bright label shows where an item is. If it is in several places, each one sh
 
 ## Boxes, drawers and shelves
 
-Point your phone's camera at a QR label and open the link. You see what is in there, and three buttons.
+Point your phone's camera at a QR label and open the link. You see what is in there straight away, without signing in. To change something, select one of the three buttons and sign in; on your own phone, tick “Keep me signed in” and you're only asked once every 30 days.
 
 - **Put:** start typing the name, choose the item, set how many, select Put. If it isn't in the list, select “Put in as new”. A photo helps whoever sorts it out later.
 - **Take:** set how many next to the item and select Take.
@@ -36,8 +36,8 @@ The same menu has “Change password”, “Two-step sign-in” and “Your devi
 
 This part is for everyone except View Only accounts.
 
-- **Add an item:** choose the category by its picture, then the object type. The form asks for what that type needs. “New category” makes one on the spot, with a picture. “Add similar” on an item's page copies everything but the serial number.
-- **Several devices at once:** enter one serial number per line.
+- **Add an item:** choose the category by its picture, then the object type. The form asks for what that type needs. Not in the list? “New category” makes one on the spot, with a picture, and asks whether its items need serial numbers. The Group and Location lists end with “+ New” for the same reason. “Add similar” on an item's page copies everything but the serial number.
+- **Several devices at once:** in a category that requires serial numbers, enter one per line. Each becomes a record of its own.
 - **Lend something:** on its page, choose “Lend to someone”. “On loan” at the top lists who has what, and overdue ones show on the dashboard. Select Returned when it is back.
 - **Reports:** tick items in the catalogue (your ticks stay while you search), then Report. Choose the details, look at the A4 preview, and print, save, share or email it. For a stock count, turn on the empty tick boxes and signature lines.
 - **Labels:** tick items and select Labels.

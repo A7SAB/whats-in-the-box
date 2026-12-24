@@ -47,8 +47,8 @@ def make_report(actor, ids, options):
 
 def _place_label(place, show):
     details = [place.room] if place.spot and "place" in show else []
-    return {"address": f"/b/{place.pk}", "number": str(place.pk) if "number" in show else "", "name": place.short_name,
-            "details": details}
+    return {"address": f"/b/{place.pk}-{place.code}", "number": str(place.pk) if "number" in show else "",
+            "name": place.short_name, "details": details}
 
 
 def _item_label(item, show):

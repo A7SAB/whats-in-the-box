@@ -18,7 +18,7 @@ from inventory.models import Category, Item, Location
 
 from .helpers import CLI, PASSWORD, AppTestCase
 
-PUBLIC = {"healthz", "logo", "login", "login_code", "logout"}
+PUBLIC = {"place_public", "healthz", "logo", "login", "login_code", "logout"}
 EVERYONE = {"loans", "item_short", "category_image", "document", "document_page",
             "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
             "two_factor", "confirm", "my_devices", "device_remove", "administration", "place", "place_action",
@@ -43,6 +43,7 @@ def all_urls():
             assert isinstance(pattern, URLPattern)
             path = str(pattern.pattern)
             path = re.sub(r"<int:\w+>", "1", path).replace("<str:kind>", "location").replace("<str:action>", "put")
+            path = path.replace("<slug:code>", "XXXXXXXXXX")
             path = re.sub(r"<uuid:\w+>", str(uuid.uuid4()), path)
             yield pattern.name, "/" + re.sub(r"<str:\w+>", "x", path)
 

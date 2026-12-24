@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}{{ place.short_name }}{% endblock %}
+{% block page %}<header class="topbar"><div class="topbar-inner"><span class="brand">{% site_logo %}<span dir="auto">{{ site.site_name }}</span></span><span class="topsearch-gap"></span><nav class="topnav"><a href="{% url 'login' %}?next={% url 'place' place.pk %}">Sign in</a></nav></div></header>
+<main id="main" class="page"><div class="bin">
+<header class="bin-label"><span class="bin-number">{{ place.number }}</span><span><span class="bin-name" dir="auto">{{ place.short_name }}</span>{% if place.spot %}<span class="bin-room" dir="auto">{{ place.room }}</span>{% endif %}</span></header>
+<h1>In here now</h1>
+{% if contents %}<ul class="bin-list">{% for s in contents %}<li><span class="bin-item item-name" dir="auto">{{ s.item.name }}</span><strong class="place-qty">{{ s.quantity|commas }}</strong><span class="quiet">{{ s.item.unit }}</span></li>{% endfor %}</ul>
+{% else %}<p>Nothing is recorded in here.</p>{% endif %}
+<h2>Putting something in, or taking it out?</h2>
+<nav class="bin-actions" aria-label="Sign in to">
+  <a href="{% url 'place_action' place.pk 'put' %}">{% icon "package-plus" %} Put</a>
+  <a href="{% url 'place_action' place.pk 'take' %}">{% icon "package-minus" %} Take</a>
+  <a href="{% url 'place_action' place.pk 'check' %}">{% icon "clipboard-check" %} Check</a></nav>
+<p class="quiet">You'll be asked to sign in, so it is recorded under your name.</p></div></main>{% endblock %}

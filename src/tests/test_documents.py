@@ -86,7 +86,7 @@ class Labels(AppTestCase):
         dots = 300 / 25.4
         label = page.crop([round(v * dots) for v in (8, 8, 8 + 45, 8 + 22)])
         text, _, _ = cv2.QRCodeDetector().detectAndDecode(numpy.array(label))
-        self.assertEqual(text, f"https://inventory.branch.example.com/b/{self.box.pk}")
+        self.assertEqual(text, f"https://inventory.branch.example.com/b/{self.box.pk}-{self.box.code}")
 
     def test_copies_and_used_labels(self):
         document = self.make(copies=10, skip=6)  # 8 per sheet: 2 on the first, 8 on the second

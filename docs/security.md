@@ -34,6 +34,10 @@ Sign in from another computer, then look at that sign-in in the audit log. It sh
 
 Docker opens ports past `ufw`. Limit access with `BIND_ADDRESS`, `ALLOWED_NETWORKS` or rules in the `DOCKER-USER` chain.
 
+## Scanning without an account
+
+The QR code on a shelf or box opens a read-only page with names and quantities. It needs no sign-in, so treat a label like a list taped to the shelf: whoever can photograph it and is on your network can read it. Don't post photos of labels. Under Settings you can require an account for looking as well. The network filter applies either way.
+
 ## Remembered phones
 
 People can stay signed in on their own phone. Such a phone can search, put, take and check, and, unless the account is View Only, add items and change quantities. Users, settings, exports, editing, deleting, backups and the audit log ask for the password, and for the two-step code if it is on. Set the days to 0 in Settings to turn this off.

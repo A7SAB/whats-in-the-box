@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 24 December 2026, version 1.2.0. Read this first when you continue, with or without Claude.
+State of the project on 24 December 2026, version 1.3.0. Read this first when you continue, with or without Claude.
 
 ## What it is
 
@@ -22,6 +22,9 @@ State of the project on 24 December 2026, version 1.2.0. Read this first when yo
 ## Decisions worth knowing
 
 - **Standard User** does everything except accounts, roles, settings, backups and the audit log. That was the owner's request. Deleting items is included.
+- **Serial numbers are decided per category** (not needed, optional, required). Required means one record per piece. An object type can also insist, for objects that need one everywhere.
+- **Scanning a label needs no account for looking**, at the owner's request. The address has a random code, `/b/14-XXXXXXXXXX`; the plain `/b/14` asks for a sign-in.
+- **There is no default administrator.** `./inventoryctl create-admin` makes the first one.
 - **Location numbers are database ids.** They are printed on labels, so they must never change or be reused. The inventory restore keeps them.
 - **Rules live in `services.py`.** Browser, command line and CSV all go through them. Never write to the models from a view.
 - **The web container has no way out and can't write backups.** It queues work; `scheduler` and `mailer` carry it out.
@@ -31,8 +34,8 @@ State of the project on 24 December 2026, version 1.2.0. Read this first when yo
 
 ## How it was tested
 
-- 201 automated tests on PostgreSQL 16, all passing.
-- The real `docker-compose.yml`, with every restriction on: install, upgrade from 1.1.1 with data, email to a test mail server, both partial restores in a browser, and rebuilding on empty servers in two ways.
+- 224 automated tests on PostgreSQL 16, all passing.
+- The real `docker-compose.yml`, with every restriction on: install, upgrades from 1.1.1 and 1.2.0 with data, email to a test mail server, both partial restores in a browser, rebuilding on empty servers in two ways (with 1.2.0), and printed labels that keep working after the server's IP address changes.
 - Every page at ten phone, tablet and text-size combinations in Chrome.
 - Printed pages measured from the PDF: A4, and the smallest label read back from a 300 dpi image.
 
@@ -46,6 +49,13 @@ State of the project on 24 December 2026, version 1.2.0. Read this first when yo
 ## Ideas that were not built
 
 A camera scanner inside the page, a reminder email for overdue loans, history for ordinary users, an Arabic interface.
+
+## The repository
+
+- `main` is what you deploy. Each release has a tag, such as `v1.3.0`.
+- Nothing that belongs to one server is in it: `.env`, `secrets/`, `certs/` and backups are ignored. Keep it that way, and keep the repository private.
+- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. It has never run yet, so expect to adjust it. The security job fails when a scanner finds something serious in the official images; that is a notice to update, not a broken build.
+- No licence file is included. Without one, nobody else may reuse the code, which is right for a private project.
 
 ## Working on it
 

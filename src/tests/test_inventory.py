@@ -127,9 +127,11 @@ class Structure(AppTestCase):
 
     def test_category_form(self):
         self.sign_in(self.admin)
-        self.client.post("/manage/categories/new/", {"name": "Tools", "icon": "wrench", "colour": "red"})
+        self.client.post("/manage/categories/new/", {"name": "Tools", "icon": "wrench", "colour": "red",
+                                                      "serial_numbers": "required"})
         self.assertTrue(Category.objects.filter(name="Tools", icon="wrench").exists())
-        page = self.client.post("/manage/categories/new/", {"name": "switches", "icon": "wrench", "colour": "red"})
+        page = self.client.post("/manage/categories/new/", {"name": "switches", "icon": "wrench", "colour": "red",
+                                                             "serial_numbers": "hidden"})
         self.assertContains(page, "There is already a category with this name.")
 
 

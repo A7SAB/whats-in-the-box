@@ -8,7 +8,7 @@ It runs on one Linux server with Docker, works without internet access once inst
 
 - Searches items by name, brand, model, part number, category, group or place.
 - Keeps stock in several places per item, with low-stock warnings, photos and PDFs.
-- Gives every shelf, box and drawer a number and a QR label. Scan it with a phone to put, take or check.
+- Gives every shelf, box and drawer a number and a QR label. Anyone can scan to see what is inside; putting in and taking out needs an account.
 - Has four roles, from View Only to Administrator, and lets you make your own. Adds optional two-step sign-in and an audit log that can't be edited.
 - Knows object types: a device must have its serial number, a box of pens needn't.
 - Prints labels at the size you choose and builds A4 reports, with a preview, print and email.
@@ -22,16 +22,16 @@ It runs on one Linux server with Docker, works without internet access once inst
 
 You need a Linux server with Docker Engine and Docker Compose 2.24 or newer, 2 GB of memory, and internet access for the first build.
 
-1. Copy this folder to the server and open it.
+1. Clone this repository on the server and open the folder. For Proxmox, see the [step-by-step guide](docs/proxmox.md).
 2. Run `./scripts/setup.sh`. It asks for the name or IP address people will type, and creates `.env` and the secret files.
    **Choose the address carefully: it is printed in every QR label.**
 3. Check `.env`. In particular, set `BACKUP_PATH` to a different disk or a mounted network share.
 4. Start it: `docker compose up -d --build`
 5. Create your account: `./inventoryctl create-admin yourname`
-6. Make sure the name from step 2 points to the server, in your DNS or router.
+6. Make sure the name from step 2 points to the server, in your DNS or router. See [Names instead of IP addresses](docs/network.md).
 7. Install the certificate on your devices, as described next.
 
-There is no default account or password.
+**There is no default username or password.** You choose both in step 5, and give everyone else an account of their own.
 
 ### Certificate
 
@@ -55,7 +55,7 @@ If you have your own certificate, save it as `certs/site.crt` and `certs/site.ke
 | Read the logs | `docker compose logs -f web` |
 | Back up now | `./inventoryctl backup create` |
 | Save the server's own files | `./scripts/backup-server-files.sh` |
-| Update to a new version | replace the files, then `./scripts/update.sh` |
+| Update to a new version | `git pull`, then `./scripts/update.sh` |
 | Stop, keeping all data | `docker compose down` |
 
 Never add `-v` to `docker compose down`: that deletes the database.
@@ -65,11 +65,13 @@ The folder, containers and data volumes are still called `branch-inventory`, the
 ## Guides
 
 - [Handover: state of the project](HANDOVER.md)
+- [Deploying on Proxmox or another server](docs/proxmox.md)
 - [Architecture, database, permissions and risks](docs/architecture.md)
 - [User guide](docs/user-guide.md)
 - [Administrator guide](docs/admin-guide.md)
 - [Command line](docs/cli.md)
 - [Backup and recovery](docs/backup-and-recovery.md)
+- [Names instead of IP addresses, and QR codes](docs/network.md)
 - [Security configuration](docs/security.md)
 
 ## Development

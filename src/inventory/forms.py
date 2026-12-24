@@ -20,6 +20,16 @@ def group_sections(current=None):
     return list(sections.items())
 
 
+NEW = "new"
+
+
+class ChoiceOrNew(forms.ModelChoiceField):
+    """A list that ends with “+ New …”. Choosing that gives NEW instead of a record."""
+
+    def clean(self, value):
+        return NEW if value == NEW else super().clean(value)
+
+
 class ItemForm(forms.ModelForm):
     """Collects the input. What is required depends on the object type, and the service decides that."""
 
@@ -39,6 +49,11 @@ class ItemForm(forms.ModelForm):
     new_category = forms.CharField(label="Name of the new category", max_length=80, required=False)
     new_category_image = forms.FileField(label="Picture", required=False,
                                          widget=forms.FileInput(attrs={"accept": PICTURES}))
+    new_category_serials = forms.ChoiceField(
+        label="Serial numbers for this category", required=False, initial="hidden",
+        choices=Category._meta.get_field("serial_numbers").choices)
+    group = ChoiceOrNew(Group.objects.none(), required=False)
+    new_group = forms.CharField(label="Name of the new group", max_length=80, required=False)
     type = forms.ModelChoiceField(ItemType.objects.none(), label="Object type", empty_label=None)
     photo = forms.FileField(label="Photo of the item", required=False,
                             widget=forms.FileInput(attrs={"accept": PICTURES}))
@@ -46,7 +61,6 @@ class ItemForm(forms.ModelForm):
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.actor, item = actor, self.instance if self.instance.pk else None
-        self.fields["group"].required = False
         self.sections = group_sections(item.group if item else None)
         self.fields["group"].queryset = Group.objects.filter(
             pk__in=[group.pk for _, groups in self.sections for group in groups]).select_related("category")
@@ -64,9 +78,11 @@ class ItemForm(forms.ModelForm):
             self.fields["serial_number"] = forms.CharField(
                 label="Serial number", required=False, max_length=6000, widget=forms.Textarea(attrs={"rows": 1}))
         if not actor.can("catalogue.manage"):
-            del self.fields["new_category"], self.fields["new_category_image"]
+            for name in ("new_category", "new_category_image", "new_category_serials", "new_group"):
+                del self.fields[name]
         else:
-            self.fields["new_category"].must = True
+            for name in ("new_category", "new_category_serials", "new_group"):
+                self.fields[name].must = True
         for kind in self.types:
             for own in kind.fields.all():
                 widget = forms.DateInput(attrs={"type": "date"}) if own.kind == "date" else forms.TextInput(
@@ -100,6 +116,13 @@ class ItemForm(forms.ModelForm):
         if choice == "new" and "new_category" in self.fields:
             if not data.get("new_category"):
                 self.add_error("new_category", "Give the new category a name.")
+        elif group == NEW:
+            if "new_group" not in self.fields:
+                self.add_error("group", "Your account can't create groups. Choose one from the list.")
+            elif not data.get("new_group"):
+                self.add_error("new_group", "Give the new group a name.")
+            elif not Category.objects.active().filter(pk=choice if choice.isascii() and choice.isdigit() else 0).exists():
+                self.add_error("category", "Choose a category.")
         elif group is None:
             if not choice.isascii() or not choice.isdigit():
                 self.add_error("category", "Choose a category.")
@@ -134,15 +157,23 @@ class LocationChoice(forms.ModelChoiceField):
         super().__init__(Location.objects.active(), **kwargs)
 
 
+class LocationOrNew(ChoiceOrNew, LocationChoice):
+    pass
+
+
 class StockRowForm(forms.Form):
-    location = LocationChoice()
+    location = LocationOrNew()
+    new_room = forms.CharField(label="Room or cabinet", max_length=80, required=False, widget=forms.TextInput(
+        attrs={"list": "rooms", "autocomplete": "off"}))
+    new_spot = forms.CharField(label="Shelf, drawer or bin", max_length=80, required=False)
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY,
                                   widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
 
 
 class StockFormSet(forms.BaseFormSet):
-    def __init__(self, *args, keep=(), **kwargs):
+    def __init__(self, *args, keep=(), may_create=False, **kwargs):
         self.keep = list(keep)  # archived locations that already hold this item
+        self.may_create = may_create
         super().__init__(*args, **kwargs)
 
     def add_fields(self, form, index):
@@ -150,22 +181,51 @@ class StockFormSet(forms.BaseFormSet):
         if self.keep:
             form.fields["location"].queryset = (
                 Location.objects.active() | Location.objects.filter(pk__in=self.keep))
+        if self.may_create:
+            form.fields["new_room"].must = True
+            form.fields["location"].choices = [*form.fields["location"].choices, (NEW, "+ New location")]
+        else:
+            del form.fields["new_room"], form.fields["new_spot"]
         if "DELETE" in form.fields:
             form.fields["DELETE"].label = "Remove"
 
-    def rows(self):
-        return [(f.cleaned_data["location"], f.cleaned_data["quantity"]) for f in self.forms
-                if f.cleaned_data.get("location") and not f.cleaned_data.get("DELETE")]
+    def clean(self):
+        for form in self.forms:
+            if form.cleaned_data.get("location") == NEW and not form.cleaned_data.get("DELETE"):
+                if not self.may_create:
+                    form.add_error("location", "Your account can't create locations. Choose one from the list.")
+                elif not form.cleaned_data.get("new_room"):
+                    form.add_error("new_room", "Say which room or cabinet it is.")
+
+    def rows(self, actor):
+        """[(location, quantity)], creating the new locations on the way."""
+        rows, made = [], {}
+        for form in self.forms:
+            data = form.cleaned_data
+            if not data.get("location") or data.get("DELETE"):
+                continue
+            place = data["location"]
+            if place == NEW:
+                key = (data["new_room"].lower(), data["new_spot"].lower())
+                place = made.get(key) or Location.objects.active().filter(
+                    room__iexact=data["new_room"], spot__iexact=data["new_spot"]).first()
+                place = made[key] = place or services.save_entry(
+                    actor, Location, room=data["new_room"], spot=data["new_spot"])
+            rows.append((place, data["quantity"]))
+        return rows
 
 
-def stock_formset(data=None, item=None, like=None):
+def stock_formset(data=None, item=None, like=None, place=None, may_create=False):
     """`like` is a similar item, whose location is suggested for the new one."""
     rows = [{"location": s.location_id, "quantity": s.quantity} for s in item.stock.all()] if item else []
     if like and data is None and (first := like.stock.first()):
         rows = [{"location": first.location_id}]
+    elif place and data is None:
+        rows = [{"location": place.pk}]
     factory = forms.formset_factory(StockRowForm, formset=StockFormSet, extra=0 if rows else 1, can_delete=True,
                                     max_num=100, validate_max=True, absolute_max=120)
-    return factory(data, prefix="stock", initial=rows, keep=[r["location"] for r in rows] if item else ())
+    return factory(data, prefix="stock", initial=rows, keep=[r["location"] for r in rows] if item else (),
+                   may_create=may_create)
 
 
 class AdjustForm(forms.Form):
@@ -187,7 +247,7 @@ class MoveForm(AdjustForm):
 class CategoryForm(forms.ModelForm):
     class Meta:
         model = Category
-        fields = ["name", "icon", "colour", "default_type"]
+        fields = ["name", "icon", "colour", "serial_numbers", "default_type"]
 
     image = forms.FileField(label="Picture", required=False, widget=forms.FileInput(attrs={"accept": PICTURES}))
     remove_image = forms.BooleanField(label="Remove the picture and use the icon", required=False)

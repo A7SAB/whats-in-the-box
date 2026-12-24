@@ -101,7 +101,7 @@ def login_view(request):
                 return _finish_login(request, user, target, form.cleaned_data["remember"])
     return render(request, "auth/login.html", {
         "form": form, "next": request.POST.get("next") or request.GET.get("next", ""),
-        "expired": getattr(request, "session_expired", False)}, status=status)
+        "expired": getattr(request, "session_expired", False), "no_accounts": not User.objects.exists()}, status=status)
 
 
 @login_not_required

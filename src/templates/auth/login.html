@@ -1,6 +1,7 @@
 {% extends "auth/frame.html" %}{% block title %}Sign in{% endblock %}
 {% block box %}
 <h1>Sign in</h1>
+{% if no_accounts %}<p class="notice notice-info">{% icon "info" %}<span>There are no accounts yet, and there is no default password. On the server, run <code>./inventoryctl create-admin yourname</code> and choose one.</span></p>{% endif %}
 {% if expired and not form.is_bound %}<p class="notice notice-info">{% icon "info" %}<span>You were signed out because you hadn't used the site for a while.</span></p>{% endif %}
 {% include "partials/form_errors.html" %}
 <form method="post" action="{% url 'login' %}" novalidate>{% csrf_token %}
