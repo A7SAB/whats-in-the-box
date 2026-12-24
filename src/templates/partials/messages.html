@@ -1,0 +1,3 @@
+{% if messages %}<div class="notices" role="status">{% for message in messages %}
+<p class="notice notice-{{ message.level_tag }}">{% if message.level_tag == "error" %}{% icon "circle-alert" %}{% else %}{% icon "check" %}{% endif %}<span dir="auto">{{ message }}</span></p>
+{% endfor %}</div>{% endif %}

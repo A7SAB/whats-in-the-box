@@ -1,0 +1,5 @@
+{% extends "manage/base.html" %}{% block title %}Users{% endblock %}
+{% block body %}<div class="page-head"><h1>Users</h1><div class="actions"><a class="btn btn-primary" href="{% url 'user_new' %}">{% icon "plus" %} Add user</a></div></div>
+<table class="plain"><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Two-step</th><th scope="col">Last signed in</th></tr></thead><tbody>
+{% for p in people %}<tr{% if not p.is_active %} class="is-off"{% endif %}><td data-label="User"><a href="{% url 'user_edit' p.pk %}"><strong>{{ p.username }}</strong></a><span class="quiet" dir="auto">{{ p.full_name }}</span></td><td data-label="Role">{% if p.is_active %}{{ p.role }}{% else %}Deactivated{% endif %}</td><td data-label="Two-step">{% if p.totp_enabled %}On{% else %}Off{% endif %}</td><td data-label="Last signed in">{{ p.last_login|date:"j M Y, H:i"|default:"Never" }}</td></tr>{% endfor %}
+</tbody></table>{% endblock %}

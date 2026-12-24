@@ -1,0 +1,54 @@
+from django.db import connection
+from django.test import TestCase, override_settings
+
+from accounts.models import Role
+from accounts.services import create_user
+from core.actor import Actor
+from inventory import services
+from inventory.models import Category, Group, Location
+
+PASSWORD = "copper-ladder-moon-9"
+CLI = Actor.cli()
+
+
+# Tests speak plain HTTP to the test client; transport settings have their own tests.
+@override_settings(SECURE_SSL_REDIRECT=False, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+                   STORAGES={"default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+                             "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+class AppTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = cls.make_user("boss", "administrator")
+        cls.manager = cls.make_user("manager", "inventory-manager")
+        cls.standard = cls.make_user("standard", "standard-user")
+        cls.viewer = cls.make_user("viewer", "view-only")
+        cls.category = Category.objects.get(name="Switches")
+        cls.group = Group.objects.get(category=cls.category, name="General")
+        cls.shelf = services.save_entry(CLI, Location, room="Store", spot="Shelf A2")
+        cls.box = services.save_entry(CLI, Location, kind="box", room="Store", spot="")
+
+    @staticmethod
+    def make_user(name, role, **kwargs):
+        kwargs.setdefault("must_change_password", False)
+        return create_user(CLI, username=name, role=Role.objects.get(slug=role), password=PASSWORD, **kwargs)
+
+    def sign_in(self, user, client=None, **extra):
+        client = client or self.client
+        response = client.post("/login/", {"username": user.username, "password": PASSWORD, **extra})
+        self.assertEqual(response.status_code, 302, "sign-in failed")
+        return client
+
+    def make_item(self, name="Catalyst 9200", quantity=5, location=None, **values):
+        values.setdefault("group", self.group)
+        return services.create_item(CLI, name=name, stock=[(location or self.shelf, quantity)], **values)
+
+
+class KeepsAuditTrigger:
+    """For TransactionTestCase, which empties tables with TRUNCATE; the audit log refuses that."""
+
+    def _fixture_teardown(self):
+        with connection.cursor() as cursor:
+            cursor.execute("ALTER TABLE audit_auditevent DISABLE TRIGGER USER")
+        super()._fixture_teardown()
+        with connection.cursor() as cursor:
+            cursor.execute("ALTER TABLE audit_auditevent ENABLE TRIGGER USER")

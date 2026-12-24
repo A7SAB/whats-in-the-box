@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}{% if item %}Edit {{ heading }}{% else %}Add item{% endif %}{% endblock %}
+{% block content %}<div class="narrow">
+<h1 dir="auto">{% if item %}Edit {{ heading }}{% else %}Add item{% endif %}</h1>
+{% include "partials/form_errors.html" %}
+{% if not has_locations %}<p class="notice notice-info">{% icon "map-pin" %}<span>There are no locations yet, so there is nowhere to put this item. {% if caps|can:"locations.manage" %}<a href="{% url 'location_new' %}">Create a location</a> first.{% else %}Ask an administrator to create one.{% endif %}</span></p>{% endif %}
+<form method="post" class="panel" novalidate>{% csrf_token %}{{ form.version }}
+  {% field form.name %}
+  <div class="pair">{% field form.group %}{% field form.unit %}</div>
+  <datalist id="units"><option value="pcs"><option value="box"><option value="pack"><option value="roll"><option value="metres"><option value="set"><option value="pair"></datalist>
+  {% if stock is not None %}
+  <fieldset data-stock-rows><legend>Where it is, and how many</legend>
+    {{ stock.management_form }}
+    {% for error in stock.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    {% for row in stock %}{% include "inventory/stock_row.html" %}{% endfor %}
+    <template>{% include "inventory/stock_row.html" with row=stock.empty_form %}</template>
+    <button type="button" class="btn btn-outline-primary btn-sm needs-js" data-add-row hidden>{% icon "plus" %} Another location</button>
+  </fieldset>{% endif %}
+  {% field form.description %}
+  <details class="more"{% if form.more_open %} open{% endif %}><summary>More details <span class="optional">all optional</span></summary>
+    <div class="grid-2">{% for f in form.more_fields %}{% field f "" %}{% endfor %}</div></details>
+  <div class="actions"><button class="btn btn-primary">{% if item %}Save changes{% else %}Add item{% endif %}</button>
+    {% if not item %}<button class="btn btn-outline-primary" name="another" value="1">Add and start another</button>{% endif %}
+    <a class="btn btn-link" href="{% if item %}{% url 'item' item.pk %}{% else %}{% url 'catalogue' %}{% endif %}">Cancel</a></div>
+</form></div>{% endblock %}

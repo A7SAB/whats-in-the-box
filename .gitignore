@@ -1,0 +1,23 @@
+# --- Never upload these: they belong to one server ---
+.env
+secrets/
+certs/
+backups/
+data/
+docker-compose.override.yml
+*.key
+*.pem
+*.config
+*.tar
+*.tar.enc
+*.tar.sha256
+inventory-only-*.zip
+inventory-root.crt
+
+# --- Made while working on the code ---
+__pycache__/
+staticfiles/
+.venv/
+.coverage
+.ruff_cache/
+.DS_Store

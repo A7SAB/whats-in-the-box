@@ -1,0 +1,5 @@
+{% extends "manage/base.html" %}{% block title %}Categories and groups{% endblock %}
+{% block body %}<div class="page-head"><h1>Categories and groups</h1><div class="actions"><a class="btn btn-primary" href="{% url 'category_new' %}">{% icon "plus" %} Add category</a></div></div>
+{% for c in categories %}<section class="entry{% if c.is_archived %} is-off{% endif %}"><div class="entry-head"><span class="chip c-{{ c.colour }}">{% icon c.icon %}</span><h2><a href="{% url 'category_edit' c.pk %}" dir="auto">{{ c.name }}</a>{% if c.is_archived %} <span class="optional">archived</span>{% endif %}</h2>{% include "manage/entry_buttons.html" with kind="category" entry=c %}</div>
+<ul class="ledger">{% for g in c.groups.all %}<li{% if g.is_archived %} class="is-off"{% endif %}><a href="{% url 'group_edit' g.pk %}" dir="auto">{{ g.name }}</a>{% include "manage/entry_buttons.html" with kind="group" entry=g %}</li>{% endfor %}</ul>
+{% if not c.is_archived %}<a class="add-line" href="{% url 'group_new' %}?category={{ c.pk }}">{% icon "plus" %} Add group</a>{% endif %}</section>{% endfor %}{% endblock %}

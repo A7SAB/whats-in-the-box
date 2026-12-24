@@ -1,0 +1,5 @@
+# Scripts must keep Unix line endings, also when someone clones this on Windows.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary

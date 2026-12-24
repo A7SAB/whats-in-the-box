@@ -1,0 +1,1 @@
+<fieldset class="field"><legend>{{ field.label }}</legend>{% if help %}<p class="field-help">{{ help }}</p>{% endif %}<div class="checks">{% for box in field %}<label class="form-check">{{ box.tag }} <span>{{ box.choice_label }}</span></label>{% endfor %}</div>{% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</fieldset>

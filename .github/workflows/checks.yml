@@ -1,0 +1,39 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  schedule: [{cron: "0 4 * * 1"}]   # every Monday, to catch newly published vulnerabilities
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-trixie
+        env: {POSTGRES_PASSWORD: test-only}
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s --health-retries 10
+    env: {DB_HOST: 127.0.0.1, DB_USER: postgres, DB_PASSWORD: test-only, DJANGO_SECRET_KEY: test-only,
+          FIELD_ENCRYPTION_KEY: test-only, DJANGO_DEBUG: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: PostgreSQL 17 client tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update && sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: pip install --require-hashes -r requirements.txt
+      - run: cd src && python manage.py makemigrations --check --dry-run && python manage.py test
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: docker build -t branch-inventory:1.1.1 .
+      - run: docker pull -q postgres:17-trixie && docker pull -q caddy:2-alpine
+      - run: ./scripts/security-check.sh

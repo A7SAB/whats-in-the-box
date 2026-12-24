@@ -1,0 +1,9 @@
+.git
+.env
+secrets
+backups
+data
+docs
+**/__pycache__
+**/staticfiles
+src/tests

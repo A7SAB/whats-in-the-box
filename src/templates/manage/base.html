@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block content %}{% admin_pages as pages %}<div class="manage"><nav class="manage-nav" aria-label="Manage">{% for p in pages %}<a href="{% url p.url %}"{% if section == p.url %} aria-current="page"{% endif %}>{% icon p.icon %} {{ p.label }}</a>{% endfor %}</nav>
+<div class="manage-body">{% block body %}{% endblock %}</div></div>{% endblock %}

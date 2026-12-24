@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Recovery codes{% endblock %}
+{% block content %}<div class="narrow"><h1>Save your recovery codes</h1>
+<p>Two-step sign-in is on. If you lose your phone, each of these codes lets you sign in once. This is the only time they are shown, so print them or write them down now.</p>
+<div class="panel"><ul class="codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul></div>
+<p class="actions"><a class="btn btn-primary" href="{% url 'dashboard' %}">I've saved them</a> <button class="btn btn-outline-primary needs-js" type="button" data-print hidden>Print</button></p></div>{% endblock %}

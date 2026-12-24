@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Your devices{% endblock %}
+{% block content %}<div class="narrow"><h1>Your devices</h1><p>You stay signed in on these. They can search, put, take and check; anything else asks for your password. Remove any you no longer use, or have lost.</p>
+{% if devices %}<ul class="ledger">{% for d in devices %}<li><span>{% icon "smartphone" %} {{ d.label }}</span><span class="quiet">used {{ d.rotated_at|date:"j M Y, H:i" }}, until {{ d.expires_at|date:"j M Y" }}</span><form method="post" action="{% url 'device_remove' d.pk %}">{% csrf_token %}<button class="link-button is-danger">Remove</button></form></li>{% endfor %}</ul>
+{% else %}<div class="empty"><h2>None yet</h2><p>Tick “Keep me signed in” the next time you sign in on your own phone.</p></div>{% endif %}</div>{% endblock %}

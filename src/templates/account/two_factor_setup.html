@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Two-step sign-in{% endblock %}
+{% block content %}<div class="narrow"><h1>Turn on two-step sign-in</h1>
+{% if required %}<p class="notice notice-info">{% icon "info" %}<span>Accounts with administrative access must set this up before continuing.</span></p>{% endif %}
+<p>After your password, you'll also type a code from an authenticator app on your phone. It works without an internet connection.</p>
+{% include "partials/form_errors.html" %}
+<div class="panel"><ol class="steps">
+<li>Scan this picture with your authenticator app.<div class="qr">{{ qr|safe }}</div><p class="quiet">Can't scan it? Type this key into the app: <code class="secret">{{ secret }}</code></p></li>
+<li>Type the 6-digit code that the app shows.
+<form method="post" novalidate>{% csrf_token %}{% field form.code %}<button class="btn btn-primary">Turn on</button></form></li></ol></div></div>{% endblock %}

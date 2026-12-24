@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Delete {{ item.name }}{% endblock %}
+{% block content %}<div class="narrow"><h1 dir="auto">Delete {{ item.name }}?</h1>
+<p>This removes the record, its {{ item.total|commas }} {{ item.unit }} of stock and its files for good. The audit log keeps a note of it. If you might need it again, archive it instead.</p>
+<div class="actions"><form method="post">{% csrf_token %}<button class="btn btn-danger">Delete for good</button></form>
+{% if not item.is_archived %}<form method="post" action="{% url 'item_archive' item.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" name="archive" value="1">Archive instead</button></form>{% endif %}
+<a class="btn btn-link" href="{% url 'item' item.pk %}">Cancel</a></div></div>{% endblock %}

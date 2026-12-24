@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block title %}{{ item.name }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Where this item belongs"><a href="{% url 'catalogue' %}?category={{ item.category.pk }}" dir="auto">{{ item.category.name }}</a>{% icon "chevron-right" %}<a href="{% url 'catalogue' %}?group={{ item.group.pk }}" dir="auto">{{ item.group.name }}</a></nav>
+<div class="page-head"><h1 class="item-title"><span class="chip chip-lg c-{{ item.category.colour }}">{% icon item.category.icon %}</span><span dir="auto">{{ item.name }}</span></h1>
+  <div class="actions">{% if caps|can:"items.edit" and not item.is_archived %}<a class="btn btn-primary" href="{% url 'item_edit' item.pk %}">{% icon "pencil" %} Edit</a>{% endif %}
+  {% if caps|can:"items.delete" %}<form method="post" action="{% url 'item_archive' item.pk %}">{% csrf_token %}{% if item.is_archived %}<button class="btn btn-outline-primary" name="archive" value="0">{% icon "archive-restore" %} Restore</button>{% else %}<button class="btn btn-outline-primary" name="archive" value="1">{% icon "archive" %} Archive</button>{% endif %}</form>
+  <a class="btn btn-outline-danger" href="{% url 'item_delete' item.pk %}">{% icon "trash-2" %} Delete</a>{% endif %}</div></div>
+{% if item.is_archived %}<p class="notice notice-info">{% icon "archive" %}<span>This item is archived. It doesn't appear in the catalogue.</span></p>{% endif %}
+<div class="item-layout">
+<section class="panel" aria-labelledby="stock-title">
+  <h2 id="stock-title" class="visually-hidden">Stock</h2>
+  <p class="big-count{% if not item.total %} is-out{% endif %}"><strong>{{ item.total|commas }}</strong> {{ item.unit }} {% if item.total %}available{% else %}left{% endif %}{% if is_low and site.low_stock_enabled and item.total %} <span class="low-flag">{% icon "triangle-alert" %} Low, warns at {{ item.low_stock_at }}</span>{% endif %}</p>
+  {% if stock %}<ul class="places">{% for s in stock %}<li>
+    {% include "partials/tag.html" with place=s.location %}<strong class="place-qty">{{ s.quantity|commas }}</strong>
+    {% if caps|can:"stock.update" and not item.is_archived %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}">
+      <button class="btn btn-outline-primary" name="direction" value="take"{% if not s.quantity %} disabled{% endif %}>{% icon "minus" %} Take</button>
+      <input class="form-control" type="number" name="amount" value="1" min="1" inputmode="numeric" aria-label="How many at {{ s.location }}">
+      <button class="btn btn-outline-primary" name="direction" value="add">{% icon "plus" %} Add</button></form>{% endif %}
+  </li>{% endfor %}</ul>{% else %}<p class="quiet">This item has no location yet.</p>{% endif %}
+  {% if caps|can:"stock.update" and not item.is_archived %}
+  <div class="stock-more">
+  {% if item.total %}<details><summary>{% icon "arrow-right-left" %} Move to another location</summary>
+    <form method="post" action="{% url 'item_move' item.pk %}" class="inline-form">{% csrf_token %}
+      {% field move_form.amount %}<div class="field"><label for="move_location">From</label><select name="location" id="move_location" class="form-select">{% for s in stock %}{% if s.quantity %}<option value="{{ s.location.pk }}">{{ s.location }} ({{ s.quantity }})</option>{% endif %}{% endfor %}</select></div>
+      <div class="field"><label for="move_target">To</label>{{ move_form.target }}</div>{% field move_form.note %}<button class="btn btn-primary">Move</button></form></details>{% endif %}
+  <details><summary>{% icon "map-pin" %} Add stock somewhere else</summary>
+    <form method="post" action="{% url 'item_adjust' item.pk %}" class="inline-form">{% csrf_token %}<input type="hidden" name="direction" value="add">
+      {% field add_form.amount %}{% field add_form.location %}{% field add_form.note %}<button class="btn btn-primary">Add</button></form></details></div>{% endif %}
+</section>
+<section aria-labelledby="about-title">
+  <h2 id="about-title">Details</h2>
+  {% if item.description %}<div class="prose" dir="auto">{{ item.description|linebreaks }}</div>{% endif %}
+  <dl class="facts">
+    {% if item.manufacturer %}<dt>Manufacturer</dt><dd dir="auto">{{ item.manufacturer }}</dd>{% endif %}
+    {% if item.model_number %}<dt>Model number</dt><dd>{{ item.model_number }}</dd>{% endif %}
+    {% if item.part_number %}<dt>Part number</dt><dd>{{ item.part_number }}</dd>{% endif %}
+    {% if item.serial_number %}<dt>Serial number</dt><dd>{{ item.serial_number }}</dd>{% endif %}
+    {% if item.notes %}<dt>Notes</dt><dd dir="auto">{{ item.notes|linebreaksbr }}</dd>{% endif %}
+    <dt>Date added</dt><dd>{{ item.created_at|date:"j F Y" }}{% if item.created_by %} by {{ item.created_by.display_name }}{% endif %}</dd>
+    <dt>Last modified</dt><dd>{{ item.updated_at|date:"j F Y, H:i" }}{% if item.updated_by %} by {{ item.updated_by.display_name }}{% endif %}</dd>
+  </dl>
+</section>
+</div>
+{% if images or documents or caps|can:"items.edit" %}
+<section class="files" aria-labelledby="files-title"><h2 id="files-title">Photos and files</h2>
+  {% if images %}<ul class="photos">{% for file in images %}<li><a href="{% url 'attachment' file.pk %}"><img src="{% url 'attachment' file.pk %}" alt="{{ file.name }}" loading="lazy"></a>{% if caps|can:"items.edit" %}<form method="post" action="{% url 'attachment_delete' file.pk %}">{% csrf_token %}<button class="link-button" data-confirm="Remove {{ file.name }}?">Remove</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if documents %}<ul class="ledger">{% for file in documents %}<li><a href="{% url 'attachment' file.pk %}">{% icon "file-text" %} {{ file.name }}</a><span class="quiet">{{ file.size|filesize }}</span>{% if caps|can:"items.edit" %}<form method="post" action="{% url 'attachment_delete' file.pk %}">{% csrf_token %}<button class="link-button" data-confirm="Remove {{ file.name }}?">Remove</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if caps|can:"items.edit" %}<form class="upload" method="post" enctype="multipart/form-data" action="{% url 'attachment_add' item.pk %}">{% csrf_token %}<div><label for="file">Add a photo or PDF</label><input class="form-control" type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></div><button class="btn btn-outline-primary">{% icon "upload" %} Upload</button></form>{% endif %}
+</section>{% endif %}
+{% if history %}<section aria-labelledby="history-title"><h2 id="history-title">History</h2>{% include "manage/events.html" with events=history compact=True %}</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "manage/base.html" %}{% block title %}Audit log{% endblock %}
+{% block body %}<div class="page-head"><h1>Audit log</h1></div>
+<form class="filters{% if area or request.GET.from or request.GET.to %} is-open{% endif %}" data-autosubmit><div class="filter-search"><label for="a-q">Search</label><input class="form-control" type="search" id="a-q" name="q" value="{{ q }}" placeholder="Person, item or note"></div>
+<button type="button" class="btn btn-outline-primary filter-toggle needs-js" aria-expanded="false" hidden>{% icon "settings" %} Filters</button>
+<div><label for="a-area">Kind</label><select class="form-select" id="a-area" name="area"><option value="">All</option>{% for v, l in areas %}<option value="{{ v }}"{% if v == area %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div><label for="a-from">From</label><input class="form-control" type="date" id="a-from" name="from" value="{{ request.GET.from }}"></div><div><label for="a-to">To</label><input class="form-control" type="date" id="a-to" name="to" value="{{ request.GET.to }}"></div><button class="btn btn-outline-primary filter-go">Show</button></form>
+{% if page.object_list %}{% include "manage/events.html" with events=page %}{% include "partials/pages.html" %}{% else %}<div class="empty"><h2>Nothing matches</h2><p><a href="{% url 'audit' %}">Show everything</a></p></div>{% endif %}{% endblock %}

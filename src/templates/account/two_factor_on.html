@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Two-step sign-in{% endblock %}
+{% block content %}<div class="narrow"><h1>Two-step sign-in is on</h1>
+<p>You have {{ left }} unused recovery code{{ left|pluralize }}. For new codes, turn two-step sign-in off and on again.</p>
+{% include "partials/form_errors.html" %}
+{% if required %}<p class="notice notice-info">{% icon "info" %}<span>Your account must use two-step sign-in, so it can't be turned off here.</span></p>
+{% else %}<form method="post" class="panel" novalidate>{% csrf_token %}{% field form.password %}<button class="btn btn-outline-danger">Turn off</button></form>{% endif %}</div>{% endblock %}

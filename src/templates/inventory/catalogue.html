@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% block title %}Catalogue{% endblock %}
+{% block body_class %}catalogue{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% if filters.archived %}Archived items{% else %}Catalogue{% endif %}</h1>
+  <div class="actions">
+    {% if caps|can:"inventory.export" %}<a class="btn btn-outline-primary" href="{% url 'export' %}{% query page=None sort=None %}">{% icon "download" %} Export</a>{% endif %}
+    {% if caps|can:"inventory.import" %}<a class="btn btn-outline-primary" href="{% url 'import' %}">{% icon "upload" %} Import</a>{% endif %}
+    {% if caps|can:"items.add" %}<a class="btn btn-primary" href="{% url 'item_new' %}">{% icon "plus" %} Add item</a>{% endif %}
+  </div></div>
+<form class="filters{% if filters.category or filters.group or location_value or filters.stock %} is-open{% endif %}" data-autosubmit>
+  <div class="filter-search"><label for="f-q">Search</label><input class="form-control" type="search" id="f-q" name="q" value="{{ filters.text }}" placeholder="Name, brand, model, part number or place"></div>
+  <button type="button" class="btn btn-outline-primary filter-toggle needs-js" aria-expanded="false" hidden>{% icon "settings" %} Filters</button>
+  <div><label for="f-category">Category</label><select class="form-select" id="f-category" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.pk }}"{% if c.pk == filters.category %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div><label for="f-group">Group</label><select class="form-select" id="f-group" name="group"><option value="">All</option>{% regroup groups by category as sections %}{% for s in sections %}<optgroup label="{{ s.grouper.name }}">{% for g in s.list %}<option value="{{ g.pk }}"{% if g.pk == filters.group %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+  <div><label for="f-location">Location</label><select class="form-select" id="f-location" name="location"><option value="">All</option>{% for room, places in rooms.items %}<optgroup label="{{ room }}">{% if places|length > 1 %}{% with "room:"|add:room as key %}<option value="{{ key }}"{% if key == location_value %} selected{% endif %}>All of {{ room }}</option>{% endwith %}{% endif %}{% for p in places %}<option value="{{ p.pk }}"{% if p.pk == filters.location %} selected{% endif %}>{{ p.spot|default:p.room }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+  <div><label for="f-stock">Stock</label><select class="form-select" id="f-stock" name="stock"><option value="">Any</option><option value="in"{% if filters.stock == "in" %} selected{% endif %}>In stock</option><option value="low"{% if filters.stock == "low" %} selected{% endif %}>Running low</option><option value="out"{% if filters.stock == "out" %} selected{% endif %}>None left</option></select></div>
+  {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}{% if filters.archived %}<input type="hidden" name="archived" value="1">{% endif %}
+  <button class="btn btn-outline-primary filter-go">Show</button>
+</form>
+<p class="result-line"><span>{{ page.paginator.count|commas }} item{{ page.paginator.count|pluralize }}</span>
+  {% if filtered %}<a href="{% url 'catalogue' %}">Clear filters</a>{% endif %}
+  {% if caps|can:"items.delete" and not filters.archived %}<a href="?archived=1">Archived items</a>{% endif %}</p>
+{% if page.object_list %}
+<table class="stocklist">
+  <thead><tr>
+    {% include "inventory/sort_head.html" with key="name" label="Item" %}
+    {% include "inventory/sort_head.html" with key="category" label="Group" %}
+    {% include "inventory/sort_head.html" with key="quantity" label="Quantity" class="num" %}
+    <th scope="col">Location</th>
+    {% include "inventory/sort_head.html" with key="updated" label="Changed" class="when" %}
+  </tr></thead>
+  <tbody>{% for item in page %}<tr>
+    <td class="cell-item"><span class="chip c-{{ item.category.colour }}">{% icon item.category.icon %}</span><span class="item-text"><a class="item-name" href="{% url 'item' item.pk %}" dir="auto">{{ item.name }}</a>{% if item.manufacturer or item.model_number %}<span class="quiet" dir="auto">{{ item.manufacturer }} {{ item.model_number }}</span>{% endif %}</span></td>
+    <td class="cell-group"><span dir="auto">{{ item.category.name }}</span><span class="quiet" dir="auto">{{ item.group.name }}</span></td>
+    <td class="num cell-qty"><strong{% if not item.total %} class="is-out"{% endif %}>{{ item.total|commas }}</strong> <span class="quiet">{{ item.unit }}</span>{% if site.low_stock_enabled and item.low_stock_at is not None and item.total <= item.low_stock_at %}<span class="low-flag">{% icon "triangle-alert" %} Low</span>{% endif %}</td>
+    <td class="cell-where">{% for s in item.stock.all %}<span class="place">{% include "partials/tag.html" with place=s.location %}{% if item.stock.all|length > 1 %}<span class="place-count">{{ s.quantity|commas }}</span>{% endif %}</span>{% empty %}<span class="quiet">No location</span>{% endfor %}</td>
+    <td class="when">{{ item.updated_at|date:"j M Y" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "partials/pages.html" %}
+{% elif filtered %}<div class="empty"><h2>Nothing matches</h2><p>Try fewer words, or <a href="{% url 'catalogue' %}">clear the filters</a>.</p></div>
+{% else %}<div class="empty"><h2>The catalogue is empty</h2><p>{% if caps|can:"items.add" %}<a href="{% url 'item_new' %}">Add the first item</a>{% if caps|can:"inventory.import" %}, or <a href="{% url 'import' %}">import your spreadsheet</a>{% endif %}.{% else %}Items appear here once someone adds them.{% endif %}</p></div>{% endif %}
+{% endblock %}

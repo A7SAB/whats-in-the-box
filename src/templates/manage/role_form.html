@@ -1,0 +1,5 @@
+{% extends "manage/base.html" %}{% block title %}{{ role.name|default:"Add role" }}{% endblock %}
+{% block body %}<div class="page-head"><h1>{{ role.name|default:"Add role" }}</h1></div>{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}{% field form.name %}{% field form.description %}{% include "manage/permissions.html" with field=form.capabilities help="Viewing and searching is always included." %}
+<div class="actions"><button class="btn btn-primary">Save role</button><a class="btn btn-link" href="{% url 'roles' %}">Cancel</a></div></form>
+{% if role and not role.is_builtin %}<form method="post" action="{% url 'role_delete' role.pk %}">{% csrf_token %}<button class="btn btn-outline-danger" data-confirm="Delete the role {{ role }}?">Delete role</button></form>{% endif %}{% endblock %}

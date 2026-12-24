@@ -1,0 +1,15 @@
+{% extends "manage/base.html" %}{% block title %}{% if person %}{{ person.username }}{% else %}Add user{% endif %}{% endblock %}
+{% block body %}<div class="page-head"><h1>{% if person %}{{ person.username }}{% else %}Add user{% endif %}</h1></div>
+{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}
+<div class="grid-2">{% field form.username %}{% field form.full_name %}{% field form.email "They can sign in with this instead of the username." %}{% if form.password %}{% field form.password %}{% endif %}</div>
+{% field form.role %}
+<details class="more"><summary>What each role can do</summary><dl class="facts">{% for r in roles %}<dt>{{ r.role }}</dt><dd>{% if r.role.is_administrator %}Everything{% else %}{{ r.labels|join:", "|default:"View and search the inventory" }}{% endif %}</dd>{% endfor %}</dl></details>
+{% if form.extra %}{% include "manage/permissions.html" with field=form.extra help="On top of what the role already allows." %}{% endif %}
+<div class="actions"><button class="btn btn-primary">{% if person %}Save user{% else %}Add user{% endif %}</button><a class="btn btn-link" href="{% url 'users' %}">Cancel</a></div></form>
+{% if person and person.pk != request.user.pk %}<h2>Sign-in</h2><div class="panel account-actions">
+<form method="post" action="{% url 'user_password' person.pk %}" novalidate>{% csrf_token %}{% field password_form.password "Signs them out everywhere. They choose their own at the next sign-in." %}<button class="btn btn-outline-primary">Set temporary password</button></form>
+{% if person.totp_enabled %}<form method="post" action="{% url 'user_reset_2fa' person.pk %}">{% csrf_token %}<p>Two-step sign-in is on. Turn it off if they've lost their phone.</p><button class="btn btn-outline-primary">Turn off two-step sign-in</button></form>{% endif %}
+{% if devices %}<form method="post">{% csrf_token %}<p>Stays signed in on these devices. Remove one if it is lost.</p><ul class="ledger">{% for d in devices %}<li><span>{{ d.label }}</span><span class="quiet">used {{ d.rotated_at|date:"j M Y" }}</span><button class="link-button is-danger" formaction="{% url 'device_remove' d.pk %}">Remove</button></li>{% endfor %}</ul></form>{% endif %}
+<form method="post" action="{% url 'user_active' person.pk %}">{% csrf_token %}{% if person.is_active %}<p>Deactivating signs them out at once. Their history is kept.</p><button class="btn btn-outline-danger" name="active" value="0">Deactivate account</button>{% else %}<p>This account is deactivated.</p><button class="btn btn-primary" name="active" value="1">Activate account</button>{% endif %}</form></div>{% endif %}
+{% endblock %}

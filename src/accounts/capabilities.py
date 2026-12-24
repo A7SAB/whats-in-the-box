@@ -1,0 +1,56 @@
+"""The complete list of things a person can be allowed to do.
+
+Viewing and searching the inventory needs no capability: every active account
+can do that. Everything else is listed here, checked in the service layer, and
+grantable through a role or directly to one person.
+"""
+
+CAPABILITIES = [
+    ("boxes.use", "Inventory", "Put, take and check by scanning a QR label"),
+    ("items.add", "Inventory", "Add items"),
+    ("items.edit", "Inventory", "Edit item details, photos and files"),
+    ("stock.update", "Inventory", "Change quantities and move stock"),
+    ("items.delete", "Inventory", "Archive and delete items"),
+    ("inventory.import", "Inventory", "Import from CSV"),
+    ("inventory.export", "Inventory", "Export to CSV"),
+    ("catalogue.manage", "Inventory", "Manage categories and groups"),
+    ("locations.manage", "Inventory", "Manage locations"),
+    ("users.manage", "Administration", "Create, edit and deactivate users"),
+    ("roles.manage", "Administration", "Manage roles and grant extra permissions"),
+    ("audit.view", "Administration", "View the audit log"),
+    ("backups.manage", "Administration", "Create and download backups"),
+    ("settings.manage", "Administration", "Change settings"),
+]
+ALL = frozenset(code for code, _, _ in CAPABILITIES)
+ADMINISTRATIVE = frozenset(code for code, area, _ in CAPABILITIES if area == "Administration")
+
+# What a remembered phone may do without the password being typed again.
+REMEMBERED = frozenset({"boxes.use", "stock.update", "items.add"})
+
+ADMINISTRATOR, MANAGER, STANDARD, VIEWER = "administrator", "inventory-manager", "standard-user", "view-only"
+# Standard Users run the whole inventory; what they lack is everything in the "Administration" area.
+EVERYDAY = ALL - ADMINISTRATIVE
+DEFAULT_ROLES = [
+    (ADMINISTRATOR, "Administrator", "Full access to everything, including accounts and roles.", ALL),
+    (MANAGER, "Inventory Manager", "Like a Standard User, and can read the audit log.", EVERYDAY | {"audit.view"}),
+    (STANDARD, "Standard User", "Runs the inventory. No access to accounts, roles or system settings.", EVERYDAY),
+    (VIEWER, "View Only", "Searches and looks. Can't change anything.", frozenset()),
+]
+
+
+def sync_capabilities(**kwargs):
+    """Runs after every migration, so upgrades can introduce capabilities.
+
+    Default roles are only filled in when first created; later changes made by
+    an administrator are left alone. Administrator always holds everything.
+    """
+    from .models import Capability, Role
+
+    for order, (code, area, label) in enumerate(CAPABILITIES):
+        Capability.objects.update_or_create(code=code, defaults={"area": area, "label": label, "order": order})
+    Capability.objects.exclude(code__in=ALL).delete()
+    for slug, name, description, codes in DEFAULT_ROLES:
+        role, created = Role.objects.get_or_create(
+            slug=slug, defaults={"name": name, "description": description, "is_builtin": True})
+        if created or slug == ADMINISTRATOR:
+            role.capabilities.set(Capability.objects.filter(code__in=codes))

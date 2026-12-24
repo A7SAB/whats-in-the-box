@@ -1,0 +1,10 @@
+# Direct dependencies. Regenerate the locked file with: scripts/lock-deps.sh
+Django~=5.2.0            # long-term support release
+psycopg[binary]~=3.3
+argon2-cffi~=25.1        # Argon2id password hashing
+cryptography             # encrypts authenticator secrets at rest
+gunicorn
+whitenoise~=6.12         # serves hashed static files, no CDN
+Pillow                   # re-encodes uploaded images
+pyotp~=2.12              # TOTP codes
+segno~=1.6               # QR codes, generated locally

@@ -1,0 +1,5 @@
+{% extends "manage/base.html" %}{% block title %}Roles{% endblock %}
+{% block body %}<div class="page-head"><h1>Roles</h1><div class="actions"><a class="btn btn-primary" href="{% url 'role_new' %}">{% icon "plus" %} Add role</a></div></div>
+<p>Everyone who can sign in can search and view the inventory. Roles add to that.</p>
+{% for r in roles %}<section class="role"><h2>{% if r.role.is_administrator %}{{ r.role }}{% else %}<a href="{% url 'role_edit' r.role.pk %}">{{ r.role }}</a>{% endif %}</h2><p>{{ r.role.description }}</p>
+<p class="quiet">{% if r.role.is_administrator %}Always has every permission.{% else %}{{ r.labels|join:", "|default:"No extra permissions." }}{% endif %}</p></section>{% endfor %}{% endblock %}

@@ -1,0 +1,46 @@
+{
+	admin off
+	skip_install_trust
+	# Browsers send no server name when the address is an IP; answer with this one.
+	default_sni {$SITE_HOST}
+	servers {
+		# HTTP/3 needs an extra UDP port and gains nothing on a local network.
+		protocols h1 h2
+		timeouts {
+			read_body 60s
+			read_header 10s
+		}
+	}
+}
+
+# TLS_MODE picks one of these: Caddy's own certificate authority, or your own files.
+(tls-internal) {
+	tls internal
+}
+
+(tls-files) {
+	tls /certs/site.crt /certs/site.key
+}
+
+http://{$SITE_HOST} {
+	redir https://{$SITE_HOST}:{$HTTPS_PORT}{uri} permanent
+}
+
+https://{$SITE_HOST} {
+	import tls-{$TLS_MODE}
+	encode zstd gzip
+	header -Server
+
+	# Only the listed networks get an answer. The default is private addresses.
+	@outside not remote_ip {$ALLOWED_NETWORKS}
+	abort @outside
+
+	request_body {
+		max_size 25MB
+	}
+	# Overwrites any X-Forwarded-For sent by the client.
+	reverse_proxy web:8000
+	log {
+		output stdout
+	}
+}

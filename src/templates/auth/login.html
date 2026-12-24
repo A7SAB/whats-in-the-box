@@ -1,0 +1,12 @@
+{% extends "auth/frame.html" %}{% block title %}Sign in{% endblock %}
+{% block box %}
+<h1>Sign in</h1>
+{% if expired and not form.is_bound %}<p class="notice notice-info">{% icon "info" %}<span>You were signed out because you hadn't used the site for a while.</span></p>{% endif %}
+{% include "partials/form_errors.html" %}
+<form method="post" action="{% url 'login' %}" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% field form.username %}{% field form.password %}{% if site.remember_days %}{% field form.remember %}<p class="field-help remember-help">For {{ site.remember_days }} days. Only tick this on a device that is yours.</p>{% endif %}
+  <button class="btn btn-primary btn-wide">Sign in</button>
+</form>
+<p class="quiet">Need an account or a new password? Ask an administrator.</p>
+{% endblock %}

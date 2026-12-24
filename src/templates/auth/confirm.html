@@ -1,0 +1,5 @@
+{% extends "auth/frame.html" %}{% block title %}Confirm it's you{% endblock %}
+{% block box %}<h1>Confirm it's you</h1><p>This device stays signed in for everyday use. For this page, type your password once.</p>
+{% include "partials/form_errors.html" %}
+<form method="post" action="{% url 'confirm' %}" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><input type="hidden" autocomplete="username" value="{{ request.user.username }}">
+{% field form.password %}{% if form.code %}{% field form.code %}{% endif %}<button class="btn btn-primary btn-wide">Continue</button></form><p class="quiet"><a href="{% url 'dashboard' %}">Go back to the dashboard</a></p>{% endblock %}

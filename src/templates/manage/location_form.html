@@ -1,0 +1,4 @@
+{% extends "manage/base.html" %}{% block title %}{{ heading|default:"Add location" }}{% endblock %}
+{% block body %}<div class="page-head"><h1 dir="auto">{{ heading|default:"Add location" }}</h1></div>{% include "partials/form_errors.html" %}
+<form method="post" class="panel" novalidate>{% csrf_token %}{% field form.kind %}{% field form.room "For example: IT Storage Room" %}{% field form.spot "For example: Shelf A2. Leave empty for a box or drawer to name it by its number." %}<datalist id="rooms">{% for n in room_names %}<option value="{{ n }}">{% endfor %}</datalist>
+<div class="actions"><button class="btn btn-primary">Save location</button><a class="btn btn-link" href="{% url 'locations' %}">Cancel</a></div></form>{% endblock %}

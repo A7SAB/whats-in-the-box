@@ -1,0 +1,77 @@
+# Branch Inventory
+
+A small, self-hosted web application that answers three questions for the people in a branch: what do we have, how many, and where is it?
+
+It runs on one Linux server with Docker, works without internet access once installed, and needs no outside services.
+
+**What it does**
+
+- Searches items by name, brand, model, part number, category, group or place.
+- Keeps stock in several places per item, with low-stock warnings, photos and PDFs.
+- Gives every shelf, box and drawer a number and a QR label. Scan it with a phone to put, take or check.
+- Has four roles, from View Only to Administrator, and lets you make your own. Adds optional two-step sign-in and an audit log that can't be edited.
+- Backs itself up daily, and imports and exports CSV.
+- Offers seven colour themes in light and dark, seven fonts and four text sizes.
+
+## Install
+
+You need a Linux server with Docker Engine and Docker Compose 2.24 or newer, 2 GB of memory, and internet access for the first build.
+
+1. Copy this folder to the server and open it.
+2. Run `./scripts/setup.sh`. It asks for the name or IP address people will type, and creates `.env` and the secret files.
+   **Choose the address carefully: it is printed in every QR label.**
+3. Check `.env`. In particular, set `BACKUP_PATH` to a different disk or a mounted network share.
+4. Start it: `docker compose up -d --build`
+5. Create your account: `./inventoryctl create-admin yourname`
+6. Make sure the name from step 2 points to the server, in your DNS or router.
+7. Install the certificate on your devices, as described next.
+
+There is no default account or password.
+
+### Certificate
+
+The server makes its own HTTPS certificate, so it works without internet. Devices don't trust it until you install its root certificate once:
+
+```
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt inventory-root.crt
+```
+
+- **Windows:** open the file, Install Certificate, Local Machine, Trusted Root Certification Authorities. Group Policy can do this for a whole office.
+- **iPhone, iPad:** send the file to the device, install it under Settings, General, VPN & Device Management, then switch it on under General, About, Certificate Trust Settings.
+- **Android:** Settings, Security, Encryption & credentials, Install a certificate, CA certificate.
+
+If you have your own certificate, save it as `certs/site.crt` and `certs/site.key`, set `TLS_MODE=files` in `.env`, and skip this step. For phones this is the easier route.
+
+## Everyday commands
+
+| Task | Command |
+| --- | --- |
+| See that everything is well | `./inventoryctl health` and `docker compose ps` |
+| Read the logs | `docker compose logs -f web` |
+| Back up now | `./inventoryctl backup create` |
+| Update to a new version | replace the files, then `./scripts/update.sh` |
+| Stop, keeping all data | `docker compose down` |
+
+Never add `-v` to `docker compose down`: that deletes the database.
+
+## Guides
+
+- [Architecture, database, permissions and risks](docs/architecture.md)
+- [User guide](docs/user-guide.md)
+- [Administrator guide](docs/admin-guide.md)
+- [Command line](docs/cli.md)
+- [Backup and recovery](docs/backup-and-recovery.md)
+- [Security configuration](docs/security.md)
+
+## Development
+
+```
+python3 -m venv .venv && . .venv/bin/activate && pip install --require-hashes -r requirements.txt
+export DJANGO_DEBUG=1 DJANGO_SECRET_KEY=dev FIELD_ENCRYPTION_KEY=dev DB_HOST=127.0.0.1 DB_USER=... DB_PASSWORD=...
+cd src && python manage.py migrate && python manage.py runserver
+python manage.py test
+```
+
+The database user needs the right to create databases for the tests, and `pg_dump`, `pg_restore` and `psql` must be on the path. After changing a palette in `core/appearance.py`, run `python manage.py build_assets`. `scripts/security-check.sh` runs the linter and the vulnerability scans.
+
+Third-party licences are in `licenses/`.

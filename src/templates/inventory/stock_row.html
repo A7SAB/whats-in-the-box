@@ -1,0 +1,3 @@
+<div class="stock-row"><div class="field{% if row.location.errors %} has-error{% endif %}"><label for="{{ row.location.id_for_label }}">Location</label>{{ row.location }}{% for e in row.location.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+<div class="field{% if row.quantity.errors %} has-error{% endif %}"><label for="{{ row.quantity.id_for_label }}">Quantity</label>{{ row.quantity }}{% for e in row.quantity.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+<label class="remove-row">{{ row.DELETE }} Remove</label></div>

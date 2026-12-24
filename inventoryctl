@@ -1,0 +1,25 @@
+#!/bin/sh
+# Administrative command line. Try: ./inventoryctl --help
+set -eu
+cd "$(dirname "$0")"
+# Only ask for a terminal when there is one, so that pipes and cron jobs work.
+if [ -t 0 ] && [ -t 1 ]; then tty=""; else tty="-T"; fi
+
+case "${1:-}" in
+restore)
+    # Nobody may use the application while its database is being replaced.
+    docker compose stop web scheduler
+    # shellcheck disable=SC2086
+    if docker compose run --rm $tty scheduler python manage.py ctl "$@"; then result=0; else result=$?; fi
+    docker compose up -d web scheduler
+    exit "$result"
+    ;;
+migrate)
+    # shellcheck disable=SC2086
+    exec docker compose run --rm $tty scheduler python manage.py ctl "$@"
+    ;;
+*)
+    # shellcheck disable=SC2086
+    exec docker compose exec $tty scheduler python manage.py ctl "$@"
+    ;;
+esac

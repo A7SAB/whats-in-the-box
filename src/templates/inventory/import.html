@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Import from CSV{% endblock %}
+{% block content %}<div class="narrow"><h1>Import from CSV</h1>
+<p>Bring in an Excel sheet by saving it as “CSV UTF-8”. <a href="{% url 'import_template' %}">Download the template</a> to see the layout. Nothing is imported if any row has a problem.</p>
+{% if problems %}<div class="notices" role="alert"><p class="notice notice-error">{% icon "circle-alert" %}<span>Nothing was imported. Fix these in your file and try again.</span></p></div><ul class="problems">{% for p in problems %}<li dir="auto">{{ p }}</li>{% endfor %}</ul>{% endif %}
+{% if summary %}<p class="notice notice-success" role="status">{% icon "check" %}<span>No problems found in {{ summary.rows }} rows. Importing would add {{ summary.created }}, update {{ summary.updated }} and leave {{ summary.unchanged }} unchanged. Choose the file again and select Import.</span></p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="panel" novalidate>{% csrf_token %}{% field form.file %}{% if form.create_missing %}{% field form.create_missing %}{% endif %}
+<div class="actions"><button class="btn btn-outline-primary" name="check" value="1">Check the file</button><button class="btn btn-primary">Import</button></div></form>
+<h2>Columns</h2><p>{% for c in columns %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+<p class="quiet">Only {% for c in required %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %} must be filled in. If an item is in two places, give it two rows. If it already exists, its quantity at that location is replaced.</p></div>{% endblock %}

@@ -1,0 +1,87 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+from . import appearance
+
+
+class SiteSettings(models.Model):
+    """The one row of settings that administrators can change in the browser."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    site_name = models.CharField("Name shown at the top", max_length=60, default="Branch Inventory")
+
+    default_theme = models.CharField("Colour theme", max_length=20, choices=appearance.THEME_CHOICES, default="racking")
+    default_mode = models.CharField("Light or dark", max_length=10, choices=appearance.MODES, default="auto")
+    default_font = models.CharField("Font", max_length=20, choices=appearance.FONT_CHOICES, default="barlow")
+    default_text_size = models.CharField("Text size", max_length=10, choices=appearance.TEXT_SIZES, default="normal")
+    default_density = models.CharField("Row spacing", max_length=12, choices=appearance.DENSITIES, default="comfortable")
+    allow_personal_appearance = models.BooleanField("Let people choose their own theme and font", default=True)
+
+    low_stock_enabled = models.BooleanField("Show low-stock warnings", default=True)
+    page_size = models.PositiveSmallIntegerField("Items per page", default=25,
+                                                 validators=[MinValueValidator(10), MaxValueValidator(200)])
+
+    unsorted_group = models.ForeignKey("inventory.Group", null=True, blank=True, editable=False,
+                                       on_delete=models.SET_NULL, related_name="+")
+
+    remember_days = models.PositiveSmallIntegerField(
+        "Let people stay signed in on their own phone for this many days (0 turns it off)", default=30,
+        validators=[MaxValueValidator(90)])
+    session_idle_minutes = models.PositiveSmallIntegerField(
+        "Sign people out after this many idle minutes", default=30,
+        validators=[MinValueValidator(5), MaxValueValidator(480)])
+    require_admin_2fa = models.BooleanField(
+        "Require two-step sign-in for accounts with administrative access", default=False)
+
+    backup_enabled = models.BooleanField("Back up automatically every day", default=True)
+    backup_hour = models.PositiveSmallIntegerField("Hour to run (0 to 23)", default=2,
+                                                   validators=[MaxValueValidator(23)])
+    backup_retention_days = models.PositiveSmallIntegerField(
+        "Delete backups older than this many days", default=30,
+        validators=[MinValueValidator(1), MaxValueValidator(3650)])
+    backup_keep_minimum = models.PositiveSmallIntegerField(
+        "Always keep at least this many backups", default=7,
+        validators=[MinValueValidator(1), MaxValueValidator(365)])
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="only_one_settings_row")]
+
+    def __str__(self):
+        return "Settings"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class BackupJob(models.Model):
+    """One backup run. The files on disk remain the source of truth."""
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested", "Waiting to start"
+        RUNNING = "running", "Running"
+        DONE = "done", "Finished"
+        FAILED = "failed", "Failed"
+
+    class Trigger(models.TextChoices):
+        SCHEDULE = "schedule", "Daily schedule"
+        MANUAL = "manual", "Requested in the browser"
+        CLI = "cli", "Command line"
+        RESTORE = "restore", "Before a restore"
+
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.REQUESTED, db_index=True)
+    trigger = models.CharField(max_length=12, choices=Trigger.choices)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                     related_name="+")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    filename = models.CharField(max_length=120, blank=True)
+    size = models.BigIntegerField(null=True, blank=True)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-requested_at", "-id"]
+
+    def __str__(self):
+        return f"{self.get_trigger_display()} {self.requested_at:%Y-%m-%d %H:%M}"

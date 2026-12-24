@@ -1,0 +1,423 @@
+"""The administrative command line, normally started through ./inventoryctl.
+
+It is a thin layer: every change goes through the same service functions as the
+browser, so validation, permissions and the audit log are identical.
+Passwords are typed at a prompt or read from standard input, never taken as an
+argument, because arguments show up in process lists and shell history.
+"""
+import getpass
+import sys
+from pathlib import Path
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.management import call_command
+from django.core.management.base import BaseCommand, CommandError
+from django.db import OperationalError
+
+from accounts import services as accounts
+from accounts.backends import find_user
+from accounts.capabilities import ADMINISTRATOR, CAPABILITIES
+from accounts.models import Role, User
+from core import backups, health
+from core.actor import Actor
+from core.models import BackupJob
+from inventory import csv_io
+from inventory import services as inventory
+from inventory.models import Group, Item, Location
+from inventory.search import find_items, sort_items
+
+
+def describe(exc):
+    if hasattr(exc, "error_dict"):
+        return "\n".join(f"{field}: {m}" if field != "__all__" else m
+                         for field, messages in exc.message_dict.items() for m in messages)
+    return "\n".join(exc.messages)
+
+
+class Command(BaseCommand):
+    help = "Administer Branch Inventory."
+
+    # --- Arguments ---------------------------------------------------------
+
+    def add_arguments(self, parser):
+        areas = parser.add_subparsers(dest="area", required=True, metavar="COMMAND")
+
+        admin = areas.add_parser("create-admin", help="Create an administrator account")
+        admin.add_argument("username")
+        self._person(admin)
+        self._password(admin)
+
+        user = areas.add_parser("user", help="Manage users").add_subparsers(dest="verb", required=True)
+        user.add_parser("list", help="List users")
+        new = user.add_parser("create", help="Create a user")
+        new.add_argument("username")
+        new.add_argument("--role", default="standard-user", help="Role short name (see: role list)")
+        self._person(new)
+        self._password(new)
+        edit = user.add_parser("edit", help="Change a user's name, email or username")
+        edit.add_argument("username")
+        edit.add_argument("--rename", metavar="NEW_USERNAME")
+        self._person(edit)
+        role = user.add_parser("set-role", help="Assign a role")
+        role.add_argument("username")
+        role.add_argument("role")
+        for verb, text in (("grant", "Give one extra permission"), ("revoke", "Take back an extra permission")):
+            grant = user.add_parser(verb, help=text)
+            grant.add_argument("username")
+            grant.add_argument("permission", choices=[c for c, _, _ in CAPABILITIES], metavar="PERMISSION")
+        for verb, text in (("activate", "Let a user sign in again"),
+                           ("deactivate", "Block a user and end their sessions"),
+                           ("reset-2fa", "Turn off two-step sign-in, for example after losing a phone")):
+            user.add_parser(verb, help=text).add_argument("username")
+        password = user.add_parser("reset-password", help="Set a temporary password")
+        password.add_argument("username")
+        self._password(password)
+
+        areas.add_parser("role", help="List roles").add_subparsers(dest="verb", required=True) \
+             .add_parser("list", help="List roles and permissions")
+
+        item = areas.add_parser("item", help="Manage inventory records").add_subparsers(dest="verb", required=True)
+        listing = item.add_parser("list", help="Search items")
+        listing.add_argument("text", nargs="*")
+        listing.add_argument("--limit", type=int, default=50)
+        item.add_parser("show", help="Show one item").add_argument("id", type=int)
+        add = item.add_parser("add", help="Add an item")
+        self._item(add, required=True)
+        add.add_argument("--quantity", type=int, default=0)
+        add.add_argument("--room", required=True)
+        add.add_argument("--spot", default="")
+        change = item.add_parser("edit", help="Change an item's details")
+        change.add_argument("id", type=int)
+        self._item(change, required=False)
+        stock = item.add_parser("stock", help="Add to or take from stock, for example: item stock 12 --change -2")
+        stock.add_argument("id", type=int)
+        stock.add_argument("--change", type=int, required=True)
+        stock.add_argument("--room", help="Needed when the item is in more than one place")
+        stock.add_argument("--spot", default="")
+        stock.add_argument("--note", default="")
+        for verb in ("archive", "restore", "delete"):
+            action = item.add_parser(verb, help=f"{verb.capitalize()} an item")
+            action.add_argument("id", type=int)
+            if verb == "delete":
+                self._yes(action)
+
+        place = areas.add_parser("location", help="Manage locations, boxes and drawers") \
+            .add_subparsers(dest="verb", required=True)
+        place.add_parser("list", help="List locations with their numbers")
+        spot = place.add_parser("add", help="Add a location")
+        spot.add_argument("--room", required=True)
+        spot.add_argument("--spot", default="")
+        boxes = place.add_parser("add-boxes", help="Add several numbered boxes or drawers")
+        boxes.add_argument("--room", required=True)
+        boxes.add_argument("--count", type=int, default=1)
+        boxes.add_argument("--kind", choices=["box", "drawer"], default="box")
+
+        load = areas.add_parser("import-csv", help="Import inventory from CSV")
+        load.add_argument("file", help="Path to the file, or - for standard input")
+        load.add_argument("--check", action="store_true", help="Report problems without changing anything")
+        load.add_argument("--create-missing", action="store_true", help="Create unknown categories, groups and locations")
+        save = areas.add_parser("export-csv", help="Export inventory to CSV")
+        save.add_argument("file", nargs="?", default="-", help="Path to write, or - for standard output")
+
+        backup = areas.add_parser("backup", help="Manage backups").add_subparsers(dest="verb", required=True)
+        backup.add_parser("create", help="Back up the database and all files now")
+        backup.add_parser("list", help="List backups")
+        backup.add_parser("verify", help="Check a backup for damage").add_argument("name")
+        restore = areas.add_parser("restore", help="Replace everything with a backup")
+        restore.add_argument("name", help="Name of a file in the backups folder")
+        self._yes(restore)
+
+        areas.add_parser("migrate", help="Apply database migrations")
+        areas.add_parser("health", help="Check application health and status")
+
+    @staticmethod
+    def _person(parser):
+        parser.add_argument("--name", dest="full_name")
+        parser.add_argument("--email")
+
+    @staticmethod
+    def _password(parser):
+        parser.add_argument("--password-stdin", action="store_true", help="Read the password from standard input")
+
+    @staticmethod
+    def _yes(parser):
+        parser.add_argument("--yes", action="store_true", help="Don't ask for confirmation")
+
+    @staticmethod
+    def _item(parser, required):
+        parser.add_argument("--name", required=required)
+        parser.add_argument("--category", required=required)
+        parser.add_argument("--group", default="General" if required else None)
+        for name in ("description", "unit", "manufacturer", "model-number", "part-number", "serial-number", "notes"):
+            parser.add_argument(f"--{name}")
+        parser.add_argument("--low-stock-at", type=int)
+
+    # --- Running -----------------------------------------------------------
+
+    def handle(self, *args, **options):
+        self.actor = Actor.cli()
+        name = "_".join(filter(None, [options["area"], options.get("verb")])).replace("-", "_")
+        try:
+            getattr(self, f"do_{name}")(options)
+        except ValidationError as exc:
+            raise CommandError(describe(exc)) from exc
+        except PermissionDenied as exc:
+            raise CommandError(str(exc)) from exc
+        except backups.BackupError as exc:
+            raise CommandError(str(exc)) from exc
+        except OperationalError as exc:
+            raise CommandError("Can't reach the database. Is the db service running?") from exc
+        except OSError as exc:
+            raise CommandError(f"{exc.filename}: {exc.strerror}") from exc
+
+    def say(self, text):
+        self.stdout.write(text)
+
+    def table(self, headings, rows):
+        rows = [[str(cell) for cell in row] for row in rows]
+        widths = [max(len(r[i]) for r in [headings, *rows]) for i in range(len(headings))]
+        for row in [headings, *rows]:
+            self.say("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip())
+
+    def read_password(self, options):
+        if options["password_stdin"]:
+            return sys.stdin.readline().rstrip("\r\n")
+        if not sys.stdin.isatty():
+            raise CommandError("No terminal to ask for a password. Use --password-stdin.")
+        password = getpass.getpass("Password: ")
+        if getpass.getpass("Password again: ") != password:
+            raise CommandError("The passwords don't match.")
+        return password
+
+    def confirm(self, options, question, expected):
+        if options["yes"]:
+            return
+        if input(f"{question}\nType {expected} to continue: ").strip() != expected:
+            raise CommandError("Cancelled. Nothing was changed.")
+
+    # --- Users -------------------------------------------------------------
+
+    def user(self, options):
+        user = find_user(options["username"])
+        if user is None:
+            raise CommandError(f"There is no user called {options['username']}.")
+        return user
+
+    def role(self, slug):
+        role = Role.objects.filter(slug=slug).first()
+        if role is None:
+            known = ", ".join(Role.objects.values_list("slug", flat=True))
+            raise CommandError(f"There is no role called {slug}. Choose from: {known}")
+        return role
+
+    def _create(self, options, slug, must_change):
+        user = accounts.create_user(
+            self.actor, username=options["username"], role=self.role(slug), password=self.read_password(options),
+            full_name=options["full_name"] or "", email=options["email"] or "", must_change_password=must_change)
+        self.say(f"Created {user} ({user.role}).")
+
+    def do_create_admin(self, options):
+        self._create(options, ADMINISTRATOR, must_change=False)
+
+    def do_user_create(self, options):
+        self._create(options, options["role"], must_change=True)
+
+    def do_user_list(self, options):
+        self.table(["USERNAME", "ROLE", "ACTIVE", "TWO-STEP", "NAME"], [
+            [u.username, u.role.slug, "yes" if u.is_active else "no", "on" if u.totp_enabled else "off", u.full_name]
+            for u in User.objects.select_related("role")])
+
+    def do_user_edit(self, options):
+        values = {k: options[k] for k in ("full_name", "email") if options[k] is not None}
+        if options["rename"]:
+            values["username"] = options["rename"]
+        if not values:
+            raise CommandError("Nothing to change. Use --name, --email or --rename.")
+        self.say(f"Saved {accounts.update_user(self.actor, self.user(options), **values)}.")
+
+    def do_user_set_role(self, options):
+        user = accounts.update_user(self.actor, self.user(options), role=self.role(options["role"]))
+        self.say(f"{user} is now {user.role}.")
+
+    def _extra(self, options, change):
+        user = self.user(options)
+        extra = set(user.extra_capabilities.values_list("code", flat=True))
+        getattr(extra, change)(options["permission"])
+        accounts.update_user(self.actor, user, extra=extra)
+        self.say(f"Extra permissions for {user}: {', '.join(sorted(extra)) or 'none'}")
+
+    def do_user_grant(self, options):
+        self._extra(options, "add")
+
+    def do_user_revoke(self, options):
+        self._extra(options, "discard")
+
+    def do_user_activate(self, options):
+        self.say(f"{accounts.set_active(self.actor, self.user(options), True)} can sign in again.")
+
+    def do_user_deactivate(self, options):
+        self.say(f"{accounts.set_active(self.actor, self.user(options), False)} can no longer sign in.")
+
+    def do_user_reset_2fa(self, options):
+        self.say(f"Two-step sign-in is off for {accounts.reset_two_factor(self.actor, self.user(options))}.")
+
+    def do_user_reset_password(self, options):
+        user = accounts.reset_password(self.actor, self.user(options), self.read_password(options))
+        self.say(f"Temporary password set for {user}. They choose a new one at the next sign-in.")
+
+    def do_role_list(self, options):
+        self.table(["ROLE", "USERS", "PERMISSIONS"], [
+            [r.slug, r.users.count(), ", ".join(sorted(r.codes)) or "view and search only"] for r in Role.objects.all()])
+
+    # --- Items -------------------------------------------------------------
+
+    def item(self, options):
+        item = Item.objects.with_totals().select_related("group__category").filter(pk=options["id"]).first()
+        if item is None:
+            raise CommandError(f"There is no item with number {options['id']}.")
+        return item
+
+    def group(self, category, name):
+        group = Group.objects.filter(category__name__iexact=category, name__iexact=name).first()
+        if group is None:
+            raise CommandError(f"There is no group {name} in the category {category}.")
+        return group
+
+    def location(self, room, spot):
+        location = Location.objects.filter(room__iexact=room, spot__iexact=spot).first()
+        if location is None:
+            raise CommandError(f"There is no location {room}{', ' + spot if spot else ''}.")
+        return location
+
+    @staticmethod
+    def _details(options):
+        names = ("name", "description", "unit", "manufacturer", "model_number", "part_number", "serial_number",
+                 "notes", "low_stock_at")
+        return {k: options[k] for k in names if options[k] is not None}
+
+    def do_item_list(self, options):
+        text = " ".join(options["text"])
+        items = sort_items(find_items(text=text), "", text).prefetch_related("stock__location")
+        shown = items[:max(1, options["limit"])]
+        self.table(["ID", "ITEM", "GROUP", "QTY", "WHERE"], [
+            [i.pk, i.name, i.group, f"{i.total} {i.unit}", "; ".join(f"{s.location} ({s.quantity})" for s in i.stock.all())]
+            for i in shown])
+        self.say(f"{items.count()} items")
+
+    def do_item_show(self, options):
+        item = self.item(options)
+        rows = [("Name", item.name), ("Group", item.group), ("Quantity", f"{item.total} {item.unit}")]
+        rows += [("Location", f"{s.location}: {s.quantity}") for s in item.stock.select_related("location")]
+        for field in ("description", "manufacturer", "model_number", "part_number", "serial_number", "notes"):
+            if getattr(item, field):
+                rows.append((field.replace("_", " ").capitalize(), getattr(item, field)))
+        rows.append(("Last modified", f"{item.updated_at:%Y-%m-%d %H:%M} UTC"))
+        self.table(["FIELD", "VALUE"], rows)
+
+    def do_item_add(self, options):
+        item = inventory.create_item(
+            self.actor, group=self.group(options["category"], options["group"]),
+            stock=[(self.location(options["room"], options["spot"]), options["quantity"])], **self._details(options))
+        self.say(f"Added {item} with number {item.pk}.")
+
+    def do_item_edit(self, options):
+        item, values = self.item(options), self._details(options)
+        if options["category"] or options["group"]:
+            values["group"] = self.group(options["category"] or item.category.name, options["group"] or "General")
+        if not values:
+            raise CommandError("Nothing to change. See: item edit --help")
+        self.say(f"Saved {inventory.update_item(self.actor, item, **values)}.")
+
+    def do_item_stock(self, options):
+        item = self.item(options)
+        if options["room"]:
+            location = self.location(options["room"], options["spot"])
+        else:
+            places = list(item.stock.select_related("location"))
+            if len(places) != 1:
+                raise CommandError("Say which location with --room and --spot.")
+            location = places[0].location
+        now = inventory.adjust_stock(self.actor, item, location, options["change"], options["note"])
+        self.say(f"{item}: now {now} at {location}.")
+
+    def do_item_archive(self, options):
+        self.say(f"Archived {inventory.set_item_archived(self.actor, self.item(options), True)}.")
+
+    def do_item_restore(self, options):
+        self.say(f"Restored {inventory.set_item_archived(self.actor, self.item(options), False)}.")
+
+    def do_item_delete(self, options):
+        item = self.item(options)
+        self.confirm(options, f"This permanently deletes “{item}” and its files.", str(item.pk))
+        inventory.delete_item(self.actor, item)
+        self.say(f"Deleted {item}.")
+
+    # --- Locations ---------------------------------------------------------
+
+    def do_location_list(self, options):
+        self.table(["NUMBER", "KIND", "LOCATION"], [[p.pk, p.kind, p] for p in Location.objects.active()])
+
+    def do_location_add(self, options):
+        place = inventory.save_entry(self.actor, Location, room=options["room"], spot=options["spot"])
+        self.say(f"Added {place} with number {place.pk}.")
+
+    def do_location_add_boxes(self, options):
+        made = inventory.add_numbered(self.actor, options["kind"], options["room"], options["count"])
+        self.say(f"Added numbers {made[0].pk} to {made[-1].pk}. Print their labels under Administration, Locations.")
+
+    # --- CSV ---------------------------------------------------------------
+
+    def do_import_csv(self, options):
+        data = sys.stdin.buffer.read() if options["file"] == "-" else Path(options["file"]).read_bytes()
+        result = csv_io.import_csv(self.actor, csv_io.read_text(data), dry_run=options["check"],
+                                   create_missing=options["create_missing"])
+        counts = f"{result['rows']} rows: {result['created']} added, {result['updated']} updated, " \
+                 f"{result['unchanged']} unchanged"
+        self.say(f"No problems found. Importing would give {counts}." if options["check"] else f"Imported {counts}.")
+
+    def do_export_csv(self, options):
+        if options["file"] == "-":
+            csv_io.export_csv(self.actor, self.stdout._out)
+            return
+        with open(options["file"], "w", encoding="utf-8-sig", newline="") as stream:
+            count = csv_io.export_csv(self.actor, stream)
+        self.say(f"Exported {count} items to {options['file']}.")
+
+    # --- Backups, migrations, health ----------------------------------------
+
+    def backup_path(self, name):
+        path = backups.find_backup(Path(name).name)
+        if path is None:
+            raise CommandError(f"There is no backup called {name}. See: backup list")
+        return path
+
+    def do_backup_create(self, options):
+        self.say(f"Backup written: {backups.create_backup(self.actor, BackupJob.Trigger.CLI).name}")
+
+    def do_backup_list(self, options):
+        self.table(["NAME", "MADE", "MB"], [
+            [b["name"], f"{b['made']:%Y-%m-%d %H:%M}", f"{b['size'] / 1048576:.1f}"] for b in backups.list_backups()])
+
+    def do_backup_verify(self, options):
+        manifest = backups.verify(self.backup_path(options["name"]))
+        self.say(f"The backup is complete and undamaged: {len(manifest['files']) - 1} attachments, "
+                 f"made by version {manifest['app_version']}.")
+
+    def do_restore(self, options):
+        path = self.backup_path(options["name"])
+        self.confirm(options, "This replaces the current inventory, users, audit log and files with the backup.\n"
+                              "The current state is saved as a new backup first.", "restore")
+        safety = backups.restore(self.actor, path)
+        self.say(f"Restored {path.name}. Everyone has been signed out.")
+        if safety:
+            self.say(f"The previous state is in {safety.name}.")
+
+    def do_migrate(self, options):
+        call_command("migrate", interactive=False, stdout=self.stdout)
+
+    def do_health(self, options):
+        results = health.check()
+        marks = {"ok": "OK", "warning": "WARN", "error": "FAIL"}
+        self.table(["STATUS", "CHECK", "DETAIL"], [[marks[s], n, d] for n, s, d in results])
+        if any(status == "error" for _, status, _ in results):
+            raise CommandError("Something needs attention.")
