@@ -20,7 +20,7 @@ ruff check ..
 python ../memory/refresh.py
 ```
 
-The last one updates the notes on the code in `memory`. For a change that others should know about, also [write a short note on it](memory/how-to/How%20to%20write%20history.md). Agents follow [AGENTS](AGENTS.md).
+The last one updates the notes on the code in `memory`. For a change that others should know about, also [write a short note on it](memory/how-to/How%20to%20write%20history.md). If people see or do something differently, correct the page in the [wiki](wiki/README.md) too. Agents follow [AGENTS](AGENTS.md).
 
 What matters here:
 

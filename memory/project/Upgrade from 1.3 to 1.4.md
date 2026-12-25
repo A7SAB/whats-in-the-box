@@ -15,4 +15,4 @@ The largest change to the data so far: object types went away, [models](../decis
 - The built-in “Device” rules became optional. Rules that somebody chose stayed.
 - Every combination is in the audit log, as “Upgrade to 1.4”.
 
-What people see of it is in [the administrator guide](../../docs/admin-guide.md). Tests: [tests.test_upgrade](../code/tests.test_upgrade.md). All steps: [Migrations](../code/Migrations.md).
+What people see of it is in [the wiki](../../wiki/administration/server.md). Tests: [tests.test_upgrade](../code/tests.test_upgrade.md). All steps: [Migrations](../code/Migrations.md).

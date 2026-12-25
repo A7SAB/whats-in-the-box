@@ -355,7 +355,7 @@ def history_note():
 
 
 def broken_links():
-    for path in sorted([*HERE.rglob("*.md"), ROOT / "AGENTS.md"]):
+    for path in sorted([*HERE.rglob("*.md"), *(ROOT / "wiki").rglob("*.md"), ROOT / "AGENTS.md"]):
         text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
         for target in re.findall(r"\]\(([^)#]+)[^)]*\)", text):
             if "://" not in target and not (path.parent / unquote(target)).exists():
