@@ -1,0 +1,1 @@
+{% if label %}<span class="state{% if label.meaning == "none" %} state-none{% elif label.meaning == "low" or label.stops %} state-used{% else %} state-free{% endif %}" dir="auto">{{ label.name }}</span>{% endif %}

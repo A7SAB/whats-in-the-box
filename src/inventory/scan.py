@@ -5,22 +5,22 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, Prefetch, Sum
+from django.db.models import F, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_POST, require_safe
 
 from core.models import SiteSettings
-from core.web import apply_errors, needs
+from core.web import apply_errors, attempt, needs
 
 from . import services
 from .forms import NumberedForm, TakeForm
-from .models import Category, Item, Loan, Location, Product, Stock
+from .models import Category, Item, Loan, Location, Product, ProductAttribute, Stock
 from .places import place_names
 from .search import find_items, find_models, sort_items, sort_models
 from .services import MAX_QUANTITY
-from .views import taken_text
+from .views import _number, taken_text
 
 UNDO_FOR = 600  # seconds
 
@@ -34,7 +34,7 @@ def _amount(value):
 
 def _contents(place):
     return Stock.objects.filter(location=place, item__is_archived=False) \
-        .select_related("item__product__category", "item__owner") \
+        .select_related("item__product__category", "item__owner", "item__variant") \
         .order_by("item__product__name", "item__product", "item__number")
 
 
@@ -51,7 +51,9 @@ def _suggest(place, text):
 def _models_to_add(text):
     if len(text) < 2:
         return []
-    models = find_models(text=text).filter(category__tracking=Category.Tracking.PIECES, category__is_archived=False)
+    pieces = Q(tracking=Product.Follow.PIECES) | Q(tracking="", category__tracking=Category.Tracking.PIECES)
+    versions = ProductAttribute.objects.filter(level=ProductAttribute.Level.VERSION, is_off=False)
+    models = find_models(text=text).filter(pieces | Q(pk__in=versions.values("product")), category__is_archived=False)
     return sort_models(models, text=text)[:4]
 
 
@@ -68,7 +70,7 @@ def place(request, number, action=""):
         "contents": contents if action == "check" else contents.filter(quantity__gt=0),
         "matches": _suggest(spot, text) if action == "put" else [],
         "known": action == "put" and Product.objects.current().filter(name__iexact=text).exists(),
-        # A model that is followed piece by piece gets new pieces through the normal form.
+        # New pieces, and new versions, are added with the normal form.
         "models": _models_to_add(text) if action == "put" and request.actor.can("items.add") else []}
     if action == "put":
         out = Loan.objects.in_use().with_people()
@@ -86,8 +88,8 @@ def _public_contents(place):
     """Names and quantities only. Piece and serial numbers are for people who sign in, and what
     belongs to a person is nobody else's business."""
     return _contents(place).filter(quantity__gt=0, item__owner_name="").order_by().values(
-        name=F("item__product__name"), unit=F("item__product__unit")).annotate(
-        quantity=Sum("quantity")).order_by("name", "unit")
+        name=F("item__product__name"), version=F("item__variant__name"), unit=F("item__product__unit"),
+        follow=F("item__product__tracking")).annotate(quantity=Sum("quantity")).order_by("name", "version", "unit")
 
 
 @login_not_required
@@ -140,18 +142,22 @@ def place_put(request, number):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, f"Put in {item}." if item.is_piece else f"Put in {amount} × {item}.")
+        messages.success(request, f"Put in {item}." if item.is_piece or item.product.by_label else f"Put in {amount} × {item}.")
     return redirect("place_action", number, "put")
 
 
 def _to_take(request, contents, ticked=()):
     """What is here: things that are used up, things that somebody will have, and other people's own things."""
-    rows = {"consumables": [], "devices": [], "locked": []}
+    rows = {"consumables": [], "devices": [], "locked": [], "labels": [], "stopped": []}
     manager = request.actor.can("holders.manage")
     for row in contents:
         row.ticked = row.item_id in ticked
         if row.item.is_personal and row.item.owner != request.user and not manager:
             rows["locked"].append(row)
+        elif row.item.product.by_label and not row.item.is_piece:
+            rows["labels"].append(row)
+        elif (row.item.condition_label or {}).get("stops"):
+            rows["stopped"].append(row)
         else:
             rows["consumables" if row.item.is_consumable else "devices"].append(row)
     if len(rows["devices"]) == 1 and not rows["consumables"]:
@@ -174,6 +180,18 @@ def place_take(request, number):
         messages.success(request, f"Took {amount} × {item}. {left} left here.")
         _can_undo(request, spot, stock=[item.pk, amount])
     return redirect("place_action", number, "take")
+
+
+@require_POST
+def place_label(request, number):
+    """One tap for what nobody counts: it exists here, it runs low, or there is none."""
+    spot = get_object_or_404(Location, pk=number)
+    request.actor.require("boxes.use", "stock.update")
+    item = get_object_or_404(Item.objects.with_product(), pk=_number(request.POST.get("item")) or 0)
+    key = request.POST.get("condition", "")
+    if attempt(request, services.label_at, request.actor, spot, item, key):
+        messages.success(request, f"{item}: {item.product.condition(key)['name']}.")
+    return redirect("place_action", number, "put" if request.POST.get("from") == "put" else "take")
 
 
 def _take_devices(request, spot):

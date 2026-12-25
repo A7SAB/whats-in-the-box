@@ -1,0 +1,2 @@
+<li class="label-row"><span class="bin-item"><a class="item-name" href="{% url 'item' item.pk %}" dir="auto">{{ item }}</a><span class="quiet" dir="auto">{{ item.category.name }}</span></span>
+<form method="post" action="{% url 'place_label' place.pk %}">{% csrf_token %}<input type="hidden" name="item" value="{{ item.pk }}"><input type="hidden" name="from" value="{{ action }}">{% include "inventory/item_labels.html" with conditions=item.product.conditions %}</form></li>

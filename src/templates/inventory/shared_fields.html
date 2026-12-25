@@ -1,6 +1,6 @@
 {% if form.photo %}<div class="picture-field">{% if product.image %}{% picture product "chip-lg" %}{% endif %}<div>{% field form.photo "Of the model, so it is needed only once." %}{% if form.remove_photo %}{% field form.remove_photo %}{% endif %}</div></div>{% endif %}
   <details class="more"{% if form.more_open %} open{% endif %}><summary>More about this model</summary>
     <div class="grid-2" data-optional>{% for f in form.typed_fields %}<div data-rule="{{ f.name }}">{% field f %}</div>{% endfor %}</div>
-    <div class="grid-2">{% field form.unit "What you count: pcs, boxes, metres." %}{% field form.low_stock_at %}{% field form.usual_location "Suggested when you add more." %}</div></details>
+    <div class="grid-2">{% if form.unit %}{% field form.unit "What you count: pcs, boxes, metres." %}{% endif %}{% if form.low_stock_at %}{% field form.low_stock_at %}{% endif %}{% field form.usual_location "Suggested when you add more." %}</div></details>
   <datalist id="brands">{% for name in brands %}<option value="{{ name }}">{% endfor %}</datalist>
   <datalist id="units"><option value="pcs"><option value="box"><option value="pack"><option value="roll"><option value="metres"><option value="set"><option value="pair"></datalist>

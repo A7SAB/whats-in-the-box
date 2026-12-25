@@ -1,0 +1,6 @@
+{# What a model asks about each piece or amount: its version, its own attributes and its batch. #}
+{% if form.version_fields %}{% if form.variant %}<div class="field{% if form.variant.errors %} has-error{% endif %}"><label for="{{ form.variant.id_for_label }}">Version</label>{{ form.variant }}{% for e in form.variant.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    <div class="create" data-shown-for="{{ form.variant.id_for_label }}"><div class="grid-2">{% for f in form.version_fields %}{% field f %}{% endfor %}</div></div></div>
+  {% else %}<div class="grid-2">{% for f in form.version_fields %}{% field f "Each one gets its own count." %}{% endfor %}</div>{% endif %}{% endif %}
+  {% if form.piece_fields %}<div class="grid-2">{% for f in form.piece_fields %}{% field f %}{% endfor %}</div>{% endif %}
+  {% if form.batch %}<div class="grid-2">{% field form.batch %}{% field form.expires %}</div>{% endif %}

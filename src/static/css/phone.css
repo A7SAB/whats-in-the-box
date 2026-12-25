@@ -110,3 +110,4 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
 .loan-list li { grid-template-columns: minmax(0, 1fr); }
 .loan-buttons { column-gap: 1.25rem; }
 .loan-buttons .btn-link { padding-inline: 0; }
+.stock-row.only-places, .combine-list li { grid-template-columns: minmax(0, 1fr); }

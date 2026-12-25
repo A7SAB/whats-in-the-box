@@ -276,7 +276,7 @@ def create_product(actor, *, template=None, setup=None, place=None, values=None,
     actor.require("items.add")
     if template is not None:
         for name, value in template.details.items():
-            if not details.get(name) and name in DETAILS:
+            if details.get(name) is None and name in DETAILS:  # an empty text was made empty on purpose
                 details[name] = value
         if image is None and template.image:
             with template.image.open("rb") as stream:
@@ -493,10 +493,18 @@ def update_version(actor, variant, given=None, *, low_stock_at=None, alert_on=No
     variant.low_stock_at, variant.alert_on = low_stock_at, alert_on
     variant.full_clean()
     variant.save()
+    if variant.name != before["version"]:
+        _find_by_version(variant)
     changes = diff(before, {"version": variant.name, "warns at": variant.low_stock_at, "alert": variant.alert_on})
     if changes:
         record(actor, "version.updated", product, changes, note=variant.name)
     return variant
+
+
+def _find_by_version(variant):
+    """The name of a version is in the text that the search looks in."""
+    for item in variant.items.with_product():
+        Item.objects.filter(pk=item.pk).update(extra_text=services._extra_text(item))
 
 
 @transaction.atomic
@@ -547,17 +555,15 @@ def combine(actor, product, others, label, names, kind="choice"):
                 Variant.objects.filter(pk=variant.pk).update(low_stock_at=one.low_stock_at)
             for item in list(one.items.all()):
                 item = services._lock(item)
-                if item.is_piece:
-                    item.number = None
-                item.product, was_piece = product, one.by_piece
+                services._move_to(item, product, None)  # its condition and details as well
                 item.variant = variant
-                if was_piece:
-                    services._give_number(item)
+                item.extra_text = services._extra_text(item)
                 item.save()
                 record(actor, "upgrade.combined", item, {"model": [str(one), str(product)]})
             services._delete_product(actor, one)
         else:
             product.items.filter(variant=None).update(variant=variant)
+            _find_by_version(variant)
     return Product.objects.get(pk=product.pk)
 
 
