@@ -7,7 +7,7 @@ tags: [how-to]
 
 The [wiki](../../wiki/README.md) is the manual: the primary documentation of the whole application, for people who use it, look after it, run the server, or want to know how it is built. These notes are for whoever works on the code. Outside the reference pages, the wiki has no names of functions, and these notes don't explain which button to select.
 
-- **One copy.** The guides that were in `docs` are part of it, and the files there only point to it. The README keeps the short installation.
+- **One copy.** The guides that were in `docs` are part of it, and the files there only point to it. The README keeps the short installation, and leads visitors to [the website](https://a7sab.github.io/whats-in-the-box/). If a page moves, correct its address there too, because `refresh.py --check` doesn't look at web addresses.
 - **Four kinds of pages,** after Diátaxis: tutorials in `start`, explanations in `concepts`, steps for a task in `everyday`, `inventory`, `administration` and `server`, facts in `reference`, and `problems`. Don't mix them on a page. A new page also goes into the list in `wiki/README.md`.
 - **Write for somebody who has never seen the application.** Explain a term where it is first used. A link adds to an explanation and never replaces it. Short sentences, “you”, no idioms, no “simply” or “just”. The models are the style guides of Google and Microsoft.
 - **Say what happens when it doesn't work.** What somebody tries, why it can't be done, the exact message, what changed in the records, and what to do. Copy the message from the running application, and never make one up. A gap goes in `wiki/problems/surprises.md` and in [Known issues](../project/Known%20issues.md).
