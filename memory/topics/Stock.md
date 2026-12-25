@@ -12,8 +12,8 @@ tags: [topic/inventory]
 - Changes lock the item row first, so two people can't both take the last one. A test does this in parallel.
 - What is on loan isn't in stock: [taking](Who%20has%20what.md) lowers the stock, putting back raises it.
 - [Personal things](Personal%20things.md) never count in totals.
-- Low stock is a matter of the model as a whole: `Product.low_stock_at` against what is here.
+- What is low is in [Needs attention](Needs%20attention.md). Something with only a label has a row with 1 or 0, which is not a count: [Settings of a model](Settings%20of%20a%20model.md).
 
-**Used up or coming back?** `Item.is_consumable` decides: counted, in a category that is only counted, and nobody's own. Taking such a thing only counts down (`take_out`). Everything else asks who and why (`take`).
+**Used up or coming back?** `Item.is_consumable` decides: counted, nobody's own, and not marked as something that comes back. Taking such a thing only counts down (`take_out`). Everything else asks who and why (`take`).
 
-Functions in [inventory.services](../code/inventory.services.md): `adjust_stock`, `move_stock`, `put_in`, `take_out`, `check_contents`.
+Functions in [inventory.services](../code/inventory.services.md): `adjust_stock`, `move_stock`, `put_in`, `take_out`, `check_contents`, `set_condition`.

@@ -8,6 +8,10 @@ tags: [project]
 | On screen | In the code | Note |
 | --- | --- | --- |
 | Model | `Product` | `Model` already means a database table in Django |
+| Version, such as “Green” | `Variant` | [Settings of a model](../topics/Settings%20of%20a%20model.md) |
+| Settings of this model | a *setup*, in `inventory.setups` | [Settings of a model](../topics/Settings%20of%20a%20model.md) |
+| Condition label | an entry in `Product.conditions` | Its id is in `Item.condition` |
+| Template | `Template` | Not a page template |
 | Piece #2 | `Item` with a `number` | [Category, model, piece](../topics/Category%2C%20model%2C%20piece.md) |
 | Counted amount | `Item` without a `number` | [Stock](../topics/Stock.md) |
 | Brand | `manufacturer` | `brand` in packs |

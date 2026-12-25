@@ -17,7 +17,7 @@ Boxes and drawers are locations too, so their contents are ordinary stock.
 The primary key doubles as the number printed on the QR label: it is never
 reused, so an old label can't start pointing at a different box.
 
-Defined in [inventory.models](inventory.models.md), line 178.
+Defined in [inventory.models](inventory.models.md), line 246.
 
 ## Fields
 
@@ -44,5 +44,6 @@ Defined in [inventory.models](inventory.models.md), line 178.
 ## Tables that point here
 
 - [Loan](Table%20Loan.md), through `source`
+- [Product](Table%20Product.md), through `alert_place`
 - [Product](Table%20Product.md), through `usual_location`
 - [Stock](Table%20Stock.md), through `location`

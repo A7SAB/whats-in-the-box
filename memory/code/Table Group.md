@@ -9,7 +9,7 @@ tags: [code/table]
 
 A free collection, such as “Spares” or “New branch kit”. It can hold things from any category.
 
-Defined in [inventory.models](inventory.models.md), line 156.
+Defined in [inventory.models](inventory.models.md), line 224.
 
 ## Fields
 

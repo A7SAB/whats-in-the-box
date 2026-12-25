@@ -65,10 +65,12 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/b/<int:number>/<str:action>` | `place_action` | [inventory.scan](inventory.scan.md) `place` | Everybody signed in |
 | `/b/<int:number>/do/put` | `place_put` | [inventory.scan](inventory.scan.md) `place_put` | Everybody signed in |
 | `/b/<int:number>/do/take` | `place_take` | [inventory.scan](inventory.scan.md) `place_take` | Everybody signed in |
+| `/b/<int:number>/do/label` | `place_label` | [inventory.scan](inventory.scan.md) `place_label` | Everybody signed in |
 | `/b/<int:number>/do/undo` | `place_undo` | [inventory.scan](inventory.scan.md) `place_undo` | Everybody signed in |
 | `/b/<int:number>/do/check` | `place_check` | [inventory.scan](inventory.scan.md) `place_check` | Everybody signed in |
 | `/manage/locations/add-boxes/` | `add_numbered` | [inventory.scan](inventory.scan.md) `add_numbered` | Standard users and managers |
 | `/items/` | `catalogue` | [inventory.views](inventory.views.md) `catalogue` | Everybody signed in |
+| `/attention/` | `attention` | [inventory.attention](inventory.attention.md) `attention` | Everybody signed in |
 | `/items/new/` | `item_new` | [inventory.views](inventory.views.md) `item_new` | Standard users and managers |
 | `/i/<int:pk>` | `item_short` | [inventory.views](inventory.views.md) `item_short` | Everybody signed in |
 | `/i/<int:pk>-<slug:code>` | `item_public` | [inventory.scan](inventory.scan.md) `item_public` | Without signing in |
@@ -84,6 +86,10 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/models/<int:pk>/` | `model` | [inventory.views](inventory.views.md) `model_detail` | Everybody signed in |
 | `/models/<int:pk>/edit/` | `model_edit` | [inventory.views](inventory.views.md) `model_edit` | Standard users and managers |
 | `/models/<int:pk>/serials/` | `model_serials` | [inventory.views](inventory.views.md) `model_serials` | Standard users and managers |
+| `/models/<int:pk>/versions/new/` | `version_new` | [inventory.views](inventory.views.md) `version_form` | Standard users and managers |
+| `/models/<int:pk>/versions/<int:version>/` | `version_edit` | [inventory.views](inventory.views.md) `version_form` | Standard users and managers |
+| `/models/<int:pk>/versions/<int:version>/delete/` | `version_delete` | [inventory.views](inventory.views.md) `version_delete` | Standard users and managers |
+| `/models/<int:pk>/combine/` | `model_combine` | [inventory.views](inventory.views.md) `model_combine` | Standard users and managers |
 | `/models/<int:pk>/archive/` | `model_archive` | [inventory.views](inventory.views.md) `model_archive` | Standard users and managers |
 | `/models/<int:pk>/delete/` | `model_delete` | [inventory.views](inventory.views.md) `model_delete` | Standard users and managers |
 | `/models/<int:pk>/picture/` | `model_image` | [inventory.views](inventory.views.md) `model_image` | Everybody signed in |
@@ -96,6 +102,7 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/items/<int:pk>/` | `item` | [inventory.views](inventory.views.md) `item_detail` | Everybody signed in |
 | `/items/<int:pk>/edit/` | `item_edit` | [inventory.views](inventory.views.md) `item_edit` | Standard users and managers |
 | `/items/<int:pk>/stock/` | `item_adjust` | [inventory.views](inventory.views.md) `item_adjust` | Standard users and managers |
+| `/items/<int:pk>/condition/` | `item_condition` | [inventory.views](inventory.views.md) `item_condition` | Standard users and managers |
 | `/items/<int:pk>/move/` | `item_move` | [inventory.views](inventory.views.md) `item_move` | Standard users and managers |
 | `/items/<int:pk>/split/` | `item_split` | [inventory.views](inventory.views.md) `item_split` | Standard users and managers |
 | `/items/<int:pk>/archive/` | `item_archive` | [inventory.views](inventory.views.md) `item_archive` | Standard users and managers |
@@ -120,6 +127,12 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/manage/locations/` | `locations` | [inventory.views](inventory.views.md) `locations` | Standard users and managers |
 | `/manage/locations/new/` | `location_new` | [inventory.views](inventory.views.md) `location_form` | Standard users and managers |
 | `/manage/locations/<int:pk>/` | `location_edit` | [inventory.views](inventory.views.md) `location_form` | Standard users and managers |
+| `/models/<int:pk>/settings/` | `model_setup` | [inventory.template_views](inventory.template_views.md) `model_setup` | Standard users and managers |
+| `/manage/templates/` | `templates` | [inventory.template_views](inventory.template_views.md) `listing` | Managers |
+| `/manage/templates/new/` | `template_new` | [inventory.template_views](inventory.template_views.md) `template_form` | Managers |
+| `/manage/templates/<int:pk>/` | `template_edit` | [inventory.template_views](inventory.template_views.md) `template_form` | Managers |
+| `/manage/templates/<int:pk>/picture/` | `template_image` | [inventory.template_views](inventory.template_views.md) `template_image` | Standard users and managers |
+| `/manage/templates/<int:pk>/action/` | `template_action` | [inventory.template_views](inventory.template_views.md) `template_action` | Managers |
 | `/manage/<str:kind>/<int:pk>/action/` | `entry_action` | [inventory.views](inventory.views.md) `entry_action` | Standard users and managers |
 
 ## documents
@@ -129,6 +142,8 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/items/pick/` | `pick` | [documents.views](documents.views.md) `pick` | Standard users and managers |
 | `/report/` | `report` | [documents.views](documents.views.md) `report` | Standard users and managers |
 | `/report/who-has-what/` | `holders_report` | [documents.views](documents.views.md) `holders_report` | Managers |
+| `/attention/shopping/` | `shopping_list` | [documents.views](documents.views.md) `shopping_list` | Standard users and managers |
+| `/attention/shopping/csv/` | `shopping_csv` | [documents.views](documents.views.md) `shopping_csv` | Standard users and managers |
 | `/report/sent/` | `sent` | [documents.views](documents.views.md) `sent` | Standard users and managers |
 | `/labels/` | `labels` | [documents.views](documents.views.md) `labels` | Standard users and managers |
 | `/documents/<uuid:pk>/` | `document` | [documents.views](documents.views.md) `pdf` | Everybody signed in |

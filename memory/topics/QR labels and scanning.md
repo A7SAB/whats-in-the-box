@@ -18,6 +18,7 @@ The addresses are short on purpose: fewer characters make bigger squares in the 
 - After signing in, a place offers **Put**, **Take** and **Check**. [Table Location](../code/Table%20Location.md) remembers who checked last.
 - **Put** a piece here, and it leaves wherever it was, also a loan. Putting in what you took yourself closes your loan first, so it isn't counted twice. That was a bug until 1.6.0.
 - **Something unknown** goes in with only a name and a photo, in the group and category for unsorted things (`unsorted()`), until somebody sorts it.
+- Something with only a label shows its labels as buttons instead of a number. What can't be taken because of its condition says why.
 - **Undo** works for ten minutes. What to undo is kept in the session on the server.
 - **Check** compares with what was on the screen. If somebody changed it meanwhile, it asks to count again.
 - `#14` in the search box opens place 14, for when a label won't scan.

@@ -18,6 +18,6 @@ Next to the [complete one](Backups.md), in [core.archives](../code/core.archives
 - Rows are checked against a list of tables, and files get new names until the database has changed over.
 - Users who aren't in the file are deactivated, not deleted.
 - The address isn't taken over, so another server can start from the same configuration.
-- An inventory from 1.2 or 1.3 goes through [inventory.upgrade_to_1_4](../code/inventory.upgrade_to_1_4.md).
+- An inventory from 1.2 or 1.3 goes through [inventory.upgrade_to_1_4](../code/inventory.upgrade_to_1_4.md), and one from before templates through [inventory.upgrade_to_1_7](../code/inventory.upgrade_to_1_7.md).
 
 **A new table in the inventory must be added to `MODELS` there**, parents first, or it is missing from the backup. Tests: [tests.test_archives](../code/tests.test_archives.md).

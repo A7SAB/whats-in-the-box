@@ -19,7 +19,7 @@ Work out which of these it is, and start with what they gave you instead of aski
 
 ## Rules for a good pack
 
-- Use names that people say out loud: “Beaker 250 ml”, not a catalogue number. One model for each size or kind.
+- Use names that people say out loud: “Beaker 250 ml”, not a catalogue number. One model with `versions` when only the size, color or type differs (format 2, below); otherwise one model for each.
 - Never invent serial numbers, part numbers, brands or safety data. Leave a key out if you don't know it.
 - Keep it small: 5 to 12 categories, and models only for what nearly everyone there has.
 - `pieces` for things that are lent, repaired or calibrated; `counted` for the rest.
@@ -83,6 +83,27 @@ Work out which of these it is, and start with what they gave you instead of aski
 - At most 300 categories, 300 groups, 1,000 locations, 2,000 models and 300 logos. A key that isn't in this list is refused, and so is the same name twice.
 
 With logos, the zip holds `pack.json` and the pictures (PNG, JPEG or WebP, no SVG, at most 5 MB each). Add `"logos": [{"id": "microscope", "name": "Microscope", "picture": "pictures/microscope.png"}]` to the pack, and `"logo": "microscope"` next to `icon` in the category.
+
+## Format 2: versions, settings and templates
+
+Versions of the application after 1.6.1 also read `"format_version": 2`. Use it only when somebody needs one of these keys, because older versions refuse it. Everything above stays the same.
+
+```json
+{"category": "Gloves", "name": "Nitrile gloves", "unit": "boxes", "low_stock_at": 2,
+ "settings": {"alert": {"scope": "version"},
+              "attributes": [{"label": "Size", "kind": "choice", "level": "version", "required": true}]},
+ "versions": ["S", "M", "L"]}
+```
+
+| Where | Keys |
+| --- | --- |
+| A model | `settings`; `values`, for what is the same for all, such as `{"Material": "PLA"}`; `versions`: a text when one attribute makes versions, otherwise `{"values": {"Size": "S"}, "low_stock_at": 2, "alert_on": false}` |
+| `settings` | `tracking` (`label`, `counted`, `pieces`), `comes_back`, `alert` (`on`, and `scope`: `total` or `version`), `conditions`, `attributes`, `batches`, `expiry_days`, `check_days` |
+| An entry of `conditions` | `name`, `meaning` (`fine`, `low`, `none`), `counts` for the low alert, `stops` taking. At most 20, and one must be `fine`. With `label` one must be `none` |
+| An entry of `attributes` | `label`, `kind` (`text`, `number`, `date`, `choice`, `colour`, `yesno`), `level` (`item`, `version`, `piece`), `required`, `warn_days` for a date, `choices`. At most two make versions |
+| The pack | `attributes`: `label`, `kind`, `choices`, to describe a shared attribute once. `templates`: `name`, and optional `category`, `details`, `low_stock_at`, `settings` with `locks` |
+
+The number to warn at is always `low_stock_at`, never inside `alert`. Quantities never belong in a pack.
 
 ## Icons
 

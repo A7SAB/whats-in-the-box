@@ -9,7 +9,7 @@ tags: [code/table]
 
 An extra detail of every piece in one category, such as “MAC address” or “Warranty until”.
 
-Defined in [inventory.models](inventory.models.md), line 119.
+Defined in [inventory.models](inventory.models.md), line 191.
 
 ## Fields
 
@@ -19,9 +19,10 @@ Defined in [inventory.models](inventory.models.md), line 119.
 | `label` | CharField |  | `max_length=40` |
 | `kind` | CharField |  | `max_length=10, default=Kind.TEXT` |
 | `required` | BooleanField |  | `default=False` |
+| `warn_days` | PositiveSmallIntegerField |  | `null=True, blank=True` |
 | `order` | PositiveSmallIntegerField |  | `default=0` |
 
 ## Properties and methods
 
 - `key`: see the code
-- `show`: Dates are stored as 2027-03-31 and shown as 31 Mar 2027.
+- `show`: see the code

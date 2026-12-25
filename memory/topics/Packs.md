@@ -5,7 +5,7 @@ tags: [topic/inventory]
 
 # Packs
 
-A pack is a file with ready-made lists and logos: categories, groups, locations and models. JSON, or a zip with pictures. The format is in [the guide on packs](../../wiki/reference/pack-format.md), and eight come with the application: [Ready-made packs](../code/Ready-made%20packs.md).
+A pack is a file with ready-made lists and logos: categories, groups, locations, templates and models with versions. JSON, or a zip with pictures. The format is in [the guide on packs](../../wiki/reference/pack-format.md), and eight come with the application: [Ready-made packs](../code/Ready-made%20packs.md).
 
 [inventory.packs](../code/inventory.packs.md) works in three steps, and knows nothing about pages:
 
@@ -18,6 +18,7 @@ A pack is a file with ready-made lists and logos: categories, groups, locations 
 - A category or a location that is refused stops everything; nothing is half added.
 - Pictures are made again as PNG. SVG is refused, because it can contain scripts.
 - A refused pack comes with a text to paste into an assistant. The skill in `skills/inventory-packs` helps Claude to make and correct packs; a test compares the skill and the guide with the code.
+- Format 2 has settings, attributes, versions and templates. Version 1 still loads. Models that come from a pack stay models, hidden until something is added.
 - Quantities, serial numbers and people are never in a shared pack.
 
 Tables: [Table Pack](../code/Table%20Pack.md), [Table Logo](../code/Table%20Logo.md). Pages: [inventory.pack_views](../code/inventory.pack_views.md). Tests: [tests.test_packs](../code/tests.test_packs.md).

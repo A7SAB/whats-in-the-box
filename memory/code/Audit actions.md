@@ -55,8 +55,21 @@ Every kind of entry in the audit log, from [audit.log](audit.log.md). An empty l
 | `product.created` | Added model | [inventory.services](inventory.services.md) |
 | `product.updated` | Edited model | [inventory.services](inventory.services.md) |
 | `product.deleted` | Deleted model | [inventory.services](inventory.services.md) |
+| `product.setup` | Changed settings of a model | [inventory.setups](inventory.setups.md) |
+| `version.created` | Added version | [inventory.setups](inventory.setups.md) |
+| `version.updated` | Changed version | [inventory.setups](inventory.setups.md) |
+| `version.deleted` | Deleted version | [inventory.setups](inventory.setups.md) |
+| `template.created` | Created template | [inventory.setups](inventory.setups.md) |
+| `template.updated` | Changed template | [inventory.setups](inventory.setups.md) |
+| `template.archived` | Archived template | [inventory.setups](inventory.setups.md) |
+| `template.restored` | Restored template | [inventory.setups](inventory.setups.md) |
+| `template.deleted` | Deleted template | [inventory.setups](inventory.setups.md) |
+| `attribute.created` | Created attribute | [inventory.setups](inventory.setups.md) |
+| `attribute.updated` | Changed attribute |  |
+| `item.condition` | Changed condition | [inventory.services](inventory.services.md) |
 | `item.split` | Split into pieces | [inventory.services](inventory.services.md) |
-| `upgrade.combined` | Combined under one model | [inventory.upgrade_to_1_4](inventory.upgrade_to_1_4.md) |
+| `upgrade.template` | Turned an empty model into a template | [inventory.upgrade_to_1_7](inventory.upgrade_to_1_7.md) |
+| `upgrade.combined` | Combined under one model | [inventory.setups](inventory.setups.md), [inventory.upgrade_to_1_4](inventory.upgrade_to_1_4.md) |
 | `upgrade.rules` | Changed what is asked for | [inventory.upgrade_to_1_4](inventory.upgrade_to_1_4.md) |
 | `item.created` | Added item | [inventory.services](inventory.services.md) |
 | `item.updated` | Edited item | [inventory.services](inventory.services.md) |
@@ -86,7 +99,7 @@ Every kind of entry in the audit log, from [audit.log](audit.log.md). An empty l
 | `labels.created` | Made labels | [documents.services](documents.services.md) |
 | `attachment.added` | Added file | [inventory.services](inventory.services.md) |
 | `attachment.removed` | Removed file | [inventory.services](inventory.services.md) |
-| `inventory.exported` | Exported inventory | [inventory.csv_io](inventory.csv_io.md) |
+| `inventory.exported` | Exported inventory | [documents.services](documents.services.md), [inventory.csv_io](inventory.csv_io.md) |
 | `inventory.imported` | Imported inventory | [inventory.csv_io](inventory.csv_io.md) |
 | `settings.updated` | Changed settings | [core.management.commands.ctl](core.management.commands.ctl.md), [core.views](core.views.md) |
 | `backup.requested` | Requested backup | [core.backups](core.backups.md) |

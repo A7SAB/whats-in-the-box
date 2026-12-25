@@ -59,3 +59,5 @@ Defined in [accounts.models](accounts.models.md), line 55.
 - [RecoveryCode](Table%20RecoveryCode.md), through `user`
 - [RestoreJob](Table%20RestoreJob.md), through `requested_by`
 - [SavedFilter](Table%20SavedFilter.md), through `user`
+- [Template](Table%20Template.md), through `created_by`
+- [Template](Table%20Template.md), through `updated_by`

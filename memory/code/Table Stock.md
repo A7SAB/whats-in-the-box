@@ -9,7 +9,7 @@ tags: [code/table]
 
 How many of an item are at one location. Zero is kept: it remembers the usual place.
 
-Defined in [inventory.models](inventory.models.md), line 406.
+Defined in [inventory.models](inventory.models.md), line 616.
 
 ## Fields
 

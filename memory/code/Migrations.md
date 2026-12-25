@@ -28,6 +28,7 @@ Changes to the database, in the order in which they run. They run by themselves 
 | `0002_wider_standard_user` | Give the built-in roles their 1.1 permissions on installations made with 1.0. | RunPython |
 | `0003_labels_and_reports` | New permissions for the built-in roles that already did the matching work. | RunPython |
 | `0004_who_has_what` | Who may see who has what, for roles that exist already. | RunPython |
+| `0005_templates` | Who may manage templates, for roles that exist already. | RunPython |
 
 ## audit
 
@@ -55,6 +56,9 @@ Changes to the database, in the order in which they run. They run by themselves 
 | `0013_packs` |  | AddConstraint, AddField, AlterField, CreateModel, swappable_dependency |
 | `0014_who_has_what` |  | AddField, AlterField, swappable_dependency |
 | `0015_item_label_codes` | Every item gets a label code, so that its label can be read without signing in. | AddField, AlterField, RunPython |
+| `0016_modular_items` |  | AddConstraint, AddField, AddIndex, CreateModel, swappable_dependency |
+| `0017_ready_templates` | The templates that a new installation starts with. See inventory/ready_templates.py. | RunPython |
+| `0018_empty_models_to_templates` | Models that nobody ever had become templates. See inventory/upgrade_to_1_7.py. | RunPython |
 
 ## documents
 

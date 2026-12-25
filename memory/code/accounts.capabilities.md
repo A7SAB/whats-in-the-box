@@ -13,13 +13,13 @@ Viewing and searching the inventory needs no capability: every active account
 can do that. Everything else is listed here, checked in the service layer, and
 grantable through a role or directly to one person.
 
-File: `src/accounts/capabilities.py`, 62 lines.
+File: `src/accounts/capabilities.py`, 64 lines.
 
 ## What is in it
 
 | Name | What it does | Used by | Line |
 | --- | --- | --- | --- |
-| `sync_capabilities(**kwargs)` | Runs after every migration, so upgrades can introduce capabilities. |  | 47 |
+| `sync_capabilities(**kwargs)` | Runs after every migration, so upgrades can introduce capabilities. |  | 49 |
 
 
 ## Connections

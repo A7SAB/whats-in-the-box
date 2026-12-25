@@ -11,7 +11,7 @@ What is really there: one piece with a number of its own, or a counted amount of
 
 The primary key is in printed labels (/i/12-XXXXXXXXXX), so it never changes.
 
-Defined in [inventory.models](inventory.models.md), line 336.
+Defined in [inventory.models](inventory.models.md), line 532.
 
 ## Fields
 
@@ -19,6 +19,11 @@ Defined in [inventory.models](inventory.models.md), line 336.
 | --- | --- | --- | --- |
 | `product` | ForeignKey | [Product](Table%20Product.md) | `PROTECT` |
 | `number` | PositiveIntegerField |  | `null=True, blank=True` |
+| `variant` | ForeignKey | [Variant](Table%20Variant.md) | `null=True, blank=True, PROTECT` |
+| `condition` | CharField |  | `max_length=40, blank=True` |
+| `batch` | CharField |  | `max_length=80, blank=True` |
+| `expires` | DateField |  | `null=True, blank=True` |
+| `checked_at` | DateTimeField |  | `null=True, blank=True` |
 | `serial_number` | CharField |  | `max_length=120, blank=True` |
 | `groups` | ManyToManyField | [Group](Table%20Group.md) | `blank=True` |
 | `description` | TextField |  | `blank=True, max_length=4000` |
@@ -39,9 +44,10 @@ Defined in [inventory.models](inventory.models.md), line 336.
 
 - `is_piece`: see the code
 - `is_consumable`: Used up when taken, such as cables and pens. Anything else is expected back, and so is what is somebody's own.
+- `condition_label`: The dict in product.conditions, or nothing.
 - `is_personal`: see the code
 - `owned_by`: see the code
-- `extra_details`: [(CategoryField, value)] for the details that are filled in.
+- `extra_details`: [(CategoryField or ProductAttribute, value)] for the details that are filled in.
 - `shown_details`: see the code
 
 ## Tables that point here

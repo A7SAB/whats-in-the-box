@@ -3,8 +3,8 @@
   {% if form.start and not form.chosen %}<p class="notice notice-info">{% icon "shapes" %}<span>From the template “<span dir="auto">{{ form.start }}</span>”. {% if form.by_label %}Nobody counts these: a label says how it is.{% elif form.follow == "pieces" %}Each piece gets its own number.{% elif form.follow == "counted" %}These are counted.{% endif %}</span></p>
   {% elif form.chosen and form.by_label %}<p class="notice notice-info">{% icon "tag" %}<span>Nobody counts these. Say where it is and how it is now.</span></p>{% endif %}
   {% if form.item_fields %}<div class="grid-2">{% for f in form.item_fields %}{% field f %}{% endfor %}</div>{% endif %}
-  {% if setup_form %}<details class="more"{% if setup_form.errors or setup_form.action %} open{% endif %}><summary>More settings</summary>{% include "inventory/setup_fields.html" %}</details>{% endif %}
   {% include "inventory/item_own.html" %}
   <fieldset data-rows="stock"><legend>{% if form.by_label %}Where{% else %}Where, and how many{% endif %} <span class="optional">optional</span></legend>{% include "inventory/stock_fields.html" %}</fieldset>
   {% if form.condition %}<fieldset><legend>{{ form.condition.label }}</legend><div class="chips">{% for choice in form.condition %}<label class="group-tick">{{ choice.tag }}<span dir="auto">{{ choice.choice_label }}</span></label>{% endfor %}</div>{% for e in form.condition.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</fieldset>{% endif %}
+  {% if setup_form %}<details class="more"{% if setup_form.errors or setup_form.action %} open{% endif %}><summary>More settings</summary>{% include "inventory/setup_fields.html" %}</details>{% endif %}
 </div>

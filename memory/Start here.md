@@ -45,7 +45,7 @@ flowchart TD
 
 ## All notes
 
-**The inventory:** [Category, model, piece](topics/Category%2C%20model%2C%20piece.md) · [Stock](topics/Stock.md) · [Locations](topics/Locations.md) · [QR labels and scanning](topics/QR%20labels%20and%20scanning.md) · [Who has what](topics/Who%20has%20what.md) · [Personal things](topics/Personal%20things.md) · [Groups and saved filters](topics/Groups%20and%20saved%20filters.md) · [Search](topics/Search.md) · [Packs](topics/Packs.md) · [CSV import and export](topics/CSV%20import%20and%20export.md) · [Photos and files](topics/Photos%20and%20files.md)
+**The inventory:** [Category, model, piece](topics/Category%2C%20model%2C%20piece.md) · [Settings of a model](topics/Settings%20of%20a%20model.md) · [Templates for new models](topics/Templates%20for%20new%20models.md) · [Needs attention](topics/Needs%20attention.md) · [Stock](topics/Stock.md) · [Locations](topics/Locations.md) · [QR labels and scanning](topics/QR%20labels%20and%20scanning.md) · [Who has what](topics/Who%20has%20what.md) · [Personal things](topics/Personal%20things.md) · [Groups and saved filters](topics/Groups%20and%20saved%20filters.md) · [Search](topics/Search.md) · [Packs](topics/Packs.md) · [CSV import and export](topics/CSV%20import%20and%20export.md) · [Photos and files](topics/Photos%20and%20files.md)
 
 **People and safety:** [Roles and permissions](topics/Roles%20and%20permissions.md) · [Signing in](topics/Signing%20in.md) · [Two-step sign-in](topics/Two-step%20sign-in.md) · [Remembered phones](topics/Remembered%20phones.md) · [Audit log](topics/Audit%20log.md) · [Security in layers](topics/Security%20in%20layers.md)
 

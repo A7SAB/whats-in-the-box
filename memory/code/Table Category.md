@@ -37,3 +37,4 @@ Defined in [inventory.models](inventory.models.md), line 74.
 
 - [CategoryField](Table%20CategoryField.md), through `category`
 - [Product](Table%20Product.md), through `category`
+- [Template](Table%20Template.md), through `category`

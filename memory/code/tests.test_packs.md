@@ -43,3 +43,4 @@ File: `src/tests/test_packs.py`, 255 lines.
 ## Connections
 
 - **Uses:** [audit.models](audit.models.md), [core.actor](core.actor.md), [core.archives](core.archives.md), [inventory.icons](inventory.icons.md), [inventory.models](inventory.models.md), [inventory.packs](inventory.packs.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
+- **Tests that touch it:** [tests.test_data_in_and_out](tests.test_data_in_and_out.md)

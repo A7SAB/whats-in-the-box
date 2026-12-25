@@ -12,9 +12,10 @@ Category    Firewalls         what to ask for, and how things are followed
     Piece   #2  no serial     Box 7
 ```
 
-- A **category** decides which details are asked for (don't ask, optional, required) and whether its things are followed *piece by piece* or *only counted*. It can also have extra details of its own, such as “Warranty until”.
+- A **category** decides which details are asked for (don't ask, optional, required) and, for models that don't say it themselves, whether its things are followed *piece by piece* or *only counted*. It can also have extra details of its own, such as “Warranty until”.
 - A **model** holds what identical things share: name, brand, model and part number, unit, photo, usual place, low-stock level. Two models can't have the same category, name, brand, numbers and unit.
-- An **item** is what is really there: one piece with a number, or one counted amount.
+- A **version** is one kind of a model, such as the green one, with a count of its own. Most models have none.
+- An **item** is what is really there: one piece with a number, or one counted amount: of a version, a condition and a batch, if the model has those. See [Settings of a model](Settings%20of%20a%20model.md).
 
 ## Good to know
 

@@ -14,14 +14,14 @@ browser, so validation, permissions and the audit log are identical.
 Passwords are typed at a prompt or read from standard input, never taken as an
 argument, because arguments show up in process lists and shell history.
 
-File: `src/core/management/commands/ctl.py`, 535 lines.
+File: `src/core/management/commands/ctl.py`, 572 lines.
 
 ## What is in it
 
 | Name | What it does | Used by | Line |
 | --- | --- | --- | --- |
-| `describe(exc)` |  |  | 33 |
-| `class Command(BaseCommand)` |  |  | 40 |
+| `describe(exc)` |  |  | 34 |
+| `class Command(BaseCommand)` |  |  | 41 |
 
 
 ## Connections

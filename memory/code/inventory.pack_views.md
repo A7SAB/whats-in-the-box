@@ -9,23 +9,23 @@ tags: [code/module]
 
 Pages for packs: ready-made lists and logos that people can add, take over and share.
 
-File: `src/inventory/pack_views.py`, 192 lines.
+File: `src/inventory/pack_views.py`, 199 lines.
 
 ## What is in it
 
 | Name | What it does | Used by | Line |
 | --- | --- | --- | --- |
-| `class AddPackForm(forms.Form)` |  |  | 18 |
-| `class ManyFiles(forms.FileField)` |  |  | 31 |
-| `class LogosForm(forms.Form)` |  |  | 39 |
-| `class ShareForm(forms.Form)` |  |  | 44 |
-| `listing(request)` |  |  | 84 |
-| `add(request)` |  |  | 90 |
-| `add_logos(request)` |  |  | 114 |
-| `detail(request, slug)` |  |  | 128 |
-| `download(request, slug)` |  |  | 162 |
-| `share(request)` |  |  | 171 |
-| `remove(request, slug)` |  |  | 188 |
+| `class AddPackForm(forms.Form)` |  |  | 19 |
+| `class ManyFiles(forms.FileField)` |  |  | 32 |
+| `class LogosForm(forms.Form)` |  |  | 40 |
+| `class ShareForm(forms.Form)` |  |  | 45 |
+| `listing(request)` |  |  | 87 |
+| `add(request)` |  |  | 93 |
+| `add_logos(request)` |  |  | 117 |
+| `detail(request, slug)` |  |  | 131 |
+| `download(request, slug)` |  |  | 169 |
+| `share(request)` |  |  | 178 |
+| `remove(request, slug)` |  |  | 195 |
 
 Only used inside: `_summary`, `_card`, `_page`, `_question`, `_readable`, `_file`.
 

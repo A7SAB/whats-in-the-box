@@ -9,6 +9,8 @@ Choices that would be easy to undo by accident. Each note says what, why, and wh
 
 **How data is kept**
 - [Models above items](Models%20above%20items.md)
+- [Settings belong to a model](Settings%20belong%20to%20a%20model.md)
+- [Templates are copied](Templates%20are%20copied.md)
 - [Label numbers never change](Label%20numbers%20never%20change.md)
 - [Only the name is required](Only%20the%20name%20is%20required.md)
 - [Packs are data](Packs%20are%20data.md)

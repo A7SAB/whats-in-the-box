@@ -10,8 +10,8 @@ Anybody who can sign in may look and search. Everything else is a permission fro
 | Role | In short |
 | --- | --- |
 | View Only | Looks |
-| Standard User | Runs the whole inventory, also deleting. Not accounts, settings, backups, the audit log, or the names of who has what |
-| Inventory Manager | The same, and sees names, changes owners, reads the audit log |
+| Standard User | Runs the whole inventory, also deleting. Not accounts, settings, backups, the audit log, templates, or the names of who has what |
+| Inventory Manager | The same, and sees names, changes owners, manages templates, reads the audit log |
 | Administrator | Everything |
 
 - **Checked twice**: by `@needs` on the view, and by `actor.require` in the service. Forgetting the first can't open a hole.

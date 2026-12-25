@@ -93,4 +93,4 @@ The same things through the browser.
 ## Connections
 
 - **Uses:** [audit.models](audit.models.md), [core.actor](core.actor.md), [inventory.csv_io](inventory.csv_io.md), [inventory.models](inventory.models.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
-- **Tests that touch it:** [tests.test_archives](tests.test_archives.md)
+- **Tests that touch it:** [tests.test_archives](tests.test_archives.md), [tests.test_data_in_and_out](tests.test_data_in_and_out.md)

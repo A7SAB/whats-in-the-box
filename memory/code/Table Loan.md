@@ -11,7 +11,7 @@ Something that a person took or got. While it is out it isn't counted as stock.
 
 An entry is open until the thing is back, goes on to somebody else, or a manager closes it.
 
-Defined in [inventory.models](inventory.models.md), line 466.
+Defined in [inventory.models](inventory.models.md), line 676.
 
 ## Fields
 

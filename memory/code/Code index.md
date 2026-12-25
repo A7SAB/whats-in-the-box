@@ -62,20 +62,27 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 
 ## inventory
 
+- [inventory.alerts](inventory.alerts.md): What runs low, and what else needs attention. Nothing here changes anything.
+- [inventory.attention](inventory.attention.md): The page “Needs attention”: what runs low, ran out, expires, can't be used or wasn't checked. It changes nothing.
 - [inventory.csv_io](inventory.csv_io.md): CSV import and export.
 - [inventory.forms](inventory.forms.md): no description in the file
 - [inventory.icons](inventory.icons.md): Lucide icons, all of them in static/icons.svg.
 - [inventory.models](inventory.models.md): no description in the file
 - [inventory.pack_views](inventory.pack_views.md): Pages for packs: ready-made lists and logos that people can add, take over and share.
-- [inventory.packs](inventory.packs.md): Packs: logos for categories, and ready-made lists of categories, groups, models and places.
+- [inventory.packs](inventory.packs.md): Packs: logos for categories, and ready-made lists of categories, groups, templates, models and places.
 - [inventory.places](inventory.places.md): Putting rooms, cabinets and what is in them in order for lists and suggestions.
+- [inventory.ready_templates](inventory.ready_templates.md): The templates a new installation starts with. They are ordinary templates: people can change or delete them.
 - [inventory.scan](inventory.scan.md): What opens when someone scans the QR label on a box, drawer or shelf.
 - [inventory.search](inventory.search.md): Finding items and models. Every word must match somewhere, and every filter must hold.
 - [inventory.services](inventory.services.md): Everything that changes the inventory.
+- [inventory.setup_form](inventory.setup_form.md): The editor for the settings of a model or a template: `SetupForm`, shown with inventory/setup_fields.html.
+- [inventory.setups](inventory.setups.md): The settings of a model: how it is followed, its attributes, versions, condition labels and alerts. And templates.
+- [inventory.template_views](inventory.template_views.md): Pages for the settings of one model, and for templates.
 - [inventory.upgrade_to_1_4](inventory.upgrade_to_1_4.md): Turning a 1.2 or 1.3 inventory into models and pieces.
+- [inventory.upgrade_to_1_7](inventory.upgrade_to_1_7.md): Turning models that nobody ever had into templates.
 - [inventory.uploads](inventory.uploads.md): Checking uploaded files by their content, never by their name.
 - [inventory.views](inventory.views.md): no description in the file
-- Tables: [Pack](Table%20Pack.md), [Logo](Table%20Logo.md), [Category](Table%20Category.md), [CategoryField](Table%20CategoryField.md), [Group](Table%20Group.md), [Location](Table%20Location.md), [Product](Table%20Product.md), [Item](Table%20Item.md), [Stock](Table%20Stock.md), [Attachment](Table%20Attachment.md), [Loan](Table%20Loan.md), [SavedFilter](Table%20SavedFilter.md)
+- Tables: [Pack](Table%20Pack.md), [Logo](Table%20Logo.md), [Category](Table%20Category.md), [Attribute](Table%20Attribute.md), [Template](Table%20Template.md), [CategoryField](Table%20CategoryField.md), [Group](Table%20Group.md), [Location](Table%20Location.md), [Product](Table%20Product.md), [ProductAttribute](Table%20ProductAttribute.md), [Variant](Table%20Variant.md), [Item](Table%20Item.md), [Stock](Table%20Stock.md), [Attachment](Table%20Attachment.md), [Loan](Table%20Loan.md), [SavedFilter](Table%20SavedFilter.md)
 
 ## documents
 
@@ -99,15 +106,20 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 
 - [tests.helpers](tests.helpers.md)
 - [tests.test_access](tests.test_access.md)
+- [tests.test_adding_and_using](tests.test_adding_and_using.md)
 - [tests.test_admin_pages](tests.test_admin_pages.md)
 - [tests.test_archives](tests.test_archives.md)
+- [tests.test_attention](tests.test_attention.md)
 - [tests.test_auth](tests.test_auth.md)
+- [tests.test_data_in_and_out](tests.test_data_in_and_out.md)
 - [tests.test_documents](tests.test_documents.md)
 - [tests.test_inventory](tests.test_inventory.md)
 - [tests.test_labels_in_public](tests.test_labels_in_public.md)
 - [tests.test_models_and_loans](tests.test_models_and_loans.md)
 - [tests.test_packs](tests.test_packs.md)
 - [tests.test_places_and_address](tests.test_places_and_address.md)
+- [tests.test_setup_pages](tests.test_setup_pages.md)
+- [tests.test_setups](tests.test_setups.md)
 - [tests.test_system](tests.test_system.md)
 - [tests.test_upgrade](tests.test_upgrade.md)
 - [tests.test_who_has_what](tests.test_who_has_what.md)

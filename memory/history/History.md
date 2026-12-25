@@ -12,6 +12,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 | --- | --- | --- | --- | --- |
 | 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |
 | 2026-12-25 | [The README leads to the manual](2026-12-25%20The%20README%20leads%20to%20the%20manual.md) | Changed | next | The README now leads visitors to the website of the manual. |
+| 2026-12-25 | [Models are modular](2026-12-25%20Models%20are%20modular.md) | Changed | next | Models have versions, attributes, condition labels, alerts and templates of their own, and there is a page for what needs attention. |
 | 2026-12-25 | [Full backups can be uploaded](2026-12-25%20Full%20backups%20can%20be%20uploaded.md) | Changed | next | A full backup, also from an older version, can be uploaded and restored in the browser. |
 | 2026-12-25 | [A wiki for people who use it](2026-12-25%20A%20wiki%20for%20people%20who%20use%20it.md) | Changed | next | The user and administrator guides became a wiki of short pages in the repository. |
 | 2026-12-25 | [A website for the wiki](2026-12-25%20A%20website%20for%20the%20wiki.md) | Changed | next | The pages of the wiki also become a website on GitHub Pages, with a menu and a search. |

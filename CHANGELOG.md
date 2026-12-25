@@ -2,6 +2,15 @@
 
 ## Next
 
+- **Models you can shape yourself.** Give a model your own attributes, and versions such as colors or sizes, each with its own count. Add your own condition labels, such as “New” or “To be repaired”. Follow a thing by count, piece by piece, or with only a label: there, running low, none.
+- **Better low alerts:** for everything, for each version or for one place. It says “Refill” when there is more somewhere else, and “Buy” when there isn't. Or switch the alert off.
+- **Templates** fill in all of this for a new model. Six are ready-made, a new model's own settings are kept as one, and you can change, clone and lock them under Administration, Templates. Changing a template never changes what was made with it.
+- **Needs attention** collects what ran out, runs low, expires, is broken or wasn't checked, with a shopping list.
+- **The catalogue shows only what you really have or had.** Models that nothing was ever added to are under the filter “Never added”.
+- Also new: batches with an expiry date, combining similar models into one, counted things that come back, packs with versions, and new columns in the CSV file.
+
+When you update, models that never had anything in them become templates. Everything else stays, with its numbers, places and printed labels. The new permission “Manage templates” is for administrators and inventory managers. `scripts/update.sh` makes a backup first, as always.
+
 - **Restore a full backup in the browser.** Under Administration, Backups, administrators can now upload a full backup (`.tar`) too, also from an older version. It is checked first, the present state is saved, and if anything goes wrong everything is put back. Afterwards everybody signs in again, with the accounts from the backup.
 
 ## 1.6.1

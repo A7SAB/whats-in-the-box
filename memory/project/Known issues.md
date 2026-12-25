@@ -22,6 +22,15 @@ What was solved is in [History](../history/History.md).
 - Long passwords that repeat a common one, such as `passwordpassword`, are accepted.
 - Locations have three levels. A room, cabinet, shelf and box is four, so two have to be combined.
 
+**Settings of models and templates**
+- The [wiki](../../wiki/README.md) doesn't describe versions, condition labels, templates, “Needs attention” and pack format 2 yet.
+- There is no page to tidy the shared list of attributes and their choices.
+- A number to warn at on a version does nothing while the alert of the model counts everything together, and the page doesn't say so.
+- A date attribute that makes versions gives no warning.
+- Giving a record a version doesn't merge it with a record that is the same otherwise.
+- Without JavaScript, adding a row in the settings loses a chosen picture, and deleting a template doesn't ask first.
+- `docker compose up` by hand updates the database without a backup before it. `scripts/update.sh` does make one.
+
 **Waiting for others**
 - Pillow CVE-2026-137940 has no fix yet. It can't be reached from this application. The reason is in `scripts/security-check.sh`.
 
