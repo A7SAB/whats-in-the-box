@@ -2,7 +2,7 @@
 
 A small, self-hosted inventory for an office, a lab, a workshop or a school. It answers three questions: what do we have, how many, and where is it?
 
-**[See it](#how-it-looks)** · **[Install it](#install)** · **[Guides](#guides)**
+**[See it](#how-it-looks)** · **[Install it](#install)** · **[Wiki](wiki/README.md)** · **[Guides](#guides)**
 
 <img src="docs/images/dashboard.png" alt="The dashboard: a search box, a shelf for each category with what is on it, and what is running low" width="900">
 
@@ -42,7 +42,7 @@ The people, brands, serial numbers and addresses in these pictures are made up.
 
 <img src="docs/images/labels.png" alt="The label page, with a preview of QR labels for rooms, shelves, boxes and drawers" width="900">
 
-More pictures are in the [user guide](docs/user-guide.md) and the [administrator guide](docs/admin-guide.md).
+More pictures, and how to do everything, are in the [wiki](wiki/README.md).
 
 ## Install
 
@@ -89,10 +89,12 @@ The folder, containers and data volumes are still called `branch-inventory`, the
 
 ## Guides
 
+**Using it and looking after it: the [wiki](wiki/README.md).** Short pages for everyday use, running the inventory, administration, and when something goes wrong.
+
+For whoever installs it or works on it:
+
 - [Deploying on Proxmox or another server](docs/proxmox.md)
 - [Architecture, database, permissions and risks](docs/architecture.md)
-- [User guide](docs/user-guide.md)
-- [Administrator guide](docs/admin-guide.md)
 - [Packs: lists and logos](docs/packs.md)
 - [Command line](docs/cli.md)
 - [Backup and recovery](docs/backup-and-recovery.md)

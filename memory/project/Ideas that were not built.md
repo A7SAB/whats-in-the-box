@@ -6,6 +6,7 @@ tags: [project]
 # Ideas that were not built
 
 - **A camera scanner inside the page.** Now the camera of the phone opens the link. The `Permissions-Policy` header in [core.middleware](../code/core.middleware.md) turns the camera off, so that has to change too.
+- **The wiki inside the application.** For now it is only in the repository, as asked for by the owner. The idea: serve the pages of `wiki` at `/help/`, readable without an account, with a search and links from the pages people get stuck on. The image has no `docs` or `wiki` folder yet, and the pages use pictures from `docs/images`.
 - **A reminder by email** for things that are overdue. The [mailer](../topics/Email.md) exists, but only for reports.
 - **History for ordinary users.** Now it is in the [Audit log](../topics/Audit%20log.md), with its own permission, and [names](../decisions/Names%20of%20holders%20are%20private.md) are the difficulty.
 - **An Arabic interface.** The fonts and PDFs can do it; the texts and the layout from right to left can't yet.

@@ -33,4 +33,4 @@ tags: [how-to]
 
 **A newer library**: `./scripts/lock-deps.sh`, then test.
 
-**When it is done**: update the note on the subject here, [write the history](How%20to%20write%20history.md), and run `python memory/refresh.py`.
+**When it is done**: update the note on the subject here, [the page in the wiki](How%20to%20keep%20the%20wiki.md) if people see something different, [write the history](How%20to%20write%20history.md), and run `python memory/refresh.py`.

@@ -53,13 +53,13 @@ flowchart TD
 
 **Running it:** [Containers](system/Containers.md) · [Configuration](system/Configuration.md) · [Address and host names](system/Address%20and%20host%20names.md) · [Backups](system/Backups.md) · [Partial backups and restores](system/Partial%20backups%20and%20restores.md) · [Command line](system/Command%20line.md) · [Path of a request](system/Path%20of%20a%20request.md) · [Services and the Actor](system/Services%20and%20the%20Actor.md)
 
-**Working on it:** [Set up for development](how-to/Set%20up%20for%20development.md) · [Tests](how-to/Tests.md) · [Checks on GitHub](how-to/Checks%20on%20GitHub.md) · [How to change things](how-to/How%20to%20change%20things.md) · [Make a release](how-to/Make%20a%20release.md) · [How to write history](how-to/How%20to%20write%20history.md)
+**Working on it:** [Set up for development](how-to/Set%20up%20for%20development.md) · [Tests](how-to/Tests.md) · [Checks on GitHub](how-to/Checks%20on%20GitHub.md) · [How to change things](how-to/How%20to%20change%20things.md) · [Make a release](how-to/Make%20a%20release.md) · [How to write history](how-to/How%20to%20write%20history.md) · [How to keep the wiki](how-to/How%20to%20keep%20the%20wiki.md)
 
 **Decisions:** [Decisions](decisions/Decisions.md) · **Past and future:** [History](history/History.md) · [Version history](project/Version%20history.md) · [Known issues](project/Known%20issues.md) · [Ideas that were not built](project/Ideas%20that%20were%20not%20built.md) · [Upgrade from 1.3 to 1.4](project/Upgrade%20from%201.3%20to%201.4.md)
 
 **From the code itself:** [Code index](code/Code%20index.md) lists every module and table. [Addresses](code/Addresses.md), [Capabilities](code/Capabilities.md), [Audit actions](code/Audit%20actions.md), [Templates](code/Templates.md), [Migrations](code/Migrations.md) and [Ready-made packs](code/Ready-made%20packs.md) are complete lists.
 
-**The guides for people:** [README](../README.md) · [User guide](../docs/user-guide.md) · [Administrator guide](../docs/admin-guide.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Instructions for agents](../AGENTS.md) · [Changes](../CHANGELOG.md)
+**The guides for people:** [README](../README.md) · [Wiki](../wiki/README.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Instructions for agents](../AGENTS.md) · [Changes](../CHANGELOG.md)
 
 ## Colors in the graph
 

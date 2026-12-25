@@ -23,8 +23,9 @@ When a note and the code disagree, the code is right: correct the note.
 1. **History:** for a change that people or later agents should know about, and for every issue that you solved, add a note to `memory/history`. [How to write history](memory/how-to/How%20to%20write%20history.md) has the form. A typing mistake needs none.
 2. **Issues:** add new ones to Known issues. Take solved ones out, because their story is now in the history.
 3. **Notes:** correct the notes on the subject. A new decision gets its own note in `memory/decisions`, with the reason.
-4. **Indexes:** run `python memory/refresh.py`. It rewrites the notes about the code and the list of the history. Never edit those by hand.
-5. **Check:** run `python memory/refresh.py --check`. GitHub runs it too. It fails when those notes are behind the code or a link leads nowhere.
+4. **Wiki:** if people see or do something differently, correct the page in `wiki`. [How to keep the wiki](memory/how-to/How%20to%20keep%20the%20wiki.md) says how.
+5. **Indexes:** run `python memory/refresh.py`. It rewrites the notes about the code and the list of the history. Never edit those by hand.
+6. **Check:** run `python memory/refresh.py --check`. GitHub runs it too. It fails when those notes are behind the code or a link leads nowhere.
 
 ## Never in the repository
 
