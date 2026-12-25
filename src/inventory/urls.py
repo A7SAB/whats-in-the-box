@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import pack_views, scan, views
+from . import attention, pack_views, scan, views
 
 urlpatterns = [
     # Short, because it goes into printed QR codes: fewer characters make bigger squares.
@@ -13,6 +13,7 @@ urlpatterns = [
     path("b/<int:number>/do/check", scan.place_check, name="place_check"),
     path("manage/locations/add-boxes/", scan.add_numbered, name="add_numbered"),
     path("items/", views.catalogue, name="catalogue"),
+    path("attention/", attention.attention, name="attention"),
     path("items/new/", views.item_new, name="item_new"),
     path("i/<int:pk>", views.item_short, name="item_short"),
     path("i/<int:pk>-<slug:code>", scan.item_public, name="item_public"),

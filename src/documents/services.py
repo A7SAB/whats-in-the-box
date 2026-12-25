@@ -1,4 +1,5 @@
 """Making documents and sending them."""
+import csv
 from datetime import timedelta
 
 from django.conf import settings
@@ -9,6 +10,8 @@ from django.utils import timezone
 
 from audit.log import record
 from core.models import SiteSettings
+from inventory.attention import to_buy
+from inventory.csv_io import _guard
 from inventory.models import Item, Location
 
 from . import paper, render, reports
@@ -61,6 +64,39 @@ def make_holders_report(actor, options):
     return document
 
 
+def _shopping(actor):
+    actor.require("inventory.export")
+    alerts = to_buy()
+    if not alerts:
+        raise ValidationError("There is nothing to buy right now.")
+    return alerts
+
+
+def make_shopping_list(actor):
+    """What to buy, with a box to tick for each."""
+    section = reports.build_shopping(_shopping(actor))
+    count, now = len(section.rows), timezone.localtime()
+    title = f"Shopping list {now:%d %B %Y}"
+    paper_side = reports.orientation([section], {"orientation": "auto", "layout": "table"})
+    pdf = render.make_pdf("pdf/report.html", {
+        "site_name": SiteSettings.load().site_name, "sections": [section], "made_at": now,
+        "options": {"title": title, "layout": "table", "tick_boxes": True, "about": True},
+        "made_by": actor.user.display_name, "orientation": paper_side,
+        "summary": f"{count} thing{'' if count == 1 else 's'} to buy", "show_title": False})
+    document = _store(actor, "report", title, pdf, count)
+    record(actor, "report.created", note=f"{title}: {count} entries, {document.pages} pages")
+    return document
+
+
+def write_shopping_csv(actor, stream):
+    rows = reports.shopping_rows(_shopping(actor))
+    writer = csv.writer(stream)
+    writer.writerow(["What", *(label for _, label in reports.SHOPPING)])
+    for name, values in rows:
+        writer.writerow([_guard(v) for v in (name, *(values[key] for key, _ in reports.SHOPPING))])
+    record(actor, "inventory.exported", note=f"Shopping list: {len(rows)} entries")
+
+
 def _place_label(place, show):
     details = [place.inside] if place.inside and "place" in show else []
     return {"address": f"/b/{place.pk}-{place.code}", "number": str(place.pk) if "number" in show else "",
@@ -69,6 +105,11 @@ def _place_label(place, show):
 
 def _item_label(item, show):
     details = []
+    if "condition" in show and item.condition_label:
+        details.append(item.condition_label["name"])
+    if "batch" in show and (item.batch or item.expires):
+        details.append(", ".join(filter(None, [item.batch and f"Batch {item.batch}",
+                                               item.expires and f"Expires {item.expires:%d %b %Y}"])))
     if "serial" in show and item.serial_number:
         details.append(f"S/N {item.serial_number}")
     if "model" in show and (item.manufacturer or item.model_number):
@@ -88,7 +129,7 @@ def make_labels(actor, targets, options, base_url):
     show = options["show"]
     places = Location.objects.filter(pk__in=targets.get("places", [])).order_by("room", "cabinet", "pk")
     items = Item.objects.filter(pk__in=targets.get("items", [])).with_product() \
-        .prefetch_related("stock__location").order_by("product__name", "product", "number", "id")
+        .prefetch_related("stock__location").order_by("product__name", "product", "variant__name", "number", "id")
     wanted = [_place_label(p, show) for p in places] + [_item_label(i, show) for i in items]
     if not wanted:
         raise ValidationError("Tick something to make labels for first.")

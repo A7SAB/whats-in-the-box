@@ -6,28 +6,31 @@ from django.db.models import Prefetch
 from django.db.models.functions import Lower
 from django.utils import timezone
 
-from inventory.models import Item, Loan
+from inventory.models import Item, Loan, ProductAttribute
+from inventory.search import condition_now, none_label
 
 from .render import photo_picture
 
 MAX_ITEMS = 1000
 MAX_PHOTOS = 200
+MAX_OWN_COLUMNS = 6  # with more details than this, they share one column
 
 # key, label on the tick list, ticked at first
 DETAILS = [
-    ("category", "Category", True), ("groups", "Groups", False), ("quantity", "Quantity", True),
+    ("category", "Category", True), ("groups", "Groups", False), ("version", "Version", True),
+    ("quantity", "Quantity", True), ("condition", "Condition", True), ("batch", "Batch and expiry date", True),
     ("locations", "Locations", True),
     ("manufacturer", "Brand", True), ("model_number", "Model number", True),
     ("part_number", "Part number", False), ("serial_number", "Serial number", True),
-    ("extra", "Extra details of the category", True), ("description", "Description", False),
+    ("extra", "Other details and attributes", True), ("description", "Description", False),
     ("owner", "Owner, for personal things", True), ("loans", "In use by", False),
     ("low_stock_at", "Warning level", False), ("notes", "Notes", False),
     ("created_at", "Date added", False), ("updated_at", "Last modified", False), ("photo", "Photo", False),
 ]
-LABELS = {"extra": "Other details", "loans": "In use by", "owner": "Owner", "low_stock_at": "Warn at",
+LABELS = {"extra": "Other details", "loans": "In use by", "owner": "Owner", "batch": "Batch", "low_stock_at": "Warn at",
           "created_at": "Added", "updated_at": "Modified", **{k: label for k, label, _ in DETAILS if k in {
-              "category", "groups", "quantity", "locations", "manufacturer", "model_number", "part_number",
-              "serial_number", "description", "notes", "photo"}}}
+              "category", "groups", "version", "quantity", "condition", "locations", "manufacturer", "model_number",
+              "part_number", "serial_number", "description", "notes", "photo"}}}
 GROUPINGS = [("category", "Category"), ("model", "Model"), ("group", "Group"), ("location", "Location"),
              ("none", "Don't group")]
 
@@ -47,6 +50,16 @@ def _text(item, key, place=None):
         return ", ".join(g.name for g in item.groups.all())
     if key == "description":
         return "\n".join(filter(None, [item.product.description, item.description]))
+    if key == "version":
+        return item.variant.name if item.variant else ""
+    if key == "condition":
+        return (condition_now(item) or {"name": ""})["name"]
+    if key == "batch":
+        return ", ".join(filter(None, [item.batch, item.expires and f"expires {item.expires:%d %b %Y}"]))
+    if key == "low_stock_at" and item.variant and item.variant.low_stock_at is not None:
+        return str(item.variant.low_stock_at)
+    if key == "quantity" and item.product.by_label:
+        return ""  # nobody counts it; the condition says it all
     if key == "quantity":
         amount = place.quantity if place else sum(s.quantity for s in item.stock.all())
         return f"{amount:,} {item.unit}"
@@ -54,9 +67,10 @@ def _text(item, key, place=None):
         rows = [s for s in item.stock.all() if s.quantity]
         if not rows:
             return "In use" if any(not loan.for_good for loan in item.open_loans) else "Given out" if item.open_loans else ""
-        return "\n".join(f"{s.location} ({s.quantity:,})" if len(rows) > 1 else str(s.location) for s in rows)
+        numbers = len(rows) > 1 and not item.product.by_label
+        return "\n".join(f"{s.location} ({s.quantity:,})" if numbers else str(s.location) for s in rows)
     if key == "extra":
-        return "\n".join(f"{f.label}: {v}" for f, v in item.shown_details())
+        return "\n".join(f"{f.label}: {v}" for f, v in _details(item))
     if key == "loans":
         return "\n".join(f"{loan.quantity} × {loan.held_by if loan.named else 'someone'}"
                          + (f", back by {loan.due:%d %b %Y}" if loan.due else "") for loan in item.open_loans)
@@ -68,16 +82,35 @@ def _text(item, key, place=None):
     return "" if value is None else str(value)
 
 
+def _details(item):
+    """What the category and the model say about it: [(field or attribute, value)]."""
+    return [*item.shown_details(),
+            *((a, a.shown) for a in item.product.own_attributes(ProductAttribute.Level.ITEM) if a.value)]
+
+
+def _own_columns(rows, kind):
+    """A column for each detail that a section uses, but no more than fit on the paper."""
+    if not kind:
+        return [("extra", LABELS["extra"])]
+    used = {f.key: f.label for item, _ in rows for f, _ in _details(item)}
+    first = [f.key for f in kind.fields.all() if f.key in used]
+    keys = [*first, *sorted(used.keys() - set(first), key=lambda k: used[k].lower())]
+    return [(f"x_{key}", used[key]) for key in keys] if len(keys) <= MAX_OWN_COLUMNS else [("extra", LABELS["extra"])]
+
+
 def _units(item, place=None):
-    """What counts as the company's stock."""
-    return 0 if item.is_personal else place.quantity if place else sum(s.quantity for s in item.stock.all())
+    """What counts as the company's stock. Nobody counts what only has a label."""
+    if item.is_personal or item.product.by_label:
+        return 0
+    return place.quantity if place else sum(s.quantity for s in item.stock.all())
 
 
 def _load(ids, actor):
     items = list(Item.objects.filter(pk__in=ids[:MAX_ITEMS]).with_product()
                  .prefetch_related("stock__location", "product__category__fields", "groups", "attachments",
+                                   "product__attributes__attribute",
                                    Prefetch("loans", Loan.objects.open().select_related("holder"), to_attr="open_loans"))
-                 .order_by(Lower("product__name"), "product", "number", "id"))
+                 .order_by(Lower("product__name"), "product", Lower("variant__name"), "number", "id"))
     for item in items:
         for loan in item.open_loans:
             loan.named = loan.shown_to(actor)
@@ -122,12 +155,12 @@ def build(ids, options, actor):
             keys = [k for k in keys if k != "locations"]
         columns = [(k, LABELS[k]) for k in keys]
         if "extra" in chosen:
-            own = [(f"x_{f.key}", f.label) for f in kind.fields.all()] if kind else [("extra", LABELS["extra"])]
+            own = _own_columns(rows, kind)
             at = next((i + 1 for i, (k, _) in enumerate(columns) if k == "serial_number"), len(columns))
             columns[at:at] = own
         section = Section(title)
         for item, place in rows:
-            own_values = {f"x_{f.key}": value for f, value in item.shown_details()}
+            own_values = {f"x_{f.key}": value for f, value in _details(item)}
             values = {k: own_values.get(k, "") if k.startswith("x_") else _text(item, k, place) for k, _ in columns}
             photo = ""
             if "photo" in chosen and photos < MAX_PHOTOS:
@@ -188,3 +221,32 @@ def build_holders(options):
         sections.append(section)
         count += len(section.rows)
     return count, sections
+
+
+# --- What to buy ----------------------------------------------------------------
+
+SHOPPING = [("version", "Version"), ("left", "Left"), ("low_stock_at", "Warn at"), ("manufacturer", "Brand"),
+            ("model_number", "Model number"), ("part_number", "Part number")]
+
+
+def shopping_rows(alerts):
+    """[(what, {key of SHOPPING: text})]"""
+    rows = []
+    for alert in alerts:
+        product = alert.product
+        left = alert.label or (none_label(product) if product.by_label else f"{alert.left:,} {product.unit}".strip())
+        rows.append((product.name, {
+            "version": alert.variant.name if alert.variant else "", "left": left,
+            "low_stock_at": "" if alert.at is None else str(alert.at), "manufacturer": product.manufacturer,
+            "model_number": product.model_number, "part_number": product.part_number}))
+    return rows
+
+
+def build_shopping(alerts):
+    """One section for the same layout as the other reports."""
+    rows = shopping_rows(alerts)
+    section = Section("", columns=[(key, label) for key, label in SHOPPING if any(values[key] for _, values in rows)])
+    section.rows = [{"item": SimpleNamespace(name=name), "photo": "",
+                     "cells": [(key, label, values[key]) for key, label in section.columns]} for name, values in rows]
+    section.has_photos = False
+    return section

@@ -19,6 +19,7 @@ from core.models import SiteSettings
 from core.web import apply_errors, attempt, needs, paginate
 
 from . import csv_io, services
+from .alerts import find_alerts
 from .forms import (
     NEW,
     AddForm,
@@ -40,7 +41,18 @@ from .forms import (
 from .icons import ICON_SETS
 from .models import COLOURS, Attachment, Category, Group, Item, Loan, Location, Logo, Pack, Product, SavedFilter, Stock
 from .places import by_room, place_names
-from .search import find_items, find_models, sort_models, with_pieces
+from .search import (
+    CANT_USE,
+    PIECE_FILTERS,
+    add_facts,
+    attribute_choices,
+    condition_choices,
+    find_items,
+    find_models,
+    models_without,
+    sort_models,
+    with_pieces,
+)
 
 MAX_TICKED = 1000
 
@@ -58,7 +70,7 @@ def ticked(request):
     return list(Item.objects.filter(pk__in=ids).values_list("pk", flat=True))
 
 
-FILTERS = ["q", "category", "brand", "model", "group", "location", "stock", "serial", "archived"]
+FILTERS = ["q", "category", "brand", "model", "group", "location", "stock", "serial", "condition", "attribute", "archived"]
 
 
 def read_filters(request, given=None):
@@ -71,9 +83,11 @@ def read_filters(request, given=None):
         "brand": get("brand", "").replace("\0", "").strip()[:120],
         # A location is either one exact spot (a number) or a whole room.
         "location": _number(place), **_room(place),
-        "stock": get("stock") if get("stock") in {"in", "low", "out", "lent"}
+        "stock": get("stock") if get("stock") in {"in", "low", "out", "lent", "never"}
         or get("stock") == "given" and request.actor.can("holders.view") else "",
         "serial": get("serial") if get("serial") in {"missing", "known"} else "",
+        "condition": get("condition", "").replace("\0", "").strip()[:40],
+        "attribute": get("attribute", "")[:240] if re.fullmatch(r"a[0-9]{1,9}:[^\0]{1,200}", get("attribute", "")) else "",
         "archived": get("archived") == "1" and request.actor.can("items.delete"),
     }
 
@@ -87,7 +101,11 @@ def _room(value):
 def _choices(filters):
     """What the filter lists offer. Brands and models follow the category and the brand."""
     rooms = by_room(Location.objects.active())
-    models = Product.objects.listed()
+    # What was never added is only in the lists when somebody asks for it.
+    everything = filters["archived"] or filters["stock"] == "never"
+    models = Product.objects.all() if everything else Product.objects.listed()
+    categories = Category.objects.active() if everything else Category.objects.active().filter(
+        Q(pk__in=models.order_by().values("category")) | Q(pk=filters["category"]))
     if filters["category"]:
         models = models.filter(category=filters["category"])
     brands = {}  # “Cisco” and “cisco” are one
@@ -96,7 +114,9 @@ def _choices(filters):
     if filters["brand"]:
         models = models.filter(manufacturer__iexact=filters["brand"])
     return {"rooms": rooms, "brands": [brands[key] for key in sorted(brands)], "models": models[:500],
-            "categories": Category.objects.active(), "groups": Group.objects.active()}
+            "categories": categories, "groups": Group.objects.active(),
+            "conditions": condition_choices(filters["category"]),
+            "attributes": attribute_choices(filters["category"], filters["attribute"])}
 
 
 @require_safe
@@ -107,10 +127,19 @@ def catalogue(request):
         if Location.objects.filter(pk=shortcut[1]).exists():
             return redirect("place", int(shortcut[1]))
     sort = request.GET.get("sort", "")
-    found = with_pieces(sort_models(find_models(**filters), sort, filters["text"]), filters)
-    page = paginate(request, found, SiteSettings.load().page_size)
+    site, given = SiteSettings.load(), dict(filters)
+    alerts = given["alerts"] = find_alerts() if filters["stock"] == "low" else None
+    found = with_pieces(sort_models(find_models(**given), sort, filters["text"]), given)
+    page = paginate(request, found, site.page_size)
+    page.object_list = list(page.object_list)
+    if alerts is None:
+        alerts = find_alerts([m.pk for m in page]) if site.low_stock_enabled and not filters["archived"] else []
+    add_facts(page, alerts)
     used = _tidy_query(request.GET)
-    matching = find_items(**filters).filter(owner_name="").order_by().values("pk")
+    matching = find_items(**given).filter(owner_name="").exclude(product__tracking=Product.Follow.LABEL) \
+        .order_by().values("pk")
+    # Only a hint, so not when a filter is about what is really there.
+    hidden = 0 if filters["stock"] or any(filters[name] for name in PIECE_FILTERS) else models_without(filters).count()
     return render(request, "inventory/catalogue.html", {
         "page": page, "filters": filters, "sort": sort, **_choices(filters),
         "can_pick": any(request.actor.can(c) for c in ("inventory.export", "labels.print", "items.edit")),
@@ -118,7 +147,7 @@ def catalogue(request):
         "narrowed": sum(1 for name in FILTERS[1:-1] if request.GET.get(name)),
         "available": Stock.objects.filter(item__in=matching).aggregate(n=Sum("quantity"))["n"],
         "in_use": Loan.objects.in_use().filter(item__in=matching).aggregate(n=Sum("quantity"))["n"],
-        "saved": request.user.saved_filters.all(), "used": used, "nav": "catalogue"})
+        "hidden": hidden, "cant_use": CANT_USE, "saved": request.user.saved_filters.all(), "used": used, "nav": "catalogue"})
 
 
 def _tidy_query(given):
@@ -722,7 +751,10 @@ def export(request):
     items = Item.objects.filter(pk__in=find_items(**filters).values("pk"))
     out = io.StringIO()
     out.write("\ufeff")  # makes Excel read it as UTF-8
-    csv_io.export_csv(request.actor, out, items, find_models(**filters).filter(items=None))
+    # What was never added isn't in the catalogue, but leaving it out of a copy of everything would lose it.
+    empty = Product.objects.none() if filters["stock"] not in ("", "never") or any(filters[n] for n in PIECE_FILTERS) \
+        else models_without(filters)
+    csv_io.export_csv(request.actor, out, items, empty)
     return _csv(out.getvalue(), f"inventory-{timezone.localdate():%Y-%m-%d}.csv")
 
 

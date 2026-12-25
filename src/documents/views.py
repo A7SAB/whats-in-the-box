@@ -1,3 +1,4 @@
+import io
 from decimal import Decimal
 from urllib.parse import quote, urlencode
 
@@ -6,6 +7,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_POST, require_safe
 
@@ -14,7 +16,7 @@ from core.models import SiteSettings
 from core.web import apply_errors, needs
 from inventory.models import Location
 from inventory.search import find_items
-from inventory.views import read_filters, ticked
+from inventory.views import _csv, read_filters, ticked
 
 from . import paper, reports, services
 from .forms import EmailForm, HoldersForm, LabelForm, ReportForm
@@ -100,6 +102,30 @@ def holders_report(request):
             messages.info(request, " ".join(exc.messages))
     return render(request, "documents/holders_report.html", {
         "form": form, "document": document, "nav": "loans", **_sending(request, document)})
+
+
+@needs("inventory.export")
+@require_safe
+def shopping_list(request):
+    try:
+        document = services.make_shopping_list(request.actor)
+    except ValidationError as exc:
+        messages.info(request, " ".join(exc.messages))
+        return redirect("attention")
+    return render(request, "documents/shopping.html", {"document": document, "nav": "attention", **_sending(request, document)})
+
+
+@needs("inventory.export")
+@require_safe
+def shopping_csv(request):
+    out = io.StringIO()
+    out.write("\ufeff")  # makes Excel read it as UTF-8
+    try:
+        services.write_shopping_csv(request.actor, out)
+    except ValidationError as exc:
+        messages.info(request, " ".join(exc.messages))
+        return redirect("attention")
+    return _csv(out.getvalue(), f"shopping-list-{timezone.localdate():%Y-%m-%d}.csv")
 
 
 def _sending(request, document):

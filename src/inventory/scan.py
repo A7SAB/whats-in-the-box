@@ -51,7 +51,8 @@ def _suggest(place, text):
 def _models_to_add(text):
     if len(text) < 2:
         return []
-    models = find_models(text=text).filter(category__tracking=Category.Tracking.PIECES, category__is_archived=False)
+    models = find_models(text=text, with_new=True).filter(
+        category__tracking=Category.Tracking.PIECES, category__is_archived=False)
     return sort_models(models, text=text)[:4]
 
 

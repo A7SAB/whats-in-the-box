@@ -1,0 +1,1 @@
+<a class="item-name" href="{% url 'model' alert.product.pk %}{% if alert.variant %}#version-{{ alert.variant.pk }}{% endif %}" dir="auto">{{ alert }}</a>{% if alert.product.manufacturer or alert.product.part_number %}<span class="quiet" dir="auto">{{ alert.product.manufacturer }} {{ alert.product.part_number }}</span>{% endif %}

@@ -323,9 +323,9 @@ class ProductQuerySet(models.QuerySet):
         return self.filter(Exists(items.active()) | ~Exists(items))
 
     def listed(self):
-        """What the lists show: also not the ones whose every piece was given out for good."""
+        """What the lists show: not what was never added, or whose every piece was given out for good."""
         items = Item.objects.filter(product=OuterRef("pk"))
-        return self.filter(Exists(items.listed()) | ~Exists(items))
+        return self.filter(Exists(items.listed()))
 
     def low_stock(self):
         """The ones with something that runs low: all of it, one version, or one place. See alerts.py."""
