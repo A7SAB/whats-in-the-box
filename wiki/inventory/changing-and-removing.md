@@ -33,6 +33,7 @@ On the page of an item that has several lengths, colors or pieces, **Edit** show
 - **The name**, and the number at which you want to be warned.
 - **Details.** Tick **always ask** for what nobody may skip when they add more. Select **Add a detail** for something new.
 - **What you have.** Every line has its own fields: the details, the location and the quantity. Correct them here, as many as you like, and save once.
+- **Remove** takes a location off the list. Where you see “… is removed when you save.”, select **Undo** if it was a mistake. Nothing changes until you save.
 - **Category, photo, brand and more.**
 
 ![The page Edit of a cable: its name, the details that are always asked, and a line for each length with its place and quantity](../../docs/images/manual-edit-item.png)

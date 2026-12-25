@@ -32,7 +32,7 @@
     {% if caps|can:"stock.update" and not item.is_archived and not locked and item.is_piece %}{% if not s.quantity and not item.total and not loans %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}"><input type="hidden" name="amount" value="1"><button class="btn btn-outline-primary" name="direction" value="add">{% icon "package-plus" %} Put back</button></form>{% elif not s.quantity %}<span class="quiet">was here</span>{% endif %}
     {% elif caps|can:"stock.update" and not item.is_archived and not locked and not by_label %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}">
       {% if item.is_consumable and not stops %}<button class="btn btn-outline-primary" name="direction" value="take"{% if not s.quantity %} disabled{% endif %}>{% icon "minus" %} Take</button>{% endif %}
-      <input class="form-control" type="number" name="amount" value="1" min="1" inputmode="numeric" aria-label="How many at {{ s.location }}">
+      <input class="form-control" type="number" name="amount" value="1" min="1" required inputmode="numeric" aria-label="How many at {{ s.location }}">
       <button class="btn btn-outline-primary" name="direction" value="add">{% icon "plus" %} Add</button></form>{% endif %}
   </li>{% endfor %}</ul>{% else %}<p class="quiet">This item has no location yet.</p>{% endif %}
   {% if may_take and item.is_consumable %}<p><a href="{% url 'item_take' item.pk %}">{% icon "hand-helping" %} Borrow some, or give them to somebody</a></p>{% endif %}

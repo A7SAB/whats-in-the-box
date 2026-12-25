@@ -77,7 +77,7 @@ Some of the names under **Not in your list yet** are [templates](../administrati
 
 | Field | What it is for |
 | --- | --- |
-| **Location**, **Quantity** | Where you put them, and how many. Select **Another location** if you divide them |
+| **Location**, **Quantity** | Where you put them, and how many. Select **Another location** if you divide them, and **Remove** if you don't need that row after all |
 | **Serial numbers** | One on each line. They are at the top if the category requires them, and otherwise under **More options** |
 | **Owned by** | The organisation, you, or somebody else. See [Things of your own](../everyday/my-items.md#things-of-your-own) |
 | **Condition** | Under **More options**: the state of what you add, such as New or Used. **Another** is for [a word of your own](../concepts/versions-and-conditions.md#condition-labels-how-something-is-now) |

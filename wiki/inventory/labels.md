@@ -72,6 +72,7 @@ The name is always on the label. You can add the number of the box, the serial n
 
 | Message | Cause | What to do |
 | --- | --- | --- |
+| “Which places? Tick the ones you want labels for, or use “Print all labels” at the top.” | You selected **Labels for ticked**, and nothing was ticked | Tick the places. The boxes are marked in red |
 | “Tick the items or places you want labels for first.” | Nothing was ticked | Go back and tick something |
 | A message below the width or height, such as “Ensure this value is greater than or equal to 45.” | The label is too small for a code that can be read | Use the smallest size that is allowed, or a strip |
 

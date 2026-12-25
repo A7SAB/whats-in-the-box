@@ -298,6 +298,9 @@ def model_serials(request, pk):
             for piece in pieces:
                 piece.serial_number = typed[piece.pk]
         else:
+            if not changed:
+                messages.error(request, "Nothing has changed. Type or scan a serial number first.")
+                return redirect("model_serials", pk)
             messages.success(request, f"Saved {changed} serial number{'' if changed == 1 else 's'}.")
             return redirect("model", pk)
     return render(request, "inventory/model_serials.html", {

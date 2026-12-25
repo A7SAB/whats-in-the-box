@@ -255,7 +255,8 @@ details > summary { cursor: pointer; }
 .upload { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: 1rem; }
 .stock-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0 1rem; align-items: start; }
 .remove-row { padding-top: 2.15rem; display: flex; gap: .4rem; }
-.stock-row.is-removed .field { opacity: .45; }
+.drop-row { margin-top: 1.85rem; min-height: 2.6rem; }
+.dropped { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; margin-bottom: 1.1rem; color: var(--muted); }
 .problems { max-height: 24rem; overflow: auto; }
 
 /* Administration */
@@ -416,6 +417,9 @@ details > summary { cursor: pointer; }
 .tick-place { display: flex; align-items: center; gap: .75rem; }
 .pickbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--beam); padding: .65rem .9rem; margin-top: 1rem; }
 .pick-count { flex: 1 1 8rem; font-weight: 600; }
+.asked { flex: 1 0 100%; margin: 0 0 .75rem; padding: .65rem .9rem; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); font-weight: 600; max-width: none; }
+.pickbar .asked, .actions .asked { margin: 0; }
+.is-asked { outline: 2px solid var(--danger); outline-offset: 2px; }
 .pickbar.has-picks .pick-everything { display: none; }
 .pickbar:not(.has-picks) .needs-js { display: none; }
 .lent { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; margin-right: .75rem; }

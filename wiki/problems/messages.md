@@ -49,7 +49,7 @@ This page lists the messages of the application, in the words that you see on th
 | There is no “ThinkPad T14 #1” in stock to take. | Somebody has it | Ask for it. If it was handed to you, select **I have it now** |
 | Enter how many you are taking. | You typed 0, or nothing | Type a number |
 | Enter a whole number. | A word or a decimal | Type `2`, not `2.5` or “two” |
-| Tick what you are taking first. | Nothing is ticked | Tick it |
+| Which ones? Tick what you are taking first. | Nothing is ticked | Tick it |
 | Choose what it is for. | The reason is missing | Choose one |
 | This date is in the past. | The day when it comes back must be today or later | Correct it, or leave it empty |
 | This can't be undone any more. Use Put instead. | More than ten minutes have passed | Put it back in the normal way |
@@ -110,7 +110,8 @@ This page lists the messages of the application, in the words that you see on th
 | Message | Cause | What to do |
 | --- | --- | --- |
 | Nothing was imported. Fix these in your file and try again. | At least one row has a problem | See [An import fails](import-fails.md) |
-| Tick at least one item first. | A report of nothing | Tick something, or use **Report on all of these** |
+| Which items? Tick them in the list first. | A report, labels or groups for nothing | Tick something, or use **Report on all of these** |
+| Tick at least one item first. | The same, in a browser without JavaScript | The same |
 | Reports can only go to: … | An administrator allows only some domains | Use an address there |
 | Email isn't set up on this server. | | Save the PDF, and attach it yourself |
 

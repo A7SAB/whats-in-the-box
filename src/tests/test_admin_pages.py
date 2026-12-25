@@ -93,6 +93,28 @@ class AdministrationPages(AppTestCase):
         self.client.post(f"{at}/move/", {"location": self.shelf.pk, "target": self.box.pk, "amount": 1})
         self.assertEqual({s.location: s.quantity for s in self.item.stock.all()}, {self.shelf: 2, self.box: 1})
 
+    def test_labels_for_ticked_places_ask_when_nothing_is_ticked(self):
+        self.client.get(f"/labels/?ticked=1&n={self.box.pk}")
+        page = self.client.get("/labels/?ticked=1", follow=True)  # not the box of last time
+        self.assertRedirects(page, "/manage/locations/")
+        self.assertContains(page, "Tick the places you want labels for first")
+
+    def test_saving_no_serial_numbers_says_so(self):
+        piece, = self.make_pieces(1)
+        address = f"/models/{piece.product_id}/serials/"
+        page = self.client.post(address, {f"serial_{piece.pk}": ""}, follow=True)
+        self.assertRedirects(page, address)
+        self.assertContains(page, "Nothing has changed.")
+
+    def test_removed_rows_are_left_out(self):
+        page = self.client.post("/items/new/", {
+            "category": self.counted().pk, "name": "Cable tie", "owned": "company",
+            "stock-TOTAL_FORMS": 3, "stock-INITIAL_FORMS": 0, "stock-0-location": self.shelf.pk, "stock-0-quantity": 4,
+            "stock-1-DELETE": "on", "stock-2-location": self.box.pk, "stock-2-quantity": 9, "stock-2-DELETE": "on"})
+        self.assertEqual(page.status_code, 302)
+        added = Item.objects.get(product__name="Cable tie")
+        self.assertEqual({s.location: s.quantity for s in added.stock.all()}, {self.shelf: 4})
+
     def test_backup_request_and_download(self):
         with tempfile.TemporaryDirectory() as folder, override_settings(BACKUP_ROOT=folder):
             self.client.post("/manage/backups/")
