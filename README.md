@@ -2,7 +2,19 @@
 
 A small, self-hosted inventory for an office, a lab, a workshop or a school. It answers three questions: what do we have, how many, and where is it?
 
-**[See it](#how-it-looks)** · **[Install it](#install)** · **[Manual](wiki/README.md)** · **[Guides](#guides)**
+### 📖 [Read the manual](https://a7sab.github.io/whats-in-the-box/)
+
+It explains everything step by step, with pictures. You don't need to know the application, or read any code.
+
+| You want to | Start here |
+| --- | --- |
+| Scan a label, find something or take it | [Your first scan](https://a7sab.github.io/whats-in-the-box/start/first-scan/) |
+| Set up the inventory for your team | [Set up an equipment room](https://a7sab.github.io/whats-in-the-box/start/set-up-an-equipment-room/) |
+| Install it on a server | [Install the server](https://a7sab.github.io/whats-in-the-box/server/install/) |
+| Understand how it all fits together | [How the inventory is organised](https://a7sab.github.io/whats-in-the-box/concepts/how-it-fits-together/) |
+| Solve a problem, or look up a message | [What a message means](https://a7sab.github.io/whats-in-the-box/problems/messages/) |
+
+**On this page:** [How it looks](#how-it-looks) · [Install](#install) · [Everyday commands](#everyday-commands) · [Development](#development)
 
 <img src="docs/images/dashboard.png" alt="The dashboard: a search box, a shelf for each category with what is on it, and what is running low" width="900">
 
@@ -42,11 +54,11 @@ The people, brands, serial numbers and addresses in these pictures are made up.
 
 <img src="docs/images/labels.png" alt="The label page, with a preview of QR labels for rooms, shelves, boxes and drawers" width="900">
 
-More pictures, and how to do everything, are in the [manual](wiki/README.md).
+More pictures, and how to do everything, are in the [manual](https://a7sab.github.io/whats-in-the-box/).
 
 ## Install
 
-This is the short version. [Install the server](wiki/server/install.md) explains each step, and what to do if one fails.
+This is the short version. [Install the server](https://a7sab.github.io/whats-in-the-box/server/install/) explains each step, and what to do if one fails.
 
 You need a Linux server with Docker Engine and Docker Compose 2.24 or newer, 2 GB of memory, and internet access for the first build.
 
@@ -89,17 +101,10 @@ Never add `-v` to `docker compose down`: that deletes the database.
 
 The folder, containers and data volumes are still called `branch-inventory`, the project's first name, so that updates keep their data.
 
-## Guides
+## Documentation
 
-**Everything is in the [manual](wiki/README.md):** tutorials, explanations with diagrams, steps for each task, a complete reference, and every error message with its cause. The same pages are on a [website](https://a7sab.github.io/whats-in-the-box/), with a menu and a search. Good places to start:
-
-- [Your first scan](wiki/start/first-scan.md), for everybody who uses it
-- [Set up an equipment room](wiki/start/set-up-an-equipment-room.md), for whoever looks after it
-- [Install the server](wiki/server/install.md), [secure it](wiki/server/security.md), and [recover from a disaster](wiki/server/recovery.md)
-- [Command line](wiki/reference/command-line.md), [application architecture](wiki/reference/architecture.md) and [database](wiki/reference/database.md)
-
-Beside it:
-
+- **[The manual](https://a7sab.github.io/whats-in-the-box/)**: tutorials, explanations with diagrams, steps for each task, a complete reference, and the error messages with their causes. It has a menu and a search
+- [The same pages in this repository](wiki/README.md), to read without the website or to correct
 - [Decisions behind the code](docs/decisions.md)
 - [Changes in each version](CHANGELOG.md)
 
