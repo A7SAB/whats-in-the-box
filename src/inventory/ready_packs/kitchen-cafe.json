@@ -3,7 +3,7 @@
   "format_version": 2,
   "id": "kitchen-cafe",
   "name": "Kitchen and café",
-  "version": "2",
+  "version": "3",
   "description": "Appliances, cookware, tableware and dry goods for a canteen, café or shared kitchen.",
   "attributes": [
     {"label": "Pot size", "kind": "choice"}
@@ -22,6 +22,10 @@
   "groups": [
     {"name": "To order", "description": "Running out"},
     {"name": "Catering", "description": "Taken along to events"}
+  ],
+  "templates": [
+    {"name": "Food with a date", "category": "Dry goods", "settings": {"tracking": "counted", "batches": true, "expiry_days": 14}},
+    {"name": "Cleaning product", "category": "Cleaning", "settings": {"tracking": "label"}}
   ],
   "models": [
     {"name": "Pot", "category": "Cookware", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Pot size", "level": "version", "required": true}]}, "versions": ["Large", "Small"]},

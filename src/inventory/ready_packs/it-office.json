@@ -3,7 +3,7 @@
   "format_version": 2,
   "id": "it-office",
   "name": "IT in an office or branch",
-  "version": "2",
+  "version": "3",
   "description": "Computers, network devices, cables and accessories, with what an IT team usually writes down about them.",
   "attributes": [
     {"label": "Length", "kind": "choice"},
@@ -29,6 +29,10 @@
     {"name": "Spares", "description": "Ready to replace something that breaks"},
     {"name": "To be repaired", "description": "Waiting for repair or warranty"},
     {"name": "New starter kit", "description": "What a new colleague gets"}
+  ],
+  "templates": [
+    {"name": "Cable", "category": "Cables", "settings": {"tracking": "counted", "alert": {"scope": "version"}, "attributes": [{"label": "Length", "level": "version", "required": true}]}},
+    {"name": "Toner or ink", "category": "Toner and ink", "low_stock_at": 1, "settings": {"tracking": "counted", "alert": {"scope": "version"}, "attributes": [{"label": "Ink color", "level": "version", "required": true}]}}
   ],
   "models": [
     {"name": "Network cable", "category": "Cables", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Length", "level": "version", "required": true}]}, "versions": ["1 m", "2 m", "5 m"]},

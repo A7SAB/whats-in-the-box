@@ -140,11 +140,10 @@ def switch_mode(request):
 
 # --- Administration ---------------------------------------------------------
 
-ADMIN_PAGES = [  # capability, url name, icon, label
+ADMIN_PAGES = [  # capability, or several of which one is enough, url name, icon, label
     ("users.manage", "users", "users", "Users"),
     ("roles.manage", "roles", "shield-check", "Roles"),
-    ("catalogue.manage", "categories", "layers", "Categories"),
-    ("templates.manage", "templates", "shapes", "Templates"),
+    (("catalogue.manage", "templates.manage"), "categories", "layers", "Categories and templates"),
     ("catalogue.manage", "groups", "tag", "Groups"),
     ("locations.manage", "locations", "map-pin", "Locations"),
     ("catalogue.manage", "packs", "blocks", "Packs"),
@@ -156,10 +155,13 @@ ADMIN_PAGES = [  # capability, url name, icon, label
 
 @require_safe
 def administration(request):
-    for capability, url, _, _ in ADMIN_PAGES:
-        if request.actor.can(capability):
-            return redirect(url)
-    return forbidden(request)
+    pages = admin_pages(request.actor.can)
+    return redirect(pages[0]["url"]) if pages else forbidden(request)
+
+
+def admin_pages(can):
+    return [{"url": url, "icon": icon, "label": label} for needed, url, icon, label in ADMIN_PAGES
+            if any(can(one) for one in ([needed] if isinstance(needed, str) else needed))]
 
 
 def _change_logo(site, logo_form):

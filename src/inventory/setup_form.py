@@ -15,7 +15,7 @@ from .models import COLOURS, Attribute, Location, Product, ProductAttribute
 
 COLOUR_NAMES = dict(COLOURS)
 MANY = 200  # rows that are read; clean_setup says how many are allowed
-SUGGESTED = [("", "Suggested: can be changed for each model"), ("locked", "Locked: stays as it is here")]
+SUGGESTED = [("", "Suggested: can be changed for each item"), ("locked", "Locked: stays as it is here")]
 FIELDS = {"tracking": ["tracking"], "comes_back": ["comes_back"], "alert": ["alert_on", "alert", "alert_scope"],
           "batches": ["batches", "expiry_days"], "check_days": ["check_days"]}
 
@@ -211,7 +211,7 @@ class SetupForm(forms.Form):
         if with_locks:
             for part in setups.PARTS:
                 self.fields[f"lock_{part}"] = _must(forms.ChoiceField(
-                    label="On new models", choices=SUGGESTED, required=False,
+                    label="On new items", choices=SUGGESTED, required=False,
                     initial="locked" if part in self.start["locks"] else ""))
         if self.is_left_out:
             self.cleaned_data, self.setup = {}, {**self.start, "locks": self.start["locks"] or self.locks}

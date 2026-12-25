@@ -82,7 +82,7 @@ Everything that you own stays as it was, with its numbers, places and printed la
 | | Before | After |
 | --- | --- | --- |
 | A model with stock, or that ran out | In the catalogue | In the catalogue |
-| A model that nobody ever had | In the catalogue, with 0 | Under **Templates** |
+| A model that nobody ever had | In the catalogue, with 0 | Under **Categories and templates** |
 
 What to look at afterwards:
 
@@ -106,6 +106,6 @@ Version 1.4 sorted all items into models. The update does this by itself. Nothin
 
 ## After updating to version 1.6
 
-- Under **Categories**, check that things which people bring back are followed **piece by piece**. Since this version, taking a counted thing means that it is used up.
+- Under **Categories and templates**, check that things which people bring back are followed **piece by piece**. Since this version, taking a counted thing means that it is used up.
 - Roles that could read the audit log also got the permission to see who has what, because the names are in the log.
 - Labels of *things* from before 1.6.1 ask for a sign-in. Print them again if visitors should be able to read them.

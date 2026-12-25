@@ -58,10 +58,9 @@ def field(bound, help_text=None):
 
 @register.simple_tag(takes_context=True)
 def admin_pages(context):
-    from core.views import ADMIN_PAGES
+    from core import views
 
-    return [{"url": url, "icon": icon_name, "label": label}
-            for capability, url, icon_name, label in ADMIN_PAGES if capability in context["caps"]]
+    return views.admin_pages(context["caps"].__contains__)
 
 
 @register.filter

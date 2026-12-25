@@ -68,7 +68,7 @@ The list of locations now looks like this. Every place got a number of its own (
 
 ## Step 3: Decide what to follow, and what to count
 
-Open **Categories**. A new installation has six. A category decides one important thing: does the inventory follow every single item, or does it only count them?
+Open **Categories and templates**. A new installation has six. A category decides one important thing: does the inventory follow every single item, or does it only count them?
 
 - **Firewalls** are followed **piece by piece**. You want to know where firewall #1 is, and who has it. This category exists already.
 - **Cables** are **only counted**. Nobody asks where cable number 14 is. Create this category:

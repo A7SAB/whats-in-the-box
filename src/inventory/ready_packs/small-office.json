@@ -3,7 +3,7 @@
   "format_version": 2,
   "id": "small-office",
   "name": "Small office or school",
-  "version": "2",
+  "version": "3",
   "description": "A short list for a small team: stationery, kitchen, cleaning, furniture and first aid.",
   "attributes": [
     {"label": "Color", "kind": "colour", "choices": [{"name": "Black", "colour": "slate"}, "White", {"name": "Gray", "colour": "slate"}, {"name": "Red", "colour": "red"}, {"name": "Orange", "colour": "orange"}, {"name": "Yellow", "colour": "amber"}, {"name": "Green", "colour": "green"}, {"name": "Blue", "colour": "blue"}, {"name": "Purple", "colour": "purple"}, {"name": "Pink", "colour": "pink"}, {"name": "Brown", "colour": "brown"}]}
@@ -21,6 +21,10 @@
   "groups": [
     {"name": "To order", "description": "Running out"},
     {"name": "Events", "description": "Kept for meetings and events"}
+  ],
+  "templates": [
+    {"name": "Stationery in colors", "category": "Stationery", "settings": {"tracking": "counted", "alert": {"scope": "version"}, "attributes": [{"label": "Color", "level": "version", "required": true}]}},
+    {"name": "Kitchen supply", "category": "Kitchen", "settings": {"tracking": "label"}}
   ],
   "models": [
     {"name": "Ballpoint pen", "category": "Stationery", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Color", "level": "version", "required": true}]}, "versions": ["Blue", "Black"]},

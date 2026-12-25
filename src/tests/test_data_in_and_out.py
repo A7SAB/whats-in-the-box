@@ -428,7 +428,7 @@ class NewerPacks(AppTestCase):
         self.assertContains(page, "You already have all of this.")
         self.assertNotContains(page, 'value="versions-0" checked')
         page = self.client.post("/manage/pack/lab/", {"take": ["versions-0"]}, follow=True)
-        self.assertContains(page, "Added 1 new version of models you had.")
+        self.assertContains(page, "Added 1 new version of items you had.")
         gloves = Product.objects.get(name="Gloves")
         self.assertEqual({v.name for v in gloves.variants.all()}, {"S", "M", "L", "XL"})
         self.assertEqual(gloves.low_stock_at, 2)  # the rest is left alone
@@ -466,7 +466,7 @@ class NewerPacks(AppTestCase):
                             "unit": "pcs", "description": "", "low_stock_at": 1}]}
         packs.Pack.objects.create(slug="old", name="Old", content=lean)
         self.sign_in(self.standard)
-        self.assertContains(self.client.get("/manage/packs/"), "1 category, 1 model")
+        self.assertContains(self.client.get("/manage/packs/"), "1 category, 1 item")
         self.assertEqual(json.loads(self.client.get("/manage/pack/old/download/").content)["format_version"], 1)
         self.client.post("/manage/pack/old/", {"take": ["model-0"]})
         self.assertEqual(Product.objects.get().low_stock_at, 1)

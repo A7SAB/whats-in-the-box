@@ -19,6 +19,10 @@ A pack is a file with ready-made lists and logos: categories, groups, locations,
 - Pictures are made again as PNG. SVG is refused, because it can contain scripts.
 - A refused pack comes with a text to paste into an assistant. The skill in `skills/inventory-packs` helps Claude to make and correct packs; a test compares the skill and the guide with the code.
 - Format 2 has settings, attributes, versions and templates. Version 1 still loads. Models that come from a pack stay models, hidden until something is added.
+- **Type a list** (`store_products`) makes a pack from lines of text, mostly for one manufacturer. The settings of a template can go along. It goes through `check` as every pack does.
+- `brands` and `brand_of` find the manufacturers. `?brand=` filters the pages, and `make` takes a brand to share only that.
+- Every ready-made pack has a template or two, for what isn't in its list. They have no brands, so “By manufacturer” shows up only with somebody's own packs.
+- On the screen, a model in a pack is an “item”.
 - Quantities, serial numbers and people are never in a shared pack.
 
 Tables: [Table Pack](../code/Table%20Pack.md), [Table Logo](../code/Table%20Logo.md). Pages: [inventory.pack_views](../code/inventory.pack_views.md). Tests: [tests.test_packs](../code/tests.test_packs.md).

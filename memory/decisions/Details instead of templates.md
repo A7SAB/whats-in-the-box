@@ -9,7 +9,7 @@ tags: [decision]
 
 **Why:** people who tried the form with models and templates couldn't tell whether something would be added to what is there, or made new. Settings that must be right beforehand made each item “a one time only thing”. One who only wants to note five cables shouldn't meet any of it.
 
-**How:** the tables stayed the same, because they were right: only the way in is new. Templates still exist, as names under “Not in your list yet”.
+**How:** the tables stayed the same, because they were right: only the way in is new. Templates still exist: those of the category as names under “Not in your list yet”, and those for every category folded under “Start from a template”. At first the second kind showed only to who typed its name. Then nobody found them, and the page Templates seemed broken.
 
 **On the page on purpose:** who owns it, and serial numbers if the category requires them. Everything else is under “More options”, or on the page “Edit”. Think twice before anything is added here.
 

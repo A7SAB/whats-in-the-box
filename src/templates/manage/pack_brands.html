@@ -1,0 +1,3 @@
+{% if brands %}<nav aria-label="Manufacturers"><ul class="brands"><li>By manufacturer:</li>
+<li><a class="btn btn-outline-primary btn-sm" href="?"{% if not brand %} aria-current="true"{% endif %}>All</a></li>{% for name, count in brands.items %}
+<li><a class="btn btn-outline-primary btn-sm" href="?brand={{ name|urlencode }}"{% if name == brand %} aria-current="true"{% endif %}><bdi>{{ name }}</bdi>&nbsp;({{ count|commas }})</a></li>{% endfor %}</ul></nav>{% endif %}

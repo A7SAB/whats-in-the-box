@@ -3,7 +3,7 @@
   "format_version": 2,
   "id": "workshop",
   "name": "Workshop and maintenance",
-  "version": "2",
+  "version": "3",
   "description": "Power tools, hand tools, fixings, paint and safety gear for a workshop, building maintenance or a repair team.",
   "attributes": [
     {"label": "Dimensions", "kind": "choice"},
@@ -32,6 +32,10 @@
     {"room": "Workshop", "cabinet": "Tool cabinet", "spot": "Drawer 2", "kind": "drawer"},
     {"room": "Workshop", "cabinet": "", "spot": "Shelf A", "kind": "shelf"},
     {"room": "Workshop", "cabinet": "", "spot": "Shelf B", "kind": "shelf"}
+  ],
+  "templates": [
+    {"name": "Hand tool", "category": "Hand tools", "settings": {"tracking": "counted", "comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},
+    {"name": "Screws and bolts", "category": "Screws and fixings", "details": {"unit": "boxes"}, "settings": {"tracking": "counted", "alert": {"scope": "version"}, "attributes": [{"label": "Dimensions", "level": "version", "required": true}]}}
   ],
   "models": [
     {"name": "Hammer", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},

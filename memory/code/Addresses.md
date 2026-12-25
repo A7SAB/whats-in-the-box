@@ -118,6 +118,7 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/manage/groups/<int:pk>/` | `group_edit` | [inventory.views](inventory.views.md) `group_form` | Standard users and managers |
 | `/logos/<int:pk>/` | `logo` | [inventory.views](inventory.views.md) `logo` | Everybody signed in |
 | `/manage/packs/` | `packs` | [inventory.pack_views](inventory.pack_views.md) `listing` | Standard users and managers |
+| `/manage/packs/new/` | `pack_new` | [inventory.pack_views](inventory.pack_views.md) `new_list` | Standard users and managers |
 | `/manage/packs/add/` | `pack_add` | [inventory.pack_views](inventory.pack_views.md) `add` | Standard users and managers |
 | `/manage/packs/logos/` | `pack_logos` | [inventory.pack_views](inventory.pack_views.md) `add_logos` | Standard users and managers |
 | `/manage/packs/share/` | `pack_share` | [inventory.pack_views](inventory.pack_views.md) `share` | Standard users and managers |

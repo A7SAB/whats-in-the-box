@@ -265,3 +265,38 @@ class Details(AppTestCase):
         self.assertEqual([own["required"] for own in back["settings"]["attributes"]], [True, False])
         self.assertEqual([version["values"] for version in back["versions"]],
                          [{"Length": "2m"}, {"Length": "2m", "Color": "Red"}])
+
+
+class StartFromTemplate(AppTestCase):
+    def setUp(self):
+        self.sign_in(self.standard)
+        self.filament = Template.objects.get(name="Filament")
+        self.cables = self.counted()
+
+    def test_templates_for_every_category_can_be_seen(self):
+        page = self.client.get(f"/items/new/?category={self.cables.pk}")
+        self.assertContains(page, f'<button name="template" value="{self.filament.pk}">')
+        self.assertContains(page, "asks for: Material, Diameter, Color")
+
+    def test_use_it_asks_for_the_category_first(self):
+        page = self.client.get(f"/items/new/?template={self.filament.pk}")
+        self.assertContains(page, "to start from the template")
+        self.assertContains(page, f"?template={self.filament.pk}&amp;category={self.cables.pk}")
+        page = self.client.get(f"/items/new/?template={self.filament.pk}&category={self.cables.pk}")
+        self.assertContains(page, "Material")
+        self.assertContains(page, 'name="name"')
+
+    def test_the_typed_name_is_kept(self):
+        at = {"category": self.cables.pk, "template": self.filament.pk}
+        self.assertContains(self.client.get("/items/new/", {**at, "name": "Red spool"}), 'value="Red spool"')
+        page = self.client.get("/items/new/", {**at, "name": "fila"})  # typed to find the template
+        self.assertNotContains(page, 'value="fila"')
+        self.assertContains(page, "From the template <bdi>Filament</bdi>")
+
+    def test_something_with_the_name_of_the_template_does_not_get_in_the_way(self):
+        services.create_product(CLI, category=self.cables, name="Filament")
+        page = self.client.get("/items/new/", {"category": self.cables.pk, "template": self.filament.pk})
+        self.assertContains(page, "Starting something new")
+        page = self.client.post("/items/new/", {"category": self.cables.pk, "template": self.filament.pk, "name": ""})
+        self.assertContains(page, "Starting something new")
+        self.assertContains(page, f'name="template" value="{self.filament.pk}"')

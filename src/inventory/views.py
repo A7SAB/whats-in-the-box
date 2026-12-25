@@ -50,6 +50,7 @@ from .models import (
     Product,
     SavedFilter,
     Stock,
+    Template,
     Variant,
 )
 from .places import by_room, place_names
@@ -893,12 +894,22 @@ def import_page(request):
 
 # --- Categories, groups and locations ---------------------------------------
 
-@needs("catalogue.manage")
+@needs("catalogue.manage", "templates.manage")
 @require_safe
 def categories(request):
+    """The categories, each with the templates for it, and the templates for all of them."""
+    templates = {}
+    for template in Template.objects.annotate(used=Count("products")).order_by("is_archived", Lower("name"), "pk"):
+        template.about = setups.about(template)
+        templates.setdefault(template.category_id, []).append(template)
+    found = list(Category.objects.prefetch_related("fields").annotate(
+        records=Count("products", distinct=True),
+        there=Count("products", distinct=True, filter=Q(products__items__is_archived=False))).order_by(
+            "is_archived", Lower("name")))
+    for category in found:
+        category.own_templates, category.waiting = templates.get(category.pk, []), category.records - category.there
     return render(request, "manage/categories.html", {
-        "section": "categories", "categories": Category.objects.prefetch_related("fields").annotate(
-            records=Count("products")).order_by("is_archived", Lower("name"))})
+        "section": "categories", "categories": found, "for_all": templates.get(None, [])})
 
 
 @require_safe

@@ -63,7 +63,7 @@ If a thing [keeps batches apart](model-settings.md#coming-back-expiry-dates-and-
 
 ### What the ready-made names do
 
-Some of the names under **Not in your list yet** are [templates](../administration/templates.md), or come from a [pack](../administration/packs.md). They know what to ask. For example, **Filament** asks for a material and a color. You don't have to choose one: your own name always works, and you can add details to it at any time.
+Some of the names under **Not in your list yet** are [templates](../administration/templates.md), or come from a [pack](../administration/packs.md). They know what to ask. Templates that suit every category are under **Start from a template**. For example, **Filament** asks for a material and a color. You don't have to choose one: your own name always works, and you can add details to it at any time.
 
 ### Choose a good name
 

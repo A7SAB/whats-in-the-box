@@ -742,6 +742,22 @@ def combine(actor, product, others, label, names, kind="choice"):
 
 # --- Templates ----------------------------------------------------------------
 
+FOLLOWED = {"": "Followed as its category", "label": "Only a label", "counted": "A count", "pieces": "Each piece"}
+
+
+def about(template):
+    """One line on what a template does."""
+    setup = clean_setup(template.setup)
+    parts = [", ".join(filter(None, [template.details.get("manufacturer"), template.details.get("model_number")])),
+             FOLLOWED[setup["tracking"]]]
+    for what, names in (("asks for", [a["label"] for a in setup["attributes"]]),
+                        ("labels", [c["name"] for c in setup["conditions"]]),
+                        ("locked", [PARTS[part].lower() for part in setup["locks"]])):
+        if names:
+            parts.append(f"{what}: {', '.join(names)}")
+    return "; ".join(filter(None, parts)) + "."
+
+
 def _clean_template(template):
     template.name = template.name.strip()
     details = template.details if isinstance(template.details, dict) else {}

@@ -62,6 +62,7 @@ urlpatterns = [
     path("manage/groups/<int:pk>/", views.group_form, name="group_edit"),
     path("logos/<int:pk>/", views.logo, name="logo"),
     path("manage/packs/", pack_views.listing, name="packs"),
+    path("manage/packs/new/", pack_views.new_list, name="pack_new"),
     path("manage/packs/add/", pack_views.add, name="pack_add"),
     path("manage/packs/logos/", pack_views.add_logos, name="pack_logos"),
     path("manage/packs/share/", pack_views.share, name="pack_share"),

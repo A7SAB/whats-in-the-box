@@ -11,7 +11,7 @@ from core import archives
 from core.actor import Actor
 from inventory import packs, services
 from inventory.icons import CATEGORY_ICONS
-from inventory.models import COLOURS, Category, Group, Location, Logo, Pack, Product
+from inventory.models import COLOURS, Category, Group, Location, Logo, Pack, Product, Template
 
 from .helpers import CLI, AppTestCase
 
@@ -105,7 +105,7 @@ class Using(AppTestCase):
         self.assertContains(page, "Nothing in your inventory has changed yet")
         self.assertFalse(Category.objects.filter(name="Glassware").exists())
         page = self.client.post("/manage/pack/lab/", {"take": ["model-0", "location-0"]}, follow=True)
-        self.assertContains(page, "Added 1 category, 1 location, 1 model.")  # the model brings its category along
+        self.assertContains(page, "Added 1 category, 1 location, 1 item.")  # the model brings its category along
         self.assertEqual(Product.objects.get(category__name="Glassware").name, "Beaker")
         self.assertEqual(Location.objects.get(room="Lab").spot, "Cabinet 1")
         self.assertFalse(Group.objects.filter(name="Teaching").exists())
@@ -253,3 +253,85 @@ class Guides(AppTestCase):
                 self.assertRegex(text, rf"[ ,]{name}[,\n]")
             for word in [*packs.ASKED, *packs.MODEL_FIELDS, *packs.NEEDS, *Location.Kind.values, *(c for c, _ in COLOURS)]:
                 self.assertIn(word, text)
+
+
+class ByManufacturer(AppTestCase):
+    """Lists of one maker: choosing from a pack, typing one, and sharing one."""
+
+    def setUp(self):
+        self.sign_in(self.manager)
+
+    def type_list(self, products, **more):
+        return self.client.post("/manage/packs/new/", {"brand": "Acme", "category": "Printers", "products": products, **more},
+                                follow=True)
+
+    def test_choosing_only_one_maker(self):
+        data = pack_data(format_version=2, groups=[{"name": "Teaching"}], templates=[
+            {"name": "Burner", "category": "Glassware", "details": {"brand": "acme"}}, {"name": "Anything"}], models=[
+            {"name": "Flask", "category": "Glassware", "brand": "Acme"},
+            {"name": "Tube", "category": "Glassware", "brand": "B & C"},
+            {"name": "Beaker", "category": "Glassware"}])
+        self.client.post("/manage/packs/add/", {"text": json.dumps(data)})
+        page = self.client.get("/manage/pack/lab/")
+        self.assertContains(page, "<bdi>acme</bdi>&nbsp;(2)")
+        self.assertContains(page, "?brand=B%20%26%20C")
+        page = self.client.get("/manage/pack/lab/?brand=ACME")
+        for name, there in (("Flask", True), ("Burner", True), ("Tube", False), ("Beaker", False), ("Teaching", False),
+                            ("Anything", False)):
+            self.assertEqual(f">{name}</strong>" in page.content.decode(), there, name)
+        page = self.client.get("/manage/packs/?brand=acme")
+        self.assertContains(page, "/manage/pack/lab/?brand=acme")
+        self.assertNotContains(page, "/manage/pack/clinic/")
+        self.assertContains(self.client.get("/manage/packs/?brand=nobody"), "/manage/pack/clinic/")
+        answer = self.client.post("/manage/pack/lab/?brand=acme", {"take": ["template-0", "model-0"]})
+        self.assertRedirects(answer, "/manage/pack/lab/?brand=acme")
+        self.assertEqual(Product.objects.get(name="Flask").category.name, "Glassware")  # it came along
+        self.assertEqual(Template.objects.get(name="Burner").details["manufacturer"], "acme")
+        found = self.client.get("/items/new/", {"category": Category.objects.get(name="Glassware").pk})
+        self.assertContains(found, 'data-name="Burner acme"')
+
+    def test_typing_a_list(self):
+        page = self.type_list("Label printer, LP-200\n\n  Label  tape\tLT-12\nLabel tape, lt-12\nInk")
+        self.assertEqual(page.redirect_chain[-1][0], "/manage/pack/acme/")
+        self.assertContains(page, "Label printer")
+        self.assertFalse(Product.objects.filter(manufacturer="Acme").exists())  # nothing changes until somebody chooses
+        models = Pack.objects.get(slug="acme").content["models"]
+        self.assertEqual([(m["name"], m["model_number"]) for m in models],
+                         [("Label printer", "LP-200"), ("Label tape", "LT-12"), ("Ink", "")])
+        self.type_list("Ink\nCutter", name="ACME")  # the same name adds to it
+        self.assertEqual(len(Pack.objects.get(slug="acme").content["models"]), 4)
+        self.client.post("/manage/pack/acme/", {"take": ["model-0"]})
+        printer = Product.objects.get(name="Label printer")
+        self.assertEqual((printer.manufacturer, printer.model_number, printer.category.name), ("Acme", "LP-200", "Printers"))
+
+    def test_a_template_for_all_of_them(self):
+        for template in Template.objects.all():
+            with self.subTest(str(template)):
+                page = self.type_list("One thing\nAnother", name=f"With {template}", template=template.pk)
+                self.assertEqual(page.status_code, 200)
+                pack = Pack.objects.get(name=f"With {template}")
+                packs.take_over(CLI, pack.content, pack, ["model-0"])
+                product = Product.objects.latest("pk")
+                self.assertEqual((product.name, product.follow), ("One thing", template.setup["tracking"]))
+                product.delete()
+
+    def test_mistakes_keep_what_was_typed(self):
+        page = self.client.post("/manage/packs/new/", {"category": "Printers", "products": f"X\nGood\nBad, {'1' * 121}"})
+        for part in ("Line 1: the name", "Line 3: the model number", "Give the pack a name", "Good"):
+            self.assertContains(page, part, status_code=400)
+        page = self.client.post("/manage/packs/new/", {"category": "Printers", "products": "Good", "name": "Clinic"})
+        self.assertContains(page, "comes with the application", status_code=400)
+        self.assertFalse(Pack.objects.exists())
+
+    def test_sharing_one_maker(self):
+        self.type_list("Label printer")
+        self.client.post("/manage/pack/acme/", {"take": ["model-0"]})
+        self.counted()
+        answer = self.client.post("/manage/packs/share/", {"name": "For you", "brand": "Acme", "models": "on",
+                                                              "templates": "on"})
+        content = json.loads(answer.content)
+        self.assertEqual([[row["name"] for row in content[part]] for part in ("categories", "models")],
+                         [["Printers"], ["Label printer"]])
+        self.assertNotIn("templates", content)
+        page = self.client.post("/manage/packs/share/", {"name": "For you", "brand": "Zzz"}, follow=True)
+        self.assertContains(page, "Choose a manufacturer from the list.")

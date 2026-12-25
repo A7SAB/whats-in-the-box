@@ -285,15 +285,36 @@ class TemplatePages(EditorCase):
     def test_the_list(self):
         setups.save_template(CLI, name="Zip ties", category=self.counting, setup={"tracking": "counted", "locks": ["alert"]})
         setups.create_product(CLI, template=self.filament, name="PLA", category=self.counting, values={"Material": "PLA"})
-        page = self.client.get("/manage/templates/")
+        self.assertRedirects(self.client.get("/manage/templates/"), "/manage/categories/")
+        page = self.client.get("/manage/categories/")
         self.assertContains(page, "1 item made with it.")
         self.assertContains(page, "locked: low alert")
         text = page.content.decode()
-        self.assertLess(text.index("For everything"), text.index("Cable ties"))
-        self.assertContains(self.client.get("/manage/categories/"), 'href="/manage/templates/"')
+        self.assertLess(text.index("Cable ties"), text.index("Zip ties"))
+        self.assertLess(text.index("Zip ties"), text.index('id="every"'))
+        self.assertLess(text.index('id="every"'), text.index("Filament</strong>"))
+        self.assertContains(page, f'href="/manage/templates/new/?category={self.counting.pk}"')
         self.client.logout()
         self.sign_in(self.standard)
-        self.assertNotContains(self.client.get("/manage/categories/"), 'href="/manage/templates/"')
+        page = self.client.get("/manage/categories/")
+        self.assertNotContains(page, '/manage/templates/')
+        self.assertContains(page, f'href="/items/new/?template={self.filament.pk}"')
+
+    def test_who_only_manages_templates_finds_them(self):
+        user = self.viewer
+        user.role.capabilities.add(*Capability.objects.filter(code="templates.manage"))
+        self.client.logout()
+        self.sign_in(User.objects.get(pk=user.pk))
+        page = self.client.get("/manage/", follow=True)
+        self.assertEqual(page.redirect_chain[-1][0], "/manage/categories/")
+        self.assertContains(page, f'href="/manage/templates/{self.filament.pk}/"')
+        self.assertNotContains(page, 'href="/manage/categories/new/"')
+
+    def test_add_one_for_a_category(self):
+        page = self.client.get(f"/manage/templates/new/?category={self.counting.pk}")
+        self.assertContains(page, f'<option value="{self.counting.pk}" selected>')
+        for wrong in ("x", "999999", "²"):
+            self.assertEqual(self.client.get("/manage/templates/new/", {"category": wrong}).status_code, 200)
 
     def test_add_one(self):
         self.assertEqual(self.client.get("/manage/templates/new/").status_code, 200)
@@ -301,8 +322,9 @@ class TemplatePages(EditorCase):
                          **{"setup-tracking": "counted", "setup-lock_alert": "locked", "setup-alert": "2",
                             "setup-attributes": "0", "setup-attributes-0-label": "Smell", "setup-attributes-0-kind": "text",
                             "setup-attributes-0-level": "item"})
-        self.assertRedirects(self.post("/manage/templates/new/", data), "/manage/templates/")
+        answer = self.post("/manage/templates/new/", data)
         glue = Template.objects.get(name="Glue")
+        self.assertRedirects(answer, f"/manage/categories/#template-{glue.pk}")
         self.assertEqual((glue.category, glue.details, glue.setup["locks"], glue.setup["alert"]["at"]),
                          (self.counting, {"manufacturer": "Acme", "unit": "tubes"}, ["alert"], 2))
         self.assertTrue(Attribute.objects.filter(label="Smell").exists())
@@ -324,9 +346,10 @@ class TemplatePages(EditorCase):
         self.assertIn("Save for new items", page)
         self.assertIn("Clone instead", page)
         data = self.data(self.filament, clone="1", **{"setup-alert": "7"})
-        self.assertRedirects(self.post(address, data), "/manage/templates/")
+        answer = self.post(address, data)
         self.filament.refresh_from_db()
         copy = Template.objects.get(name="Filament (copy)")
+        self.assertRedirects(answer, f"/manage/categories/#template-{copy.pk}")
         self.assertEqual((copy.setup["alert"]["at"], self.filament.setup["alert"]["at"]), (7, 1))
         self.post(address, self.data(self.filament, **{"setup-alert": "9"}))
         self.filament.refresh_from_db()
@@ -369,7 +392,7 @@ class TemplatePages(EditorCase):
         self.assertTrue(Template.objects.get(pk=self.filament.pk).is_archived)
         self.client.post(address, {"action": "restore"})
         self.assertFalse(Template.objects.get(pk=self.filament.pk).is_archived)
-        self.assertContains(self.client.get("/manage/templates/"), 'data-confirm="Delete the template Filament?')
+        self.assertContains(self.client.get("/manage/categories/"), 'data-confirm="Delete the template Filament?')
         self.client.post(address, {"action": "delete"})
         self.assertFalse(Template.objects.filter(pk=self.filament.pk).exists())
 

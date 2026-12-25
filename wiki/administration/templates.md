@@ -8,6 +8,8 @@ You explained once that filament has a material and a color, that each color is 
 
 ## The templates that are there
 
+These are for every category. The ready-made [packs](packs.md) have more, for one category each.
+
 | Template | How it is followed | What it asks for | Condition labels | Warns |
 | --- | --- | --- | --- | --- |
 | **Chemical** | A count, with batches and expiry dates | CAS number, Hazard | Unopened, Opened, Almost empty, None | At 1, and 30 days before the date |
@@ -35,6 +37,15 @@ When somebody adds something, the settings are copied into the new model. After 
 
 To change a model that exists, open [its own settings](../inventory/model-settings.md).
 
+## Use a template
+
+There are two ways:
+
+- Under **Add item**, choose the category. Templates for that category are under **Not in your list yet**. Those for every category are under **Start from a template**. If you typed a name first, it is kept.
+- On the page **Categories and templates**, select **Use** beside the template. If it is for every category, you choose the category next.
+
+Then give the new thing a name, unless the template has one. The page says which template it comes from.
+
 ## Make one from something you have
 
 Under the settings of a model, **Save these settings as a template** keeps a copy for the next thing like it. If there is nothing new to save, you see “No new template was needed: there is one with these settings, or everything is as usual.”
@@ -43,12 +54,12 @@ Adding something doesn't make a template. A name with a few details needs none, 
 
 ## Make or change a template
 
-Open **Administration**, or **Manage**, and then **Templates**. Select **Add template**, or the name of one.
+Open **Administration**, or **Manage**, and then **Categories and templates**. Each category shows its own templates, and those for every category are at the bottom. Select **Add template** at the top or beside a category, or the name of a template.
 
 ![The form of the template Filament, with its name, category, settings and what is locked](../../docs/images/manual-template-form.png)
 
 1. Give it a name (**1**) that people recognise, such as *Filament*.
-2. Choose where it is offered (**2**): in one category, or **For everything**.
+2. Choose where it is offered (**2**): in one category, or **Every category**.
 3. Fill in the settings (**3**). They are the same as those [of a model](../inventory/model-settings.md).
 4. For each part, choose what happens on new models (**4**): see below.
 5. Under **Details and a picture to fill in**, you can add a brand, unit, description or picture. This is useful for things that are nearly the same, such as all spools of one maker.
@@ -60,7 +71,7 @@ A template never holds a quantity, a place, a serial number or a person.
 
 | Choice | What people can do |
 | --- | --- |
-| **Suggested: can be changed for each model** | They see the setting, and can change it. This is the normal case |
+| **Suggested: can be changed for each item** | They see the setting, and can change it. This is the normal case |
 | **Locked: stays as it is here** | They see it in gray, with the reason. Only people who manage templates can change it |
 
 Lock something if your organisation depends on it. For example, a school lab must know the batch and the expiry date of each chemical. Then lock **Keep batches apart**, and nobody can leave it out by mistake.

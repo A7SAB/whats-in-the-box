@@ -395,6 +395,20 @@ details > summary { cursor: pointer; }
 .template-about > div { min-width: 0; }
 .template-about p { margin: 0; font-size: .925rem; }
 .template-list .row-actions { flex-wrap: wrap; }
+.template-list li:target { background: var(--sunken); }
+
+/* Categories, each with its templates */
+.category-list { list-style: none; margin: 0 0 1.75rem; padding: 0; max-width: none; border-top: 1px solid var(--line); }
+.category { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.category-head { display: flex; flex-wrap: wrap; gap: .3rem .75rem; align-items: center; }
+.category-about { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.category-about h3, .category-about p { margin: 0; }
+.category-about h3 { font-size: 1.1rem; }
+.category-about p { font-size: .925rem; }
+.category-head .row-actions { flex-wrap: wrap; }
+.category .template-list { margin: .6rem 0 0 3rem; }
+.category .template-list li:last-child { border-bottom: 0; }
+.jump { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; }
 
 /* Ticking items, and the bar that says what to do with them */
 .cell-pick { width: 2.75rem; padding-right: 0 !important; }
@@ -540,6 +554,10 @@ a.group-chip:hover { border-color: var(--accent); color: var(--accent); }
 .pack-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .pack-row > .icon { margin-top: .25rem; flex: none; }
 .pack-note { display: block; font-size: .9rem; }
+.pack-group { margin-top: .9rem; }
+.pack-group h3 { font-size: 1rem; margin: 0 0 .2rem; }
+.brands { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; list-style: none; padding: 0; margin: 0 0 1.25rem; max-width: none; }
+.brands a[aria-current] { background: var(--accent); color: var(--accent-ink); }
 .pack-looks { display: flex; gap: .5rem; align-items: flex-start; padding: .4rem 0; }
 .is-here strong { font-weight: 400; }
 .pack-remove { margin-top: 2.5rem; }

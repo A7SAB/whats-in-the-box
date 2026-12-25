@@ -86,7 +86,7 @@ class Adding(ModularPages):
     def test_a_template_as_a_start(self):
         page = self.client.get(f"/items/new/?template={self.template.pk}&category={self.counting.pk}")
         self.assertContains(page, value_name("Material"))
-        self.assertContains(page, 'value="Filament"')
+        self.assertContains(page, "From the template <bdi>Filament</bdi>")
         self.assertEqual(self.client.get("/items/new/?template=x&model=99999999&version=é").status_code, 200)
         response = self.from_template(condition="Used", **{"stock-0-quantity": 3})
         item = Item.objects.get()

@@ -12,7 +12,7 @@ only for what is always asked about that, where it is and how many. Everything e
 
 Nothing here is needed twice: the address or the form always says what was chosen, so it works without JavaScript.
 
-File: `src/inventory/adding.py`, 577 lines.
+File: `src/inventory/adding.py`, 585 lines.
 
 ## What is in it
 
@@ -20,14 +20,14 @@ File: `src/inventory/adding.py`, 577 lines.
 | --- | --- | --- | --- |
 | `class What` |  |  | 35 |
 | `what_is_it(request)` |  |  | 54 |
-| `amounts(products)` | {product id: “1m: 3 · 2m: 5”}: how many there are of each kind. |  | 88 |
-| `class Ask` | One question. With `options` it is a row of buttons, and `other` is where to type something else. |  | 133 |
-| `class DetailRow(forms.Form)` | Something more to say, such as “Length”. A row without anything in it is ignored. |  | 145 |
-| `class DetailRows(forms.BaseFormSet)` | `asked` are the names that the page asks for already. Without `may_name`, only known names can be used. |  | 163 |
-| `detail_rows(data=None, **kwargs)` |  | [inventory.editing](inventory.editing.md) | 203 |
-| `detail_names()` |  | [inventory.editing](inventory.editing.md) | 208 |
-| `class AddForm(ItemForm)` |  |  | 212 |
-| `item_new(request)` |  |  | 446 |
+| `amounts(products)` | {product id: “1m: 3 · 2m: 5”}: how many there are of each kind. |  | 95 |
+| `class Ask` | One question. With `options` it is a row of buttons, and `other` is where to type something else. |  | 141 |
+| `class DetailRow(forms.Form)` | Something more to say, such as “Length”. A row without anything in it is ignored. |  | 153 |
+| `class DetailRows(forms.BaseFormSet)` | `asked` are the names that the page asks for already. Without `may_name`, only known names can be used. |  | 171 |
+| `detail_rows(data=None, **kwargs)` |  | [inventory.editing](inventory.editing.md) | 211 |
+| `detail_names()` |  | [inventory.editing](inventory.editing.md) | 216 |
+| `class AddForm(ItemForm)` |  |  | 220 |
+| `item_new(request)` |  |  | 454 |
 
 Only used inside: `_number`, `_has_identity`, `_choose`, `_quiet`, `_carry_over`, `_likely_place`, `_add`, `_with_answers`, `_settle`, `_start`, `_added`.
 

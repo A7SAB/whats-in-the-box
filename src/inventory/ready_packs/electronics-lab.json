@@ -3,7 +3,7 @@
   "format_version": 2,
   "id": "electronics-lab",
   "name": "Electronics lab and makerspace",
-  "version": "2",
+  "version": "3",
   "description": "Measuring instruments, boards, components, soldering and 3D printing supplies.",
   "attributes": [
     {"label": "Ends", "kind": "choice"},
@@ -28,6 +28,10 @@
   "groups": [
     {"name": "Beginner kits", "description": "Ready to hand out for a first class"},
     {"name": "Student projects", "description": "Set aside for a project"}
+  ],
+  "templates": [
+    {"name": "Component with values", "category": "Electronic components", "settings": {"tracking": "counted", "alert": {"scope": "version"}, "attributes": [{"label": "Package"}, {"label": "Component value", "level": "version", "required": true}]}},
+    {"name": "Hand tool", "category": "Hand tools", "settings": {"tracking": "counted", "comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}}
   ],
   "models": [
     {"name": "Resistor assortment", "category": "Electronic components", "unit": "sets"},

@@ -2,11 +2,11 @@
 {% block body %}<div class="page-head"><h1 dir="auto">{{ template_name|default:"Add template" }}</h1></div>{% include "partials/form_errors.html" %}
 {% if used %}<p class="notice">{% icon "info" %}<span>{{ used|commas }} item{{ used|pluralize }} {{ used|pluralize:"was,were" }} made with this template. {{ used|pluralize:"It stays as it is,They stay as they are" }}. Your changes apply only to new items.</span></p>{% endif %}
 <form method="post" class="panel" enctype="multipart/form-data" novalidate>{% csrf_token %}{{ form.version }}
-<div class="grid-2">{% field form.name "For example: Filament" %}{% field form.category "Where it is offered." %}</div>
+<div class="grid-2">{% field form.name "For example: Filament" %}{% field form.category "Where it is offered under “Add item”." %}</div>
 {% include "inventory/setup_fields.html" %}
 <div class="setup-details"><details class="more"{% if details_open %} open{% endif %}><summary>Details and a picture to fill in</summary>
 <p class="field-help">For things that are nearly the same, such as spools of one brand. People can still change them.</p>
 <div class="grid-2">{% for f in details %}{% field f %}{% endfor %}</div>
-<div class="picture-field">{% if picture %}<span class="chip chip-lg"><img src="{% url 'template_image' picture.pk %}?v={{ picture.version }}" alt=""></span>{% endif %}<div>{% field form.photo "Every model made with this template starts with it." %}{% if form.remove_photo %}{% field form.remove_photo %}{% endif %}</div></div></details></div>
-<div class="actions">{% if used %}<button class="btn btn-primary">Save for new items</button><button class="btn btn-outline-primary" name="clone" value="1">{% icon "copy" %} Clone instead</button>{% else %}<button class="btn btn-primary">Save template</button>{% endif %}<a class="btn btn-link" href="{% url 'templates' %}">Cancel</a></div>
+<div class="picture-field">{% if picture %}<span class="chip chip-lg"><img src="{% url 'template_image' picture.pk %}?v={{ picture.version }}" alt=""></span>{% endif %}<div>{% field form.photo "Every item made with this template starts with it." %}{% if form.remove_photo %}{% field form.remove_photo %}{% endif %}</div></div></details></div>
+<div class="actions">{% if used %}<button class="btn btn-primary">Save for new items</button><button class="btn btn-outline-primary" name="clone" value="1">{% icon "copy" %} Clone instead</button>{% else %}<button class="btn btn-primary">Save template</button>{% endif %}<a class="btn btn-link" href="{% url 'categories' %}">Cancel</a></div>
 {% if used %}<p class="field-help after-button">“Clone instead” puts your changes in a new template and leaves this one as it was.</p>{% endif %}</form>{% endblock %}

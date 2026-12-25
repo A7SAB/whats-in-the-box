@@ -85,7 +85,7 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `manage/audit.html` | `manage/base.html` | `manage/events.html`, `partials/pages.html` | [audit.views](audit.views.md) |
 | `manage/backups.html` | `manage/base.html` |  | [core.views](core.views.md) |
 | `manage/base.html` | `base.html` |  |  |
-| `manage/categories.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
+| `manage/categories.html` | `manage/base.html` | `manage/entry_buttons.html`, `manage/template_row.html` | [inventory.views](inventory.views.md) |
 | `manage/category_form.html` | `manage/base.html` | `manage/detail_row.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
 | `manage/detail_row.html` |  |  |  |
 | `manage/entry_buttons.html` |  |  |  |
@@ -94,16 +94,18 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `manage/groups.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
 | `manage/location_form.html` | `manage/base.html` | `partials/form_errors.html`, `partials/place_names.html` | [inventory.views](inventory.views.md) |
 | `manage/locations.html` | `manage/base.html` | `manage/entry_buttons.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
-| `manage/pack.html` | `manage/base.html` |  | [inventory.pack_views](inventory.pack_views.md) |
+| `manage/pack.html` | `manage/base.html` | `manage/pack_brands.html` | [inventory.pack_views](inventory.pack_views.md) |
+| `manage/pack_brands.html` |  |  |  |
 | `manage/pack_card.html` |  |  |  |
-| `manage/packs.html` | `manage/base.html` | `manage/pack_card.html` | [inventory.pack_views](inventory.pack_views.md) |
+| `manage/pack_list.html` | `manage/base.html` | `partials/form_errors.html` | [inventory.pack_views](inventory.pack_views.md) |
+| `manage/packs.html` | `manage/base.html` | `manage/pack_brands.html`, `manage/pack_card.html` | [inventory.pack_views](inventory.pack_views.md) |
 | `manage/permissions.html` |  |  |  |
 | `manage/restore.html` | `manage/base.html` |  | [core.views](core.views.md) |
 | `manage/role_form.html` | `manage/base.html` | `manage/permissions.html`, `partials/form_errors.html` | [accounts.views](accounts.views.md) |
 | `manage/roles.html` | `manage/base.html` |  | [accounts.views](accounts.views.md) |
 | `manage/settings.html` | `manage/base.html` | `partials/form_errors.html` | [core.views](core.views.md) |
 | `manage/template_form.html` | `manage/base.html` | `inventory/setup_fields.html`, `partials/form_errors.html` | [inventory.template_views](inventory.template_views.md) |
-| `manage/templates.html` | `manage/base.html` |  | [inventory.template_views](inventory.template_views.md) |
+| `manage/template_row.html` |  |  |  |
 | `manage/user_form.html` | `manage/base.html` | `manage/permissions.html`, `partials/form_errors.html` | [accounts.views](accounts.views.md) |
 | `manage/users.html` | `manage/base.html` |  | [accounts.views](accounts.views.md) |
 | `partials/field.html` |  |  | [core.templatetags.ui](core.templatetags.ui.md) |

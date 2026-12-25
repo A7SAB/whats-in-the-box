@@ -7,9 +7,9 @@ tags: [code/module]
 
 # core.views
 
-No description in the file. 25 functions and classes.
+No description in the file. 26 functions and classes.
 
-File: `src/core/views.py`, 400 lines.
+File: `src/core/views.py`, 402 lines.
 
 ## What is in it
 
@@ -19,20 +19,21 @@ File: `src/core/views.py`, 400 lines.
 | `dashboard(request)` |  |  | 83 |
 | `appearance(request)` |  |  | 112 |
 | `switch_mode(request)` | The light/dark button in the top bar. |  | 132 |
-| `administration(request)` |  |  | 158 |
-| `logo(request)` | The site's own logo. Public, because the sign-in page shows it. |  | 183 |
-| `settings_page(request)` |  |  | 198 |
-| `address_ok(request)` | The proxy asks this before it makes a certificate for a name. |  | 235 |
-| `backups_page(request)` |  |  | 241 |
-| `inventory_backup(request)` | Part A: the whole inventory, readable and restorable. |  | 262 |
-| `config_backup(request)` | Part B: users, roles and settings, encrypted. |  | 274 |
-| `restore_upload(request)` | Check an uploaded backup from start to finish. Nothing changes yet. |  | 297 |
-| `restore_confirm(request, pk)` |  |  | 340 |
-| `backup_download(request, name)` |  |  | 366 |
-| `forbidden(request, exception=None)` |  |  | 381 |
-| `not_found(request, exception=None)` |  |  | 386 |
-| `csrf_failure(request, reason='')` |  |  | 391 |
-| `server_error(request)` |  |  | 397 |
+| `administration(request)` |  |  | 157 |
+| `admin_pages(can)` |  | [core.templatetags.ui](core.templatetags.ui.md) | 162 |
+| `logo(request)` | The site's own logo. Public, because the sign-in page shows it. |  | 185 |
+| `settings_page(request)` |  |  | 200 |
+| `address_ok(request)` | The proxy asks this before it makes a certificate for a name. |  | 237 |
+| `backups_page(request)` |  |  | 243 |
+| `inventory_backup(request)` | Part A: the whole inventory, readable and restorable. |  | 264 |
+| `config_backup(request)` | Part B: users, roles and settings, encrypted. |  | 276 |
+| `restore_upload(request)` | Check an uploaded backup from start to finish. Nothing changes yet. |  | 299 |
+| `restore_confirm(request, pk)` |  |  | 342 |
+| `backup_download(request, name)` |  |  | 368 |
+| `forbidden(request, exception=None)` |  |  | 383 |
+| `not_found(request, exception=None)` |  |  | 388 |
+| `csrf_failure(request, reason='')` |  |  | 393 |
+| `server_error(request)` |  |  | 399 |
 
 Only used inside: `_shelves`, `_change_logo`, `_keep_old_address`, `_full_control`, `_stamp`, `_park`, `_error`.
 

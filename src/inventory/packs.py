@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Q
 from django.utils.text import slugify
 
 from audit.log import record
@@ -624,9 +625,7 @@ def store_pictures(actor, name, uploads):
     """A logo pack from loose pictures. Using the name of an earlier one adds to that."""
     actor.require("catalogue.manage")
     slug = _slug(name, "logos")
-    existing = Pack.objects.filter(slug=slug).first()
-    content = complete(existing.content) if existing else check_empty(slug, name)
-    pictures = {logo.key: ContentFile(_bytes(logo)) for logo in existing.logos.all()} if existing else {}
+    content, pictures = _to_add_to(slug, name)
     rows = {row["id"]: row for row in content["logos"] if row["id"] in pictures}
     problems = []
     for upload in uploads:
@@ -642,6 +641,54 @@ def store_pictures(actor, name, uploads):
     if problems:
         raise PackError(problems[:MAX_PROBLEMS])
     return store(actor, check({**_as_file(content), "logos": list(rows.values())}), pictures)
+
+
+def _to_add_to(slug, name):
+    """(content, pictures) of the pack with this id, or of a new one."""
+    existing = Pack.objects.filter(slug=slug).first()
+    if not existing:
+        return check_empty(slug, name), {}
+    return complete(existing.content), {logo.key: ContentFile(_bytes(logo)) for logo in existing.logos.all()}
+
+
+@transaction.atomic
+def store_products(actor, name, products, *, category, brand="", template=None):
+    """A pack from a typed list, such as everything that somebody buys from one maker. The name of an earlier one adds to that.
+
+    `products` are (name, model number) pairs. Each works as the template says, if there is one.
+    """
+    actor.require("catalogue.manage")
+    slug = _slug(name, "list")
+    if slug in built_in():
+        raise ValidationError({"name": "A pack that comes with the application has this name. Choose another one."})
+    content, pictures = _to_add_to(slug, name)
+    here = Category.objects.filter(name__iexact=category).prefetch_related("fields").first()
+    category = here.name if here else category
+    if category.casefold() not in {row["name"].casefold() for row in content["categories"]}:
+        content["categories"].append(_share_category(here) if here else {
+            "name": category, "icon": "package", "logo": "", "colour": "slate", "tracking": "counted", "fields": {},
+            "details": []})
+    library = {row["label"].casefold(): row for row in content["attributes"]}
+    details, settings = (template.details if template else {}), {"settings": {}, "low_stock_at": None}
+    if template:
+        setup = {**setups.clean_setup(template.setup), "locks": []}
+        if setup["alert"]["scope"] == Product.Scope.PLACE:
+            setup["alert"]["scope"] = Product.Scope.TOTAL.value  # which place isn't in a pack
+        for own in setup["attributes"]:  # nothing is filled in yet
+            own["required"] = own["required"] and own["level"] != "item"
+        settings = _share_settings(setups.clean_setup(setup), library)
+    content["attributes"] = list(library.values())
+    keys = ("category", "name", "brand", "model_number", "part_number", "unit")
+    seen = {tuple(row[key].casefold() for key in keys) for row in content["models"]}
+    for product, number in products:
+        row = {"name": product, "category": category, **settings, "values": {}, "versions": [],
+               **{key: details.get(field, "") for key, field in MODEL_FIELDS.items()}}
+        row.update(brand=brand or row["brand"], model_number=number or row["model_number"], unit=row["unit"] or "pcs")
+        identity = tuple(row[key].casefold() for key in keys)
+        if identity not in seen:
+            seen.add(identity)
+            content["models"].append(row)
+    return store(actor, check(_as_file(content)), pictures)
 
 
 def _slug(name, prefix):
@@ -753,10 +800,26 @@ def _new_versions(row, product, names):
     return [name for name in names if name.casefold() not in known]
 
 
+def brand_of(row):
+    """Who makes a model or a template of a pack, or nothing."""
+    return row.get("brand") or row.get("details", {}).get("brand", "")
+
+
+def brands(*contents):
+    """{maker: how many models and templates}, in the order of the alphabet."""
+    names, found = {}, {}
+    for content in contents:
+        for row in [*content.get("templates", []), *content["models"]]:
+            if brand := brand_of(row):
+                name = names.setdefault(brand.casefold(), brand)
+                found[name] = found.get(name, 0) + 1
+    return dict(sorted(found.items(), key=lambda pair: pair[0].casefold()))
+
+
 def _settings_note(row):
     words = {Product.Follow.LABEL: "only a label", Product.Follow.COUNTED: "counted", Product.Follow.PIECES: "piece by piece"}
     settings = row["settings"]
-    return "; ".join(filter(None, [row["category"], words.get(settings.get("tracking")), ", ".join(
+    return "; ".join(filter(None, [brand_of(row), words.get(settings.get("tracking")), ", ".join(
         own["label"] for own in settings.get("attributes", []))]))
 
 
@@ -864,15 +927,25 @@ def _save(name, function, /, *args, **kwargs):
 
 # --- Sharing ----------------------------------------------------------------
 
-def make(actor, name, *, groups=False, templates=False, models=False, locations=False):
-    """(file name, bytes) of a pack with this inventory's own lists. No amounts, people or serial numbers."""
+def make(actor, name, *, groups=False, templates=False, models=False, locations=False, brand=""):
+    """(file name, bytes) of a pack with this inventory's own lists. No amounts, people or serial numbers.
+
+    With a brand, only the models and templates of that maker are in it, and the categories that those need.
+    """
     actor.require("catalogue.manage")
     actor.require("inventory.export")
     slug = _slug(name, "lists")
     pictures, pack = {}, check_empty(slug, name)
     if slug in built_in():
         pack["id"] = f"{slug[:55]}-own"
-    for category in Category.objects.active().select_related("logo").prefetch_related("fields"):
+    products = Product.objects.current().filter(category__is_archived=False)
+    starts = Template.objects.active().exclude(category__is_archived=True)
+    categories = Category.objects.active()
+    if brand:
+        products, starts = products.filter(manufacturer__iexact=brand), starts.filter(details__manufacturer__iexact=brand)
+        categories = categories.filter(Q(pk__in=products.values("category") if models else [])
+                                       | Q(pk__in=starts.values("category") if templates else []))
+    for category in categories.select_related("logo").prefetch_related("fields"):
         source, key = category.image or (category.logo and category.logo.image), ""
         if source:
             key = _slug(category.name, "logo")
@@ -883,32 +956,33 @@ def make(actor, name, *, groups=False, templates=False, models=False, locations=
                 pack["logos"].append({"id": key, "name": category.name, "picture": f"pictures/{key}.png"})
             except (FileNotFoundError, ValidationError):
                 key = ""
-        words = {need: word for word, need in NEEDS.items()}
-        pack["categories"].append({
-            "name": category.name, "icon": category.icon, "logo": key, "colour": category.colour,
-            "tracking": category.tracking,
-            "fields": {k: words[getattr(category, field)] for k, field in ASKED.items()},
-            "details": [{"label": own.label, "kind": own.kind, "required": own.required, "warn_days": own.warn_days}
-                        for own in category.fields.all()]})
+        pack["categories"].append(_share_category(category, key))
     if groups:
         pack["groups"] = list(Group.objects.active().values("name", "description"))
     library = {}
     if templates:
-        for template in Template.objects.active().exclude(category__is_archived=True).select_related("category"):
+        for template in starts.select_related("category"):
             setup = setups.clean_setup(template.setup)
             pack["templates"].append({
                 "name": template.name, "category": template.category.name if template.category else "",
                 "details": {key: template.details[field] for key, field in {"name": "name", **MODEL_FIELDS}.items()
                             if template.details.get(field)}, **_share_settings(setup, library)})
     if models:
-        for product in Product.objects.current().filter(category__is_archived=False).select_related("category") \
-                .prefetch_related("attributes__attribute", "variants"):
+        for product in products.select_related("category").prefetch_related("attributes__attribute", "variants"):
             pack["models"].append(_share_model(product, library))
     pack["attributes"] = list(library.values())
     if locations:
         pack["locations"] = list(Location.objects.active().values("room", "cabinet", "spot", "kind"))
     record(actor, "pack.made", note=name)
     return _write(pack, pictures, FORMAT_VERSION)
+
+
+def _share_category(category, logo=""):
+    words = {need: word for word, need in NEEDS.items()}
+    return {"name": category.name, "icon": category.icon, "logo": logo, "colour": category.colour,
+            "tracking": category.tracking, "fields": {k: words[getattr(category, field)] for k, field in ASKED.items()},
+            "details": [{"label": own.label, "kind": own.kind, "required": own.required, "warn_days": own.warn_days}
+                        for own in category.fields.all()]}
 
 
 def _share_settings(setup, library):

@@ -48,7 +48,7 @@ An account with at least one permission from **Administration** has *administrat
 | Send reports by email | `reports.send` | **Send with the PDF** |
 | Print labels | `labels.print` | **Label**, **Labels** |
 | Manage categories and groups | `catalogue.manage` | The pages Categories, Groups and Packs, and making attributes that don't exist yet |
-| Manage templates, and change what they lock | `templates.manage` | The page Templates, and changing locked parts in the settings of a model. Using a template needs only “Add items” |
+| Manage templates, and change what they lock | `templates.manage` | The templates on the page Categories and templates, and changing locked parts in the settings of a model. Using a template needs only “Add items” |
 | Manage locations | `locations.manage` | The page Locations, **Add numbered places**, adding a place while adding an item |
 | See who has what, and what was given out | `holders.view` | Names and reasons, **Given out**, the report on who has what |
 | Change owners, manage personal items, and close taken-out entries | `holders.manage` | **Owned by** on existing things, personal things of others, **Close** |
@@ -74,8 +74,9 @@ If somebody sees “You don't have access to this”, look at the address of the
 | `/items/import/` | Import from CSV |
 | `/items/export/`, `/report/`, `/attention/shopping/` | Make reports and export to CSV |
 | `/labels/` | Print labels |
-| `/manage/categories/`, `/manage/groups/`, `/manage/packs/` | Manage categories and groups |
-| `/manage/templates/` | Manage templates, and change what they lock |
+| `/manage/categories/` | Manage categories and groups, or manage templates. Each shows its own buttons |
+| `/manage/groups/`, `/manage/packs/` | Manage categories and groups |
+| `/manage/templates/…` | Manage templates, and change what they lock |
 | `/manage/locations/` | Manage locations |
 | `/given/`, `/report/who-has-what/` | See who has what, and what was given out |
 | `/manage/users/` | Create, edit and deactivate users |

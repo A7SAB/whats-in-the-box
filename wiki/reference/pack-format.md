@@ -172,7 +172,7 @@ A template is a set of settings to start new models from. A pack can have 300. O
 ]
 ```
 
-- Without `category`, it is offered for everything.
+- Without `category`, it is offered for every category.
 - `details` fills in the form: `name`, `brand`, `model_number`, `part_number`, `unit` and `description`.
 - Pictures of models and templates can't be in a pack.
 
@@ -214,7 +214,7 @@ PNG, JPEG and WebP work, up to 5 MB each and 20 MB for the whole zip. SVG doesn'
 
 ## Add a product line
 
-To have a whole line of products ready to choose, such as every FortiGate firewall or switch that you buy, make a pack with only `models`:
+To have a whole line of products ready to choose, such as every FortiGate firewall or switch that you buy, make a pack with only `models`. If they are all in one category, you can also [type the list](../administration/packs.md#type-a-list-of-your-own) in the application. A file can do more:
 
 ```json
 "models": [
@@ -223,6 +223,7 @@ To have a whole line of products ready to choose, such as every FortiGate firewa
 ]
 ```
 
+- Write the `brand` in the same way everywhere. With it, people can look at one manufacturer, also for a template with a `brand` in its `details`.
 - Use the names of categories that you already have, and the models go in there. For a new category, put that in the pack too.
 - One that you typed in yourself before, with other details, is marked and not ticked, so you don't get it twice.
 - The models start at 0. When you receive some, open the model, or choose it under “Add item”, and only say how many and where.

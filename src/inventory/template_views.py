@@ -3,8 +3,8 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count
-from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST, require_safe
 
 from core.web import apply_errors, attempt, needs
@@ -14,8 +14,6 @@ from .forms import PICTURES
 from .models import Category, Product, Template
 from .setup_form import SetupForm
 from .views import _picture
-
-FOLLOWED = {"": "As its category", "label": "Only a label", "counted": "A count", "pieces": "Each piece"}
 
 
 @needs("items.edit")
@@ -59,7 +57,7 @@ class TemplateForm(forms.Form):
     LABELS = {"name": "Name of the item"}
 
     name = forms.CharField(label="Name of the template", max_length=160)
-    category = forms.ModelChoiceField(Category.objects.none(), required=False, empty_label="For everything")
+    category = forms.ModelChoiceField(Category.objects.none(), required=False, empty_label="Every category")
     photo = forms.FileField(label="Picture", required=False, widget=forms.FileInput(attrs={"accept": PICTURES}))
     remove_photo = forms.BooleanField(label="Remove the picture", required=False)
     version = forms.IntegerField(required=False, widget=forms.HiddenInput)
@@ -89,33 +87,24 @@ class TemplateForm(forms.Form):
                 "details": {name: data[f"detail_{name}"] for name in setups.DETAILS}}
 
 
-def _about(template):
-    """One line on what a template does."""
-    setup = setups.clean_setup(template.setup)
-    parts = [FOLLOWED[setup["tracking"]]]
-    for what, names in (("asks for", [a["label"] for a in setup["attributes"]]),
-                        ("labels", [c["name"] for c in setup["conditions"]]),
-                        ("locked", [setups.PARTS[part].lower() for part in setup["locks"]])):
-        if names:
-            parts.append(f"{what}: {', '.join(names)}")
-    return "; ".join(parts) + "."
-
-
 @needs("templates.manage")
 @require_safe
 def listing(request):
-    sections = {}
-    for template in Template.objects.select_related("category").annotate(used=Count("products")).order_by(
-            Lower("category__name").asc(nulls_first=True), "is_archived", Lower("name"), "pk"):
-        template.about = _about(template)
-        sections.setdefault(template.category, []).append(template)
-    return render(request, "manage/templates.html", {"section": "templates", "sections": list(sections.items())})
+    """Templates are on the page of the categories. This is their address from before."""
+    return redirect("categories")
+
+
+def _to(template):
+    return redirect(f"{reverse('categories')}#template-{template.pk}")
 
 
 @needs("templates.manage")
 def template_form(request, pk=None):
     template = get_object_or_404(Template.objects.annotate(used=Count("products")), pk=pk) if pk else None
     form = TemplateForm(request.POST or None, request.FILES or None, template=template)
+    if not template:
+        wanted = request.GET.get("category", "")
+        form.initial["category"] = next((c for c in Category.objects.active() if str(c.pk) == wanted), None)
     setup_form = SetupForm(request.POST or None, setup=template.setup if template else {}, actor=request.actor,
                            with_locks=True)
     setup_form.quiet(form)
@@ -132,14 +121,14 @@ def template_form(request, pk=None):
                 apply_errors(form, rest)
         else:
             messages.success(request, f"Saved {saved}.")
-            return redirect("templates")
+            return _to(saved)
     return render(request, "manage/template_form.html", {
-        "section": "templates", "form": form, "setup_form": setup_form, "template_name": template.name if template else "",
+        "section": "categories", "form": form, "setup_form": setup_form, "template_name": template.name if template else "",
         "used": template.used if template else 0, "picture": template if template and template.image else None,
         "details": form.details(), "details_open": any(f.value() or f.errors for f in [*form.details(), form["photo"]])})
 
 
-@needs("templates.manage", "items.add")
+@needs("templates.manage", "items.add", "catalogue.manage")
 @require_safe
 def template_image(request, pk):
     return _picture(get_object_or_404(Template.objects.exclude(image=""), pk=pk).image)
@@ -160,4 +149,4 @@ def template_action(request, pk):
     elif action in ("archive", "restore"):
         attempt(request, setups.set_template_archived, request.actor, template, action == "archive",
                 success=f"{'Archived' if action == 'archive' else 'Restored'} {template}.")
-    return redirect("templates")
+    return _to(template) if Template.objects.filter(pk=pk).exists() else redirect("categories")

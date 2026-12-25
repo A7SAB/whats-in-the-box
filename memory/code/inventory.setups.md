@@ -14,14 +14,14 @@ a template has one as JSON. `clean_setup` is the only place that decides what a 
 `setup_of` and `change_setup` read and write the one of a model. A template is copied into a model when that
 is made, and never read again.
 
-File: `src/inventory/setups.py`, 869 lines.
+File: `src/inventory/setups.py`, 885 lines.
 
 ## What is in it
 
 | Name | What it does | Used by | Line |
 | --- | --- | --- | --- |
 | `clean_choices(value)` | [{"name", "colour"}], without empty ones and doubles. A plain text is fine too. | [inventory.packs](inventory.packs.md), [inventory.setup_form](inventory.setup_form.md) | 73 |
-| `clean_setup(raw)` | A complete and tidy setup. Raises a ValidationError with a message for each part that is wrong. | [inventory.packs](inventory.packs.md), [inventory.setup_form](inventory.setup_form.md), [inventory.template_views](inventory.template_views.md) | 132 |
+| `clean_setup(raw)` | A complete and tidy setup. Raises a ValidationError with a message for each part that is wrong. | [inventory.packs](inventory.packs.md), [inventory.setup_form](inventory.setup_form.md) | 132 |
 | `setup_of(product)` | The settings that a model has now, in the same form. | [inventory.adding](inventory.adding.md), [inventory.csv_io](inventory.csv_io.md), [inventory.editing](inventory.editing.md), [inventory.forms](inventory.forms.md), [inventory.packs](inventory.packs.md), [inventory.template_views](inventory.template_views.md) | 178 |
 | `in_words(setup)` | For the audit log: every part as short text. |  | 190 |
 | `find_attribute(label)` |  | [inventory.adding](inventory.adding.md), [inventory.csv_io](inventory.csv_io.md), [inventory.views](inventory.views.md) | 208 |
@@ -39,12 +39,13 @@ File: `src/inventory/setups.py`, 869 lines.
 | `update_version(actor, variant, given=None, *, low_stock_at=None, alert_on=None)` | Change its values, and its own alert. Empty means that it follows the model. | [inventory.packs](inventory.packs.md), [inventory.views](inventory.views.md) | 649 |
 | `delete_version(actor, variant)` | Only one that nothing belongs to. Otherwise archiving its items is the way. | [inventory.views](inventory.views.md) | 684 |
 | `combine(actor, product, others, label, names, kind='choice')` | Turn similar models into versions of one. `names` is {model id: value}, for `product` as well. | [inventory.views](inventory.views.md) | 695 |
-| `save_template(actor, template=None, *, image=None, remove_image=False, expected_version=None, **values)` | Create or change a template. What was made with it stays as it is. | [inventory.packs](inventory.packs.md), [inventory.template_views](inventory.template_views.md) | 763 |
-| `clone_template(actor, template, name='', *, image=None, remove_image=False, **changes)` | A copy, with `changes` to its category, details or setup. The original stays as it is. | [inventory.template_views](inventory.template_views.md) | 808 |
-| `set_template_archived(actor, template, archived)` |  | [inventory.template_views](inventory.template_views.md) | 824 |
-| `delete_template(actor, template)` | What was made with it stays, and keeps its settings and locks. | [inventory.template_views](inventory.template_views.md) | 835 |
-| `same_template(category, setup)` | A template that would fill in the same settings, for this category or for all. |  | 845 |
-| `template_from(actor, product)` | Save the settings of a model as a template, unless there is one like it. Everybody who adds things may do this. | [inventory.template_views](inventory.template_views.md) | 856 |
+| `about(template)` | One line on what a template does. | [inventory.adding](inventory.adding.md), [inventory.views](inventory.views.md) | 748 |
+| `save_template(actor, template=None, *, image=None, remove_image=False, expected_version=None, **values)` | Create or change a template. What was made with it stays as it is. | [inventory.packs](inventory.packs.md), [inventory.template_views](inventory.template_views.md) | 779 |
+| `clone_template(actor, template, name='', *, image=None, remove_image=False, **changes)` | A copy, with `changes` to its category, details or setup. The original stays as it is. | [inventory.template_views](inventory.template_views.md) | 824 |
+| `set_template_archived(actor, template, archived)` |  | [inventory.template_views](inventory.template_views.md) | 840 |
+| `delete_template(actor, template)` | What was made with it stays, and keeps its settings and locks. | [inventory.template_views](inventory.template_views.md) | 851 |
+| `same_template(category, setup)` | A template that would fill in the same settings, for this category or for all. |  | 861 |
+| `template_from(actor, product)` | Save the settings of a model as a template, unless there is one like it. Everybody who adds things may do this. | [inventory.template_views](inventory.template_views.md) | 872 |
 
 Only used inside: `_days`, `_text`, `_rows`, `_conditions`, `_attributes`, `_attribute`, `_change_kind`, `_add_choices`, `_use_known_kinds`, `_changed_parts`, `_without_choices`, `_values`, `_write_setup`, `_write_attributes`, `_is_used`, `_change_level`, `_follow_along`, `_version_values`, `_same_version`, `_version_name`, `_new_version`, `_fill_in`, `_find_by_version`, `_clean_template`, `_template_words`, `_save_template`.
 

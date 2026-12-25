@@ -3,7 +3,7 @@
   "format_version": 2,
   "id": "av-studio",
   "name": "Sound, video and events",
-  "version": "2",
+  "version": "3",
   "description": "Cameras, lights, microphones and stage equipment that is lent out and has to come back complete.",
   "attributes": [
     {"label": "Length", "kind": "choice"},
@@ -25,6 +25,9 @@
   "groups": [
     {"name": "Interview kit", "description": "Goes out together"},
     {"name": "Needs cleaning", "description": "Check before lending again"}
+  ],
+  "templates": [
+    {"name": "Cable that comes back", "category": "Audio and video cables", "settings": {"tracking": "counted", "comes_back": true, "alert": {"scope": "version"}, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}], "attributes": [{"label": "Length", "level": "version", "required": true}]}}
   ],
   "models": [
     {"name": "XLR cable", "category": "Audio and video cables", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}], "alert": {"scope": "version"}, "attributes": [{"label": "Length", "level": "version", "required": true}]}, "versions": ["5 m", "10 m"]},

@@ -10,7 +10,7 @@ A new installation has six categories to start with. Change or remove them as yo
 
 ## Add or change a category
 
-Open **Categories**, and select **Add category**, or the name of one that exists.
+Open **Categories and templates**, and select **Add category**, or the name of one that exists. The page also shows the [templates](templates.md) of each category.
 
 ![The form for a category, with its name, how things are followed, what people are asked for, and extra details](../../docs/images/manual-category-form.png)
 

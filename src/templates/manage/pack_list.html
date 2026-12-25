@@ -1,0 +1,9 @@
+{% extends "manage/base.html" %}{% block title %}Type a list{% endblock %}
+{% block body %}<div class="page-head"><h1>Type a list</h1></div>{% include "partials/form_errors.html" %}
+<p>For example everything you buy from one manufacturer. It becomes a pack: you choose from it on the next page, and you can download it for another branch.</p>
+<form method="post" class="panel" novalidate>{% csrf_token %}
+<div class="grid-2">{% field form.brand "Leave it empty for a list from several." %}{% field form.category "Choose one, or type a new one." %}</div>
+<datalist id="known-brands">{% for name in brands %}<option value="{{ name }}">{% endfor %}</datalist><datalist id="known-categories">{% for c in categories %}<option value="{{ c.name }}">{% endfor %}</datalist>
+{% field form.products "One on each line. A model number goes after a comma. You can also paste two columns from a spreadsheet." %}
+<div class="grid-2">{% field form.template "Each item gets its settings: what to ask, how to count and when to warn." %}{% field form.name "Without one, it is called after the manufacturer. The name of an earlier list adds to that." %}</div>
+<div class="actions"><button class="btn btn-primary">Save and choose</button><a class="btn btn-link" href="{% url 'packs' %}">Cancel</a></div></form>{% endblock %}

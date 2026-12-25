@@ -64,13 +64,20 @@ def what_is_it(request):
     category = Category.objects.active().filter(pk=_number(given.get("category"))).first()
     if template and template.category and not template.category.is_archived:
         category = template.category
-    what = What(category, template=template if category else None, name=name)
+    elif template and template.category:  # in an archived category
+        template = None
+    what = What(category, template=template, name=name)
     if category is None and request.method == "POST":
         what.problem = "Choose a category."
     if category is None or not (template or "start" in given or request.method == "POST"):
         return what
-    if not name and template:
+    # What somebody typed to find a template isn't the name of the new thing.
+    looked_for = template and request.method == "GET" and name.casefold() in template.name.casefold()
+    if template and (not name or looked_for):
         what.name = template.details.get("name") or template.name
+        if template.category is None:  # “Filament” says what kind it is, and not which one, so that is asked
+            what.name, what.is_ready = template.details.get("name", ""), True
+            return what
     elif not name:
         what.problem = "Type what it is, or choose one below."
         return what
@@ -104,7 +111,7 @@ def amounts(products):
 
 def _choose(request, what, keep):
     """The first step: a category, and then what is in it already and what could be new."""
-    have, new, extra = [], [], []
+    have, new, ready, starts = [], [], [], []
     if what.category:
         products = list(Product.objects.current().filter(category=what.category).with_totals()[:MOST])
         used = set(Item.objects.active().filter(product__in=products).values_list("product", flat=True))
@@ -115,15 +122,16 @@ def _choose(request, what, keep):
             (have if product.pk in used else new).append(product)
         known = {product.name.casefold() for product in products}
         for template in Template.objects.active().select_related("category"):
-            if (template.details.get("name") or template.name).casefold() in known:
-                continue
-            if template.category_id == what.category.pk:
-                extra.append((template, False))
-            elif template.category_id is None:  # for anything, so it is only offered to who types its name
-                extra.append((template, True))
+            template.words = " ".join(filter(None, map(template.details.get, ("manufacturer", "model_number"))))
+            if template.category_id is None:
+                template.about = setups.about(template)
+                starts.append(template)
+            elif template.category_id == what.category.pk and (
+                    template.details.get("name") or template.name).casefold() not in known:
+                ready.append(template)
     return render(request, "inventory/item_pick.html", {
-        "what": what, "have": have, "new": new, "templates": extra, "keep": keep, "keep_query": urlencode(keep),
-        "nav": "catalogue", "categories": Category.objects.active(),
+        "what": what, "have": have, "new": new, "templates": ready, "starts": starts, "keep": keep,
+        "keep_query": urlencode(keep), "nav": "catalogue", "categories": Category.objects.active(),
         "may_create": request.actor.can("catalogue.manage")})
 
 

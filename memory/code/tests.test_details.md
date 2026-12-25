@@ -9,7 +9,7 @@ tags: [code/test]
 
 Details that people add along the way: as many as they like, always asked or not, and never mixed up.
 
-File: `src/tests/test_details.py`, 267 lines.
+File: `src/tests/test_details.py`, 302 lines.
 
 ## Details
 
@@ -35,6 +35,15 @@ File: `src/tests/test_details.py`, 267 lines.
 - versions from before stay required
 - csv with a detail that is left out
 - a pack with a detail that is left out
+
+## StartFromTemplate
+
+
+
+- templates for every category can be seen
+- use it asks for the category first
+- the typed name is kept
+- something with the name of the template does not get in the way
 
 ## Connections
 

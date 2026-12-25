@@ -15,7 +15,9 @@ Work out which of these it is, and start with what they gave you instead of aski
 2. **A new pack** for a kind of place: a chemistry lab, a repair shop, a school. Ask at most two questions, only if the answer changes the list: what do they lend or repair piece by piece, and what do they only count? Otherwise choose and say what you chose.
 3. **A newer list.** Keep the same `id`, raise `version`, and only add or correct rows. Adding a pack never changes or deletes what is already in the inventory, so say so if they expect it to: they rename or archive those by hand.
 4. **A spreadsheet or a loose list** that must become a pack. Quantities and serial numbers don't belong in a pack. If they want those in too, make a CSV for **Catalogue, Import** as well, and ask them to download the template there and paste its first line, so that the columns match their version.
-5. **Logos.** They can add loose pictures themselves under “Add logos”. Make a zip only when the logos must belong to categories in a pack.
+5. **The products of one manufacturer.** Give each model its `brand`, always spelled the same, and a `model_number` only if you are sure of it: the Packs page can then show one manufacturer. For a plain list in one category, tell them about **Packs, Type a list**, where they paste the names themselves.
+6. **A way to add new things.** When they will keep adding things of one kind that aren't known yet, add an entry in `templates` (format 2) with the settings for that kind, instead of guessing models.
+7. **Logos.** They can add loose pictures themselves under “Add logos”. Make a zip only when the logos must belong to categories in a pack.
 
 ## Rules for a good pack
 
@@ -126,7 +128,7 @@ Use only these names. If none fits, use `package`.
 
 Check it, with code if you can run it: it parses as JSON, every `icon` and `colour` is in the lists above, every model's `category` exists in the pack or in their inventory, no name is there twice (capitals don't count), nothing is longer than allowed, and there are no other keys, comments or trailing commas.
 
-Give the **whole** pack: as a `.json` file if you can make files, otherwise in one code block. Then say in a few lines what you made or corrected, what you guessed, and how to add it: Administration, Packs, “Add a pack”, choose the file or paste the text, then tick what they want. Nothing changes in the inventory until they do that.
+Give the **whole** pack: as a `.json` file if you can make files, otherwise in one code block. Then say in a few lines what you made or corrected, what you guessed, and how to add it: Administration, Packs, “Add a pack file”, choose the file or paste the text, then tick what they want. Nothing changes in the inventory until they do that.
 
 If the page still refuses it, ask them to paste the new text from the page.
 

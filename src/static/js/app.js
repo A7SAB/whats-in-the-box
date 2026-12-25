@@ -179,18 +179,22 @@ document.querySelectorAll("[data-pick-item]").forEach((form) => {
   const name = form.elements.name;
   const own = form.querySelector("[data-own]");
   const rows = [...form.querySelectorAll("[data-name]")];
+  const starts = [...form.querySelectorAll("[data-starts] b")];
   const here = rows.filter((row) => !row.closest("[data-new]"));
   function shorten() {
     const typed = plain(name.value);
     rows.forEach((row) => {
       const text = plain(row.dataset.name);
-      row.hidden = !text.includes(typed) || ("onlyTyped" in row.dataset && typed.length < 3);
+      row.hidden = !text.includes(typed);
     });
     own.hidden = !typed || here.some((row) => plain(row.querySelector("b").textContent) === typed);
     own.querySelector("[data-typed]").textContent = name.value.trim();
     form.querySelectorAll("[data-choices]").forEach((list) => {
       list.hidden = ![...list.querySelectorAll("li")].some((row) => !row.hidden);
     });
+    if (typed.length > 2 && starts.some((start) => plain(start.textContent).includes(typed))) {
+      form.querySelector("[data-starts]").open = true;
+    }
   }
   name.addEventListener("input", shorten);
   shorten();
@@ -353,6 +357,7 @@ document.querySelectorAll("[data-copy-from]").forEach((button) => button.addEven
 }));
 
 // One tick for a whole section of a pack.
+const tickAll = [];
 document.querySelectorAll("[data-tick-all]").forEach((part) => {
   const ticks = [...part.querySelectorAll('.pack-row > input[type="checkbox"]')];
   if (ticks.length < 3) return;
@@ -363,9 +368,10 @@ document.querySelectorAll("[data-tick-all]").forEach((part) => {
   button.addEventListener("click", () => {
     const on = !ticks.some((tick) => tick.checked);
     ticks.forEach((tick) => { tick.checked = on; });
-    show();
+    tickAll.forEach((update) => update()); // a part can be inside another one
   });
+  tickAll.push(show);
   part.addEventListener("change", show);
-  part.querySelector("ul").before(button);
+  part.querySelector("[data-tick-here], ul").before(button);
   show();
 });
