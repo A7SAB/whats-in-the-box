@@ -87,4 +87,6 @@ jobs:
           ./inventoryctl export-csv | tee back.txt
           grep -q S1 back.txt && grep -q S2 back.txt
       - if: failure()
-        run: docker compose ps -a && docker compose logs --tail 60
+        run: |
+          sudo ss -tanp 'sport = :443'   # who has the port, if the proxy couldn't start
+          docker compose ps -a && docker compose logs --tail 60
