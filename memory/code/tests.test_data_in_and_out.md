@@ -10,7 +10,7 @@ tags: [code/test]
 Everything that brings data in and out since models got versions, labels and templates: the update of an
 existing inventory, its backups, packs and spreadsheets. The fixtures of 1.6 were made by 1.6.1, with invented contents.
 
-File: `src/tests/test_data_in_and_out.py`, 749 lines.
+File: `src/tests/test_data_in_and_out.py`, 748 lines.
 
 ## TheUpgrade
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Settings of {{ product.name }}{% endblock %}
 {% block content %}<div class="narrow"><h1 dir="auto">Settings of {{ product.name }}</h1>
-<p>Only for this model{% if product.template %}. It was made with the template “<bdi>{{ product.template }}</bdi>”, which stays as it is{% endif %}.</p>
+<p>Only for this item. You don't need to change anything here: it is for when the usual way doesn't fit.</p>
 {% if problems %}<div class="notices" role="alert">{% for problem in problems %}<p class="notice notice-error">{% icon "circle-alert" %}<span>{{ problem }}</span></p>{% endfor %}</div>{% endif %}
 <form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="version" value="{{ version }}">
 {% include "inventory/setup_fields.html" %}

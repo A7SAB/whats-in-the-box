@@ -97,10 +97,10 @@ Versions of the application after 1.6.1 also read `"format_version": 2`. Use it 
 
 | Where | Keys |
 | --- | --- |
-| A model | `settings`; `values`, for what is the same for all, such as `{"Material": "PLA"}`; `versions`: a text when one attribute makes versions, otherwise `{"values": {"Size": "S"}, "low_stock_at": 2, "alert_on": false}` |
+| A model | `settings`; `values`, for what is the same for all, such as `{"Material": "PLA"}`; `versions`: a text when one attribute has the level `version`, otherwise `{"values": {"Size": "S"}, "low_stock_at": 2, "alert_on": false}` |
 | `settings` | `tracking` (`label`, `counted`, `pieces`), `comes_back`, `alert` (`on`, and `scope`: `total` or `version`), `conditions`, `attributes`, `batches`, `expiry_days`, `check_days` |
 | An entry of `conditions` | `name`, `meaning` (`fine`, `low`, `none`), `counts` for the low alert, `stops` taking. At most 20, and one must be `fine`. With `label` one must be `none` |
-| An entry of `attributes` | `label`, `kind` (`text`, `number`, `date`, `choice`, `colour`, `yesno`), `level` (`item`, `version`, `piece`), `required`, `warn_days` for a date, `choices`. At most two make versions |
+| An entry of `attributes` | `label`, `kind` (`text`, `number`, `date`, `choice`, `colour`, `yesno`), `level` (`item`, `version`, `piece`), `required` (always ask; `true` for the level `version` if left out), `warn_days` for a date, `choices` |
 | The pack | `attributes`: `label`, `kind`, `choices`, to describe a shared attribute once. `templates`: `name`, and optional `category`, `details`, `low_stock_at`, `settings` with `locks` |
 
 The number to warn at is always `low_stock_at`, never inside `alert`. Quantities never belong in a pack.

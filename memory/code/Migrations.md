@@ -59,6 +59,7 @@ Changes to the database, in the order in which they run. They run by themselves 
 | `0016_modular_items` |  | AddConstraint, AddField, AddIndex, CreateModel, swappable_dependency |
 | `0017_ready_templates` | The templates that a new installation starts with. See inventory/ready_templates.py. | RunPython |
 | `0018_empty_models_to_templates` | Models that nobody ever had become templates. See inventory/upgrade_to_1_7.py. | RunPython |
+| `0019_versions_always_asked` | What makes versions was always asked. Now it can be optional, so what is here says that it isn't. | RunPython |
 
 ## documents
 

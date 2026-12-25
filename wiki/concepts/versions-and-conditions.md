@@ -30,15 +30,15 @@ Green is left out here, to keep the picture small. The inventory keeps an amount
 
 ## Attributes: facts worth knowing
 
-An attribute is a question with a name, such as *Material*, and an answer, such as *PLA*. You choose which attributes a model has. For each, you also say how far one answer reaches:
+An attribute is what the screen calls a **detail**: a question with a name, such as *Material*, and an answer, such as *PLA*. You choose which attributes a model has. For each, you also say how far one answer reaches:
 
 | It is… | What it means | Example |
 | --- | --- | --- |
 | **The same for all of them** | You fill it in once, for the model | Material of the filament |
-| **Makes versions, each with its own count** | Each answer is a version | Color of the filament, size of a glove |
+| **Can differ, each counted apart** | Each answer is a version | Color of the filament, size of a glove |
 | **Different for each piece or amount** | You fill it in for each one | “Warranty until” of a laptop |
 
-An attribute has a kind: text, number, date, a list to choose from, a color, or yes or no. The kind decides what people see in the form. A list is better than a text for everything that repeats, because nobody can then write “Grey” one day and “gray” the next.
+An attribute has a kind: text, number, date, a list to choose from, a color, or yes or no. If you don't choose one, it is a text, so `12m` works. Whatever people typed before is offered as a button the next time, so nobody writes “Grey” one day and “gray” the next. If an attribute was a number, and somebody types `12m`, it becomes a text everywhere. Nothing that was filled in is lost.
 
 **Attributes are shared.** If a model has the attribute “Color”, every other model can use the same one, with the same choices. That is why the catalogue can show everything that is green.
 
@@ -47,9 +47,9 @@ An attribute has a kind: text, number, date, a list to choose from, a color, or 
 
 ## Versions: the same thing in several kinds
 
-A version is one combination of answers: *Red*, or *Blue, M* for a shirt with a color and a size. At most two attributes can make versions.
+A version is one combination of answers: *Red*, or *Blue, M* for a shirt with a color and a size. You can use as many attributes as you need, and leave out the answers that you don't know. One that is **always asked** can't be skipped when somebody adds more.
 
-**Each version has its own count, its own places, and if you like its own alert.** What they share is the model: the name, the brand, the photo and the settings. “PLA filament” is one line in the catalogue, with the names of its versions below it.
+**Each version has its own count, its own places, and if you like its own alert.** What they share is the model: the name, the brand, the photo and the settings. “PLA filament” is one line in the catalogue, with a line for each version below it, which shows what is different.
 
 ### Version, model or piece?
 
@@ -108,7 +108,7 @@ This picture shows the model with all of them:
 
 ## Where the settings come from
 
-You decide these things for a model, on the page [Settings of this model](../inventory/model-settings.md). To avoid doing it again for each new model, there are [templates](../administration/templates.md): a saved set of settings that fills itself in when you add something. The application comes with six.
+You decide these things for a model, on the page [Settings](../inventory/model-settings.md). To avoid doing it again for each new model, there are [templates](../administration/templates.md): a saved set of settings that fills itself in when you add something. The application comes with six.
 
 ```mermaid
 flowchart TD

@@ -5,7 +5,7 @@ from django.test.utils import CaptureQueriesContext
 
 from inventory import services, setups
 from inventory.forms import value_name
-from inventory.models import Attribute, Item, Loan, Product, Template, Variant
+from inventory.models import Attribute, Category, Item, Loan, Product, Template, Variant
 
 from .helpers import CLI, AppTestCase
 
@@ -40,52 +40,62 @@ class ModularPages(AppTestCase):
 
 
 class Adding(ModularPages):
-    def test_the_templates_to_start_from(self):
-        setups.save_template(CLI, name="Own one", category=self.counting, setup={})
-        old = setups.save_template(CLI, name="Old one", setup={})
-        setups.set_template_archived(CLI, old, True)
-        page = self.client.get(f"/items/new/?category={self.counting.pk}")
-        self.assertNotContains(page, "Old one")
-        text = page.content.decode()
-        self.assertLess(text.index("Own one</option>"), text.index("Filament</option>"))
-
-    def test_choosing_a_template_without_javascript(self):
-        setups.save_template(CLI, self.template, details={"manufacturer": "Acme"})
-        page = self.add(fill="template", template=self.template.pk, name="PETG", notes="Typed before",
-                        **{"stock-0-quantity": 7})
-        for text in ("Material", "Color", "Almost empty", 'value="Acme"', 'value="PETG"', "Typed before", 'value="7"',
-                     "a version is at or below", "From the template"):
-            self.assertContains(page, text)
-        self.assertNotContains(page, "field-error")
-        self.assertFalse(Product.objects.exists())
-        # Another template takes the brand of this one away again, but not what was typed.
-        page = self.add(fill="template", template="", filled_from=self.template.pk, manufacturer="Acme", low_stock_at=1)
-        self.assertNotContains(page, 'value="Acme"')
-        self.assertIsNone(page.context["form"]["low_stock_at"].value() or None)
-        page = self.add(fill="template", template="", filled_from=self.template.pk, manufacturer="Other")
-        self.assertContains(page, 'value="Other"')
-
-    def test_saving_with_a_template_whose_questions_were_not_seen(self):
-        self.assertContains(self.add(template=self.template.pk), "Nothing is added yet")
-        self.assertFalse(Product.objects.exists())
-
-    def test_a_template_from_a_link(self):
-        page = self.client.get(f"/items/new/?template={self.template.pk}")
-        self.assertContains(page, f'<option value="{self.template.pk}" selected>')
-        self.assertContains(page, value_name("Material"))
-        self.assertEqual(self.client.get("/items/new/?template=x&model=99999999&version=é").status_code, 200)
-
     def from_template(self, **data):
-        return self.add(**{"template": self.template.pk, "filled_from": self.template.pk, "low_stock_at": 1,
-                           "condition": "unused", value_name("Material"): "PETG", value_name("Color"): "green", **data})
+        return self.add(**{"template": self.template.pk, value_name("Material"): "PETG", value_name("Color"): "green", **data})
 
-    def test_a_new_model_with_a_version(self):
-        response = self.from_template(condition="used", **{"stock-0-quantity": 3})
+    def test_the_first_step_shows_what_there_is_and_what_could_be(self):
+        self.make_item("Zip tie", 4, category=self.counting)
+        services.create_product(CLI, name="Velcro", category=self.counting)
+        setups.save_template(CLI, name="Cable clip", category=self.counting, setup={})
+        old = setups.save_template(CLI, name="Old one", category=self.counting, setup={})
+        setups.set_template_archived(CLI, old, True)
+        self.assertNotContains(self.client.get("/items/new/"), "What are you adding?")
+        page = self.client.get(f"/items/new/?category={self.counting.pk}&place={self.box.pk}")
+        text = page.content.decode()
+        self.assertNotIn("Old one", text)
+        order = [text.index(words) for words in (
+            "In your list already", "Zip tie", "You have <strong>4", "Not in your list yet", "Velcro", "Cable clip")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn(f"place={self.box.pk}", text)
+        for word in ("emplate</", "odel</", "ersion</"):
+            self.assertNotIn(word, text)
+
+    def test_a_name_that_is_there_already_adds_to_it(self):
+        item = self.make_item("Zip tie", 4, category=self.counting)
+        page = self.client.get(f"/items/new/?category={self.counting.pk}&name=ZIP+tie&start=1")
+        self.assertContains(page, "Adding more of")
+        self.assertContains(page, f'name="model" value="{item.product_id}"')
+        page = self.client.get(f"/items/new/?category={self.counting.pk}&name=&start=1")
+        self.assertContains(page, "Type what it is, or choose one below.")
+        self.assertContains(self.client.get(f"/items/new/?category={self.counting.pk}&name=Clip&start=1"),
+                            "Starting something new")
+        self.add(name="zip TIE", **{"stock-0-quantity": 2})
+        self.assertEqual((Product.objects.count(), self.quantity(item)), (1, 6))
+
+    def test_two_with_the_same_name(self):
+        for brand in "AB":
+            services.create_product(CLI, name="Tie", manufacturer=brand, category=self.counting)
+        self.assertContains(self.client.get(f"/items/new/?category={self.counting.pk}&name=tie&start=1"), "more than one")
+        services.save_entry(CLI, Category, self.counting, need_manufacturer="required")
+        page = self.client.get(f"/items/new/?category={self.counting.pk}&name=Tie&start=1")
+        self.assertContains(page, 'name="manufacturer"')
+        self.assertContains(self.add(name="Tie"), "Say the brand.")
+        self.add(name="Tie", manufacturer="C")
+        self.assertEqual(Product.objects.filter(name="Tie").count(), 3)
+
+    def test_a_template_as_a_start(self):
+        page = self.client.get(f"/items/new/?template={self.template.pk}&category={self.counting.pk}")
+        self.assertContains(page, value_name("Material"))
+        self.assertContains(page, 'value="Filament"')
+        self.assertEqual(self.client.get("/items/new/?template=x&model=99999999&version=é").status_code, 200)
+        response = self.from_template(condition="Used", **{"stock-0-quantity": 3})
         item = Item.objects.get()
         self.assertRedirects(response, f"/items/{item.pk}/")
         self.assertEqual((str(item), item.condition, self.quantity(item), item.product.attribute_text, item.product.template),
                          ("PETG, Green", "used", 3, "PETG", self.template))
-        self.assertFalse(Template.objects.filter(name="PETG").exists())  # the same one exists
+        self.from_template(low_stock_at=5, name="ABS")
+        self.assertEqual(Product.objects.get(name="ABS").low_stock_at, 5)
+        self.assertFalse(Template.objects.filter(name__in=["PETG", "ABS"]).exists())  # nobody asked for one
 
     def test_what_is_missing_is_said_at_the_field(self):
         for data, name in ({value_name("Material"): ""}, "Material"), ({value_name("Color"): ""}, "Color"):
@@ -94,84 +104,77 @@ class Adding(ModularPages):
                 self.assertTrue(page.context["form"][value_name(name)].errors)
                 self.assertFalse(Product.objects.exists())
 
-    def test_a_changed_number_is_saved_as_a_template_unless_told_otherwise(self):
-        self.from_template(low_stock_at=5)
-        self.assertEqual(Product.objects.get(name="PETG").low_stock_at, 5)
-        self.assertEqual(Template.objects.get(name="PETG").setup["alert"], {"on": True, "at": 5, "scope": "version"})
-        self.from_template(low_stock_at=6, name="ABS", no_template="on")
-        self.assertFalse(Template.objects.filter(name="ABS").exists())
-
-    def test_settings_of_its_own(self):
-        """“More settings” in the add form, without JavaScript."""
-        page = self.client.get("/items/new/")
-        self.assertContains(page, "More settings")
-        editor = {"setup-shown": "1", "setup-tracking": "counted", "setup-alert_on": "on", "setup-alert_scope": "total",
-                  "filled_from": ""}
-        page = self.add(name="Ladder", **editor, **{"setup-do": "attributes:add", "stock-0-quantity": 2})
-        self.assertContains(page, 'name="setup-attributes-0-label"')
-        self.assertContains(page, 'value="Ladder"')
-        self.assertNotContains(page, "field-error")
-        editor |= {"setup-attributes": "0", "setup-attributes-0-label": "Height", "setup-attributes-0-kind": "number",
-                   "setup-attributes-0-level": "item", "low_stock_at": 1}
-        page = self.add(name="Ladder", **editor, **{"stock-0-quantity": 2})
-        self.assertContains(page, "Nothing is added yet")
-        self.assertContains(page, value_name("Height"))
-        self.assertFalse(Product.objects.exists())
-        self.add(name="Ladder", **editor, **{"stock-0-quantity": 2, value_name("Height"): "3"})
-        product = Product.objects.get()
-        self.assertEqual((product.attribute_text, product.low_stock_at, product.tracking), ("3", 1, "counted"))
-        self.assertEqual(Item.objects.get().stock.get().quantity, 2)
-        self.assertEqual(Template.objects.get(name="Ladder").setup["attributes"][0]["label"], "Height")
-
-    def test_a_mistake_in_the_settings_adds_nothing(self):
-        page = self.add(name="Ladder", **{"setup-shown": "1", "setup-alert_on": "on", "setup-alert_scope": "place",
-                                          "low_stock_at": 2, "filled_from": ""})
-        self.assertContains(page, "Choose the place that the alert is about.")
+    def test_nothing_without_a_place_and_a_number(self):
+        for place, number, words in (("", "", ["Choose where they are.", "Say how many."]),
+                                     (self.shelf.pk, "", ["Say how many."]), ("", 3, ["Choose where they are."]),
+                                     (self.shelf.pk, 0, ["Use a number, such as 3."]),
+                                     (self.shelf.pk, "many", ["Use a number, such as 3."])):
+            page = self.add(notes="Typed before", **{"stock-0-location": place, "stock-0-quantity": number})
+            for text in [*words, "Typed before"]:
+                self.assertContains(page, text)
         self.assertFalse(Product.objects.exists())
 
-    def test_only_a_number_to_warn_at_makes_no_template(self):
+    def test_the_number_to_warn_at(self):
         self.add(name="Ladder", low_stock_at=2)
-        self.assertEqual(Product.objects.get().low_stock_at, 2)
-        self.assertFalse(Template.objects.filter(name="Ladder").exists())
+        product = Product.objects.get()
+        self.assertEqual((product.low_stock_at, product.alert_scope), (2, "total"))
+        self.add(model=product.pk, low_stock_at=5, notes="")
+        product.refresh_from_db()
+        self.assertEqual(product.low_stock_at, 5)
+        self.template = setups.save_template(CLI, self.template, setup={**self.template.setup, "locks": ["alert"]})
+        self.assertNotContains(self.client.get(f"/items/new/?template={self.template.pk}&category={self.counting.pk}"),
+                               'name="low_stock_at"')
+        self.from_template(low_stock_at=9)
+        self.assertEqual(Product.objects.get(name="PETG").low_stock_at, 1)
 
     def test_a_category_with_templates_is_not_deleted(self):
         setups.save_template(CLI, name="Own one", category=self.counting, setup={})
         with self.assertRaisesMessage(ValidationError, "used by templates"):
             services.delete_entry(CLI, self.counting)
 
-    def test_a_locked_number_stays(self):
-        self.template = setups.save_template(CLI, self.template, setup={**self.template.setup, "locks": ["alert"]})
-        self.assertContains(self.client.get(f"/items/new/?template={self.template.pk}"), "The template decides this.")
-        self.from_template(low_stock_at=9)
-        self.assertEqual(Product.objects.get().low_stock_at, 1)
-
-    def test_more_of_an_existing_model(self):
-        product = self.filament(Green=2)
+    def test_more_of_something_with_versions(self):
+        product, color = self.filament(Green=2), value_name("Color")
         page = self.client.get(f"/items/new/?model={product.pk}&version={Variant.objects.get().pk}")
-        self.assertContains(page, f'<option value="{Variant.objects.get().pk}" selected>Green</option>')
-        self.assertNotContains(page, 'value="PLA"')
-        self.assertContains(self.add(model=product.pk), "Choose which version this is.")
-        self.add(model=product.pk, variant=Variant.objects.get().pk, condition="unused")
+        self.assertContains(page, f'name="{color}" value="Green" checked')
+        self.assertContains(self.add(model=product.pk), "Say the color.")
+        self.add(model=product.pk, **{color: "Green"})
         self.assertEqual(self.quantity(Item.objects.get()), 3)
-        self.add(model=product.pk, variant="new", **{value_name("Color"): "Red"})
+        self.add(model=product.pk, **{color: "+", f"o{color[1:]}": "Red"})
         self.assertEqual(sorted(str(i) for i in Item.objects.all()), ["PLA filament, Green", "PLA filament, Red"])
-        other = setups.create_product(CLI, template=self.template, name="Other", category=self.counting,
-                                      values={"Material": "x"})
-        self.add(model=other.pk, variant=Variant.objects.first().pk)
-        self.assertFalse(other.items.exists())
 
     def test_only_a_label(self):
         template = Template.objects.get(name="Consumable")
-        page = self.client.get(f"/items/new/?template={template.pk}")
-        for name in ("stock-0-quantity", "low_stock_at", "unit"):
+        page = self.client.get(f"/items/new/?template={template.pk}&category={self.counting.pk}")
+        for name in ("stock-0-quantity", "low_stock_at"):
             self.assertNotContains(page, f'name="{name}"')
         self.assertContains(page, "Running low")
-        data = {"template": template.pk, "filled_from": template.pk, "stock-0-quantity": ""}
+        data = {"template": template.pk, "stock-0-quantity": ""}
         for name, condition, quantity in ("Soap", "running-low", 1), ("Bags", "none", 0):
-            self.add(name=name, condition=condition, **data)
+            self.add(name=name, condition=condition.replace("-", " "), **data)
             item = Item.objects.get(product__name=name)
             self.assertEqual((item.condition, self.quantity(item)), (condition, quantity))
-            self.assertEqual(item.product.unit, "pcs")
+
+    def test_conditions_of_your_own(self):
+        item = self.make_item("Drill", 4, category=self.counting)
+        self.add(model=item.product_id, condition="+", condition_own="Scratched")
+        self.add(model=item.product_id, condition="To be repaired")
+        found = [(i.condition_label, self.quantity(i)) for i in Item.objects.all()]
+        self.assertEqual({(label["name"], quantity, label["stops"]) for label, quantity in found},
+                         {("Not marked", 4, False), ("Scratched", 1, False), ("To be repaired", 1, True)})
+
+    def test_who_may_not_change_an_item_can_still_add_to_it(self):
+        role = self.standard.role
+        role.capabilities.remove(*role.capabilities.filter(code__in=["items.edit", "catalogue.manage"]))
+        client = self.sign_in(self.standard, self.client_class())
+        item = self.make_item("Drill", 4, category=self.counting)
+        page = client.get(f"/items/new/?model={item.product_id}")
+        for name in ("more-TOTAL_FORMS", "low_stock_at", "condition"):
+            self.assertNotContains(page, f'name="{name}"')
+        page = client.post("/items/new/", {
+            "category": self.counting.pk, "name": "Saw", "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0,
+            "stock-0-location": self.shelf.pk, "stock-0-quantity": 1, "more-TOTAL_FORMS": 1, "more-INITIAL_FORMS": 0,
+            "more-0-label": "Never heard of", "more-0-value": "x"})
+        self.assertContains(page, "add a new name")
 
     def test_batches_and_details_of_pieces(self):
         product = setups.create_product(CLI, category=self.counting, name="Acid", setup={"batches": True, "attributes": [
@@ -260,7 +263,7 @@ class ItemPage(ModularPages):
     def test_choosing_the_version_later(self):
         item = self.make_item("PLA", 3, category=self.counting)
         setups.change_setup(CLI, item.product, {"attributes": [{"label": "Color", "kind": "colour", "level": "version"}]})
-        self.assertContains(self.client.get(f"/items/{item.pk}/"), "which version it is")
+        self.assertContains(self.client.get(f"/items/{item.pk}/"), "what the color is")
         data = {"model": item.product_id, "version": item.version, "name": "PLA", "category": self.counting.pk,
                 "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 1, "stock-0-location": self.shelf.pk, "stock-0-quantity": 4}
         self.client.post(f"/items/{item.pk}/edit/", {**data, value_name("Color"): "Blue"})
@@ -285,7 +288,7 @@ class ModelPage(ModularPages):
         product = self.filament(Green=5, Red=1, Blue=0)
         services.adjust_stock(CLI, Item.objects.get(variant__name="Red"), self.shelf, -1)
         page = self.client.get(f"/models/{product.pk}/")
-        for text in ("Green", "5 pcs", "Do not have", "None added yet", "Material", "Made from the template",
+        for text in ("Green", "5 pcs", "Do not have", "None added yet", "Material",
                      f"/models/{product.pk}/versions/new/", f"model={product.pk}&amp;version="):
             self.assertContains(page, text)
         self.assertEqual({p["version"].name: p["total"] for p in page.context["sections"]}, {"Green": 5, "Red": 0, "Blue": 0})
@@ -310,11 +313,11 @@ class ModelPage(ModularPages):
     def test_add_change_and_delete_a_version(self):
         product = self.filament(Green=1)
         address, color = f"/models/{product.pk}/versions/", value_name("Color")
-        self.assertContains(self.client.post(f"{address}new/", {color: ""}), "Choose or type: Color.")
+        self.assertContains(self.client.post(f"{address}new/", {color: ""}), "Say the color.")
         self.client.post(f"{address}new/", {color: "Red", "low_stock_at": 4, "alert": ""})
         red = Variant.objects.get(name="Red")
         self.assertEqual((red.low_stock_at, red.alert_on), (4, None))
-        self.assertContains(self.client.post(f"{address}{red.pk}/", {color: "Green"}), "exists already")
+        self.assertContains(self.client.post(f"{address}{red.pk}/", {color: "Green"}), "with these details already")
         self.client.post(f"{address}{red.pk}/", {color: "Dark red", "alert": "off"})
         red.refresh_from_db()
         self.assertEqual((red.name, red.low_stock_at, red.alert_on), ("Dark red", None, False))

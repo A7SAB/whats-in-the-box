@@ -126,7 +126,7 @@ def picture(product, extra=""):
 
 @register.simple_tag
 def model_places(product, limit=3):
-    """Where the listed pieces of a model are, added up by place, with the fullest place first."""
+    """Where the listed pieces of an item, or of one line of it, are, added up by place, with the fullest place first."""
     places, lent, personal = {}, 0, 0
     for item in product.shown:
         personal += item.is_personal

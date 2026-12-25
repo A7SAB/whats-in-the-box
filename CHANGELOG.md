@@ -2,9 +2,14 @@
 
 ## Next
 
+- **Adding something is much simpler.** Choose the category, type what it is, say where and how many. The page shows what is in your list already, so you see whether you add more or start something new. Who owns it is asked too, and serial numbers if the category requires them. The rest waits under “More options”.
+- **Details at any time, as many as you like.** Some cables are 2m and others 12m? Select “Add a detail”, and say what the ones you have already are. Each length gets its own count, and you decide if it is always asked. “12m” works, also if Length was a number before.
+- **The catalogue says what is different:** a line for each length or color, with its count and place.
+- **Edit everything on one page:** the name, the details, and the place and quantity of each line.
+- **Fixed:** a forgotten quantity or place left the page without adding anything. Now it says what is missing, and keeps what you typed.
 - **Models you can shape yourself.** Give a model your own attributes, and versions such as colors or sizes, each with its own count. Add your own condition labels, such as “New” or “To be repaired”. Follow a thing by count, piece by piece, or with only a label: there, running low, none.
 - **Better low alerts:** for everything, for each version or for one place. It says “Refill” when there is more somewhere else, and “Buy” when there isn't. Or switch the alert off.
-- **Templates** fill in all of this for a new model. Six are ready-made, a new model's own settings are kept as one, and you can change, clone and lock them under Administration, Templates. Changing a template never changes what was made with it.
+- **Templates** fill in all of this for a new model. Six are ready-made, you can keep the settings of an item as one, and you can change, clone and lock them under Administration, Templates. Changing a template never changes what was made with it.
 - **Needs attention** collects what ran out, runs low, expires, is broken or wasn't checked, with a shopping list.
 - **The catalogue shows only what you really have or had.** Models that nothing was ever added to are under the filter “Never added”.
 - Also new: batches with an expiry date, combining similar models into one, counted things that come back, packs with versions, and new columns in the CSV file.

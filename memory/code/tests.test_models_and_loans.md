@@ -9,7 +9,7 @@ tags: [code/test]
 
 Categories, models and pieces: what is asked for, how pieces are added, found, split and grouped, and lending.
 
-File: `src/tests/test_models_and_loans.py`, 505 lines.
+File: `src/tests/test_models_and_loans.py`, 506 lines.
 
 ## LaptopTestCase
 
@@ -51,7 +51,7 @@ A category where an administrator made everything strict.
 The same things through the browser.
 
 - add five then five more
-- only a name
+- without any
 - problems are explained
 - new category group and location on the way
 - a mistake leaves nothing behind

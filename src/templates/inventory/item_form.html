@@ -2,29 +2,32 @@
 {% block content %}<div class="narrow">
 <h1>Add item</h1>
 {% include "partials/form_errors.html" %}
-{% if asked_more %}<p class="notice notice-info" role="alert">{% icon "circle-alert" %}<span>Nothing is added yet. There are other questions now, so check them and add it again.</span></p>{% endif %}
 {% if not has_locations and not caps|can:"locations.manage" %}<p class="notice notice-info">{% icon "map-pin" %}<span>There are no locations yet, so there is nowhere to put this item. Ask someone who manages locations to create one.</span></p>{% endif %}
-<form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}
+<form method="post" action="{% url 'item_new' %}" class="panel" enctype="multipart/form-data" novalidate data-add-item>{% csrf_token %}
   {# Enter presses the first button of a form. That should be this one. #}
   <button class="visually-hidden" tabindex="-1" aria-hidden="true">Add item</button>
-  <fieldset><legend>Category</legend>{% include "inventory/tiles.html" %}</fieldset>
-  {% if form.new_category %}<fieldset class="create" data-new-category><legend>New category</legend><div class="grid-2">{% field form.new_category %}{% field form.new_category_image "Optional. Shown instead of an icon." %}</div>{% field form.new_category_tracking "You can change this later." %}</fieldset>{% endif %}
-  <div class="field{% if form.model.errors %} has-error{% endif %}" data-models><label for="id_model">Model</label><select name="model" id="id_model"><option value="new">+ New model</option>{% for c, models in form.sections %}<optgroup label="{{ c.name }}" data-category="{{ c.pk }}">{% for m in models %}<option value="{{ m.pk }}" data-place="{{ m.usual_location_id|default:'' }}"{% if form.model.value|stringformat:"s" == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.model_number %} ({{ m.model_number }}){% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
-    <p class="field-help">Do you have this already? Choose it, and only say where the new ones are.</p><button class="btn btn-outline-primary btn-sm" name="fill" value="model" data-fill>Show what this model asks</button>{% for e in form.model.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-  <fieldset data-new-model><legend class="visually-hidden">New model</legend>
-  <div class="field"><label for="id_template">Start from a template <span class="optional">optional</span></label><select name="template" id="id_template"><option value="">No template</option>{% for c, templates in form.template_sections %}<optgroup label="{% if c %}For {{ c.name }}{% else %}For anything{% endif %}"{% if c %} data-category="{{ c.pk }}"{% endif %}>{% for t in templates %}<option value="{{ t.pk }}"{% if form.template.value|stringformat:"s" == t.pk|stringformat:"s" %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</optgroup>{% endfor %}</select>
-    <p class="field-help">It fills in the settings and what to ask. Only a name is needed without one.</p><button class="btn btn-outline-primary btn-sm" name="fill" value="template" data-fill>Use this template</button>{% for e in form.template.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-  {% field form.name %}
-  <div data-needed></div>
-  {% include "inventory/shared_fields.html" %}</fieldset>
-  {% include "inventory/item_asked.html" %}
-  <div data-serials>{% field form.serials "One on each line, or scan them one after the other. You can also do this later." %}</div>
-  {% include "inventory/own_fields.html" %}
-  {% include "inventory/group_fields.html" %}
-  {% include "inventory/owner_fields.html" %}
-  {% field form.notes %}
-  <div data-new-model>{% field form.no_template %}<p class="field-help under-check">Special settings of a new model are kept as a template, so that the next one is quicker.</p></div>
-  <div class="actions"><button class="btn btn-primary">Add item</button>
-    <button class="btn btn-outline-primary" name="another" value="1">Add, then add more</button>
+  {% for key, value in keep.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {% if what.product %}<input type="hidden" name="model" value="{{ what.product.pk }}">{% else %}<input type="hidden" name="category" value="{{ what.category.pk|default:'new' }}">{% if what.template %}<input type="hidden" name="template" value="{{ what.template.pk }}">{% endif %}{% if not ask_name %}<input type="hidden" name="name" value="{{ what.name }}">{% endif %}{% endif %}
+  <div class="chosen">{% if what.category %}{% if what.product %}{% picture what.product "chip-lg" %}{% else %}{% chip what.category "chip-lg" %}{% endif %}{% endif %}<span class="chosen-text"><span class="quiet">{% if what.product and has_some %}Adding more of{% else %}Starting something new{% endif %}</span><b dir="auto">{% if ask_name and not what.template %}In a new category{% else %}{{ what.name }}{% endif %}</b>{% if has_some and not form.by_label %}<span class="quiet">You have {{ total|commas }}{% if kinds %} (<span dir="auto">{{ kinds }}</span>){% endif %}</span>{% endif %}</span>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'item_new' %}?{% if what.category %}category={{ what.category.pk }}&amp;{% endif %}{{ keep_query }}">Change</a></div>
+  {% if form.new_category %}<fieldset class="create"><legend>New category</legend><div class="grid-2">{% field form.new_category %}{% field form.new_category_image "Shown instead of an icon." %}</div>{% field form.new_category_tracking "You can change this later." %}</fieldset>{% endif %}
+  {% if ask_name %}{% field form.name %}{% elif form.name.errors %}{% for e in form.name.errors %}<p class="field-error">{{ e }}</p>{% endfor %}{% endif %}
+  {% if form.needed %}<div class="grid-2">{% for f in form.needed %}{% field f %}{% endfor %}</div>{% endif %}
+  {% for ask in form.asks %}{% include "inventory/ask.html" %}{% endfor %}
+  {% if form.may_detail %}{% include "inventory/detail_rows.html" with some=form.asks thing=what.name %}{% endif %}
+  <fieldset data-rows="stock"><legend>{% if form.by_label %}Where{% else %}Where, and how many{% endif %}</legend>{% include "inventory/stock_fields.html" with first_stays=True %}</fieldset>
+  {% if form.by_label %}{% include "inventory/ask.html" with ask=form.condition_ask %}{% endif %}
+  {% if form.serials and form.serials.field.must %}{% field form.serials "One on each line, or scan them one after the other." %}{% endif %}
+  <fieldset class="field"><legend>Owned by</legend><div class="segments">{% for choice in form.owned %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div></fieldset>
+  <div data-shown-with="owned=other"><div class="grid-2">{% field form.owner_user %}{% field form.owner_person %}</div></div>
+  {% if form.group %}<input type="hidden" name="groups" value="{{ form.group.pk }}"><p class="field-help">It goes in the group “<bdi>{{ form.group }}</bdi>”.</p>{% endif %}
+  <details class="more"{% if form.more_open %} open{% endif %}><summary>More options: {% if not form.by_label %}condition, {% endif %}{% if form.low_stock_at %}low warning, {% endif %}{% if form.serials and not form.serials.field.must %}serial numbers, {% endif %}notes</summary>
+    {% for ask in form.more_asks %}{% include "inventory/ask.html" %}{% endfor %}
+    {% if form.batch %}<div class="grid-2">{% field form.batch %}{% field form.expires %}</div>{% endif %}
+    {% if not form.by_label and form.condition %}{% include "inventory/ask.html" with ask=form.condition_ask %}{% endif %}
+    {% if form.low_stock_at %}{% if form.setup.alert.scope == "place" %}{% field form.low_stock_at "It counts one place, chosen in the settings of this item." %}{% elif form.setup.alert.scope == "total" and what.product.variants.exists %}{% field form.low_stock_at "All of them are counted together." %}{% else %}{% field form.low_stock_at "Each length, color and so on is counted by itself." %}{% endif %}{% endif %}
+    {% if form.serials and not form.serials.field.must %}<div{% if form.new_category %} data-shown-with="new_category_tracking=pieces"{% endif %}>{% field form.serials "One on each line, or scan them one after the other. You can also do this later." %}</div>{% endif %}
+    {% field form.notes %}</details>
+  <div class="actions"><button class="btn btn-primary"><span>Add{% if what.name %}{% if what.product %} to{% endif %} <bdi>{{ what.name }}</bdi>{% else %} item{% endif %}</span></button>
     <a class="btn btn-link" href="{% url 'catalogue' %}">Cancel</a></div>
 </form></div>{% endblock %}

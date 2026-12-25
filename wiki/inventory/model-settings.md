@@ -2,6 +2,8 @@
 
 [Wiki](../README.md) › Manage the inventory
 
+Most things never need this page: a name, a place and a quantity are enough, and [details](adding-items.md#as-many-details-as-you-need) such as a length can be added at any time.
+
 Each model can have its own way to be followed, its own low alert, and its own attributes and condition labels. This page goes through all of them, from the one that you need most to the ones that you may never open. [Versions, attributes and condition labels](../concepts/versions-and-conditions.md) explains the ideas behind them.
 
 **You need** “Edit item details, photos and files”. All roles have it, except View Only.
@@ -9,16 +11,16 @@ Each model can have its own way to be followed, its own low alert, and its own a
 ## Open the settings
 
 1. Open the item or its model.
-2. At the end of the details, select **Settings of this model**.
+2. At the end of the details, select **Settings**.
 3. Change what you need, and select **Save settings**.
 
-The same settings are under **More settings** when you [add something new](adding-items.md).
+The same settings are in every [template](../administration/templates.md).
 
 ![The page Settings of PLA filament, with how to keep track, the low alert, the attributes, and two parts that are closed](../../docs/images/manual-model-settings.png)
 
 - **1** How to keep track.
 - **2** The number at which you want to be told, and what is counted for it.
-- **3** Attributes, condition labels, and the less usual settings. Select a line to open or close it.
+- **3** Details, condition labels, and the less usual settings. Select a line to open or close it.
 - **4** Saves the settings.
 - **5** Saves them, and keeps a copy for the next model like this. See [Templates](../administration/templates.md).
 
@@ -53,16 +55,16 @@ One version can have a number of its own: see [Another number for one version](v
 
 ## Attributes
 
-Open **Attributes**, and select **Add an attribute**.
+On the screen, an attribute is called a **detail**. Open **Details**, and select **Add a detail**.
 
 | Field | What to fill in |
 | --- | --- |
 | **Name** | The question, such as `Material`. While you type, the attributes that exist already are offered. Use the same one if it fits, so that a filter finds both models |
 | **Value** | The answer, if it is the same for all |
-| **It is** | **The same for all of them**, **Makes versions, each with its own count**, or **Different for each piece or amount** |
-| **Kind** | Text, Number, Date, List to choose from, Color, or Yes or no |
+| **It is** | **The same for all of them**, **Can differ, each counted apart**, or **Different for each piece or amount** |
+| **Kind** | Leave it as it is, or choose Text, Number, Date, List to choose from, Color, or Yes or no |
 | **Choices** | For a list or a color: one on each line. To show a color with it, write `Navy = blue` |
-| **Must be filled in** | People can't save without it. Use it rarely |
+| **Always ask this** | Nobody can add more without it |
 | **Warn this many days before** | For a date that isn't the same as others, such as “Warranty until” |
 
 The arrows change the order, and **Remove** takes the attribute off this model. What people had filled in isn't lost: if you add the same attribute again, it is back.
@@ -121,18 +123,19 @@ In all of these cases, nothing is saved.
 
 **What you try:** you remove the attribute “Color” from the filament, or choose **The same for all of them** for it.
 
-**What you see:** ““Color” makes the versions of this model. Delete the versions first.”
+**What you see:** ““Color” is filled in already, so it can't be removed. Empty it everywhere first.”
 
 **Why:** each color has its own count. Without the attribute, the inventory wouldn't know what those counts belong to.
 
-**What to do:** if you don't need the colors, take or move the stock, delete the records, then [the versions](versions.md#remove-a-version), and then the attribute. Usually it is easier to leave it.
+**What to do:** if you only want people to be able to skip it, clear **Always ask this**. If you don't need the colors at all, select **Edit** on the page of the item, empty the color on every line, and then remove the attribute.
+
+The other way round always works: if **The same for all of them** turns into **Can differ, each counted apart**, everything that you have keeps the answer that it had.
 
 ### Other messages
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| “This model has versions already, so “Color” can't change. Delete the versions first.” | Another attribute should make versions too, but the existing versions have no answer for it | Decide this before you add versions. Otherwise make a new model, and [combine](versions.md#combine-models-into-one) them |
-| “At most two attributes can make versions.” | You chose a third | Make it **Different for each piece or amount**, or a model of its own |
+| ““Color” isn't the same for all of them, so this can't change. Empty it everywhere first.” | You chose **The same for all of them**, but there are several colors | Leave it, or empty it first |
 | ““Color” exists already, as “Color”. Use that kind, or choose another name.” | The attribute exists, with another kind. It is shared, so it has one kind everywhere | Choose the kind that the message names at the end, or another name |
 | ““length” is in the list twice.” | Capitals make no difference | Remove one |
 | “Choose the place that the alert is about.” | **One place** is chosen, but no place | Choose it under **Which place** |

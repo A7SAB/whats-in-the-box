@@ -73,12 +73,12 @@ This page lists the messages of the application, in the words that you see on th
 | You entered 3 serial numbers for 2 pieces. | The numbers don't match | Correct one of them |
 | “Cables” is only counted, so it has no serial numbers. | Counted things have none | Clear the field |
 | Serial number is required in “Firewalls”. Enter one for each piece, each on its own line. | The [category](../administration/categories.md#what-people-are-asked-for) asks for it | Fill it in |
-| Nothing is added yet. There are other questions now, so check them and add it again. | Not an error. You chose a template or changed **More settings**, and the form has new fields | Fill them in, and select **Add item** again |
-| Material is required. | The model or template asks for it | Fill it in |
-| Choose which version this is. | The model has colors, sizes or other versions | Choose one, or **+ New version** |
-| Choose or type: Color. | You chose **+ New version**, but not which one | Fill it in |
-| This version exists already. | You gave a version the name of another one | [Move the stock](../inventory/versions.md#rename-a-version) instead |
-| There are still 2 records of this version, so it can't be deleted. | It has a history | Leave it, or delete its records first |
+| “Firewalls” always needs the serial numbers. Enter one on each line. | The same, and you entered none | Fill them in |
+| Choose where they are. Say how many. | A place or a quantity is missing | Fill it in. Everything else that you typed is still there |
+| Say the length. | This [detail](../inventory/adding-items.md#as-many-details-as-you-need) is always asked | Select an answer, or **Another** |
+| “Length” is there already. | You added a detail that this item has | Answer the question above |
+| There is one with these details already. | You gave one the details of another one | [Change it on the page Edit](../inventory/versions.md#correct-a-detail) instead |
+| There are still 2 records of this, so it can't be deleted. | It has a history | Leave it, or delete its records first |
 | You can add up to 200 pieces at a time. | | Add them in several rounds |
 | “FortiGate 60F #1” is one piece, so there can only be 1. Add the others as pieces of their own. | A piece is always one | Use **Add more** on the page of the model |
 | Someone else changed this item while you were editing it. | Two people at the same time. Yours wasn't saved | Open it again, and redo your change |

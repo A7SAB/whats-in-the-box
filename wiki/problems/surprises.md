@@ -60,15 +60,9 @@ You get a warning when the **total** is low. If Box A-01 is empty, but there are
 
 ## The number of one version does nothing
 
-You type **Warn at or below** for the black filament, and no warning comes. The settings of the model say **Everything together**, so only the total counts. The page of the version doesn't mention this.
+You type a number for the black filament, and no warning comes. The settings of the model say **Everything together**, so only the total counts. The page of the version doesn't mention this.
 
 **What to do:** choose **Each version** under **What to count**.
-
-## Adding a version that exists already looks like a success
-
-If you add “Black” and it is there, you see “Added the version “Black”.” Nothing is added, and you don't have it twice.
-
-**What to do:** nothing.
 
 ## A choice that you remove comes back
 
@@ -78,9 +72,9 @@ You take “Pink” out of the choices of the attribute **Color** in one model, 
 
 ## Giving an old record a version can leave two of the same
 
-A record from before the model had versions gets “Black”, and there is another record that is black. The two aren't joined. You then see the same version, with the same condition, twice.
+A record without a color gets “Black”, and there is another record that is black. They are counted together, but on the page of the item, you see two lines under “Black”. Each keeps its own page and printed label.
 
-**What to do:** take the amount out of one of them, add it to the other, and delete the empty one.
+**What to do:** take the amount out of one of them, add it to the other, and delete the empty one. Or leave it: every total is right.
 
 ## A date that makes versions gives no warning
 

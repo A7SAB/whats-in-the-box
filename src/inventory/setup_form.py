@@ -86,14 +86,16 @@ class ConditionRow(Row):
 
 
 class AttributeRow(Row):
-    NEW = {"kind": "text", "level": "item"}
+    NEW = {"kind": "", "level": "item"}
 
     label = forms.CharField(label="Name", max_length=40)
-    kind = _must(forms.ChoiceField(label="Kind", choices=Attribute.Kind.choices))
+    # Empty is for who only chooses a name. Any other answer is what somebody wants, so it stays.
+    kind = _must(forms.ChoiceField(label="Kind", required=False, choices=[
+        ("", "Text, or as it is elsewhere"), *Attribute.Kind.choices]))
     level = _must(forms.ChoiceField(label="It is", choices=ProductAttribute.Level.choices))
     value = forms.CharField(label="Value", max_length=200, required=False)
     choices = forms.CharField(label="Choices", required=False, max_length=20000, widget=forms.Textarea(attrs={"rows": 4}))
-    required = forms.BooleanField(label="Must be filled in", required=False)
+    required = forms.BooleanField(label="Always ask this", required=False)
     warn_days = _number("Warn this many days before", 3650)
 
     def __init__(self, *args, editor, **kwargs):
@@ -122,7 +124,7 @@ class AttributeRow(Row):
     def about(self):
         if not self["label"].value():
             return "What it is"
-        level = {"item": "The same for all", "version": "Makes versions", "piece": "Different for each"}
+        level = {"item": "The same for all", "version": "Can differ, each counted apart", "piece": "Different for each"}
         kind = dict(Attribute.Kind.choices).get(self["kind"].value(), "")
         return f"{level.get(self['level'].value(), 'What it is')}. {kind}"
 
@@ -140,9 +142,7 @@ class AttributeRow(Row):
         attribute = known.get(label.casefold())
         if attribute is None and not self.editor.may_create and not self.locked:
             self.add_error("label", "Your account can't add new attributes. Choose one from the list.")
-        if attribute and data.get("kind") == "text":  # what somebody gets who only chose a name from the list
-            data["kind"] = attribute.kind
-        kind = data.get("kind")
+        kind = data["kind"] = data.get("kind") or (attribute.kind if attribute else "text")
         try:
             data["choices"] = choices_from_text(data.get("choices", ""), kind) if kind in ("choice", "colour") else []
         except ValidationError as exc:

@@ -9,7 +9,7 @@ tags: [code/test]
 
 Adding, seeing and using things that have versions, condition labels, batches, or only a label.
 
-File: `src/tests/test_adding_and_using.py`, 478 lines.
+File: `src/tests/test_adding_and_using.py`, 481 lines.
 
 ## ModularPages
 
@@ -20,20 +20,18 @@ File: `src/tests/test_adding_and_using.py`, 478 lines.
 
 
 
-- the templates to start from
-- choosing a template without javascript
-- saving with a template whose questions were not seen
-- a template from a link
-- a new model with a version
+- the first step shows what there is and what could be
+- a name that is there already adds to it
+- two with the same name
+- a template as a start
 - what is missing is said at the field
-- a changed number is saved as a template unless told otherwise
-- settings of its own
-- a mistake in the settings adds nothing
-- only a number to warn at makes no template
+- nothing without a place and a number
+- the number to warn at
 - a category with templates is not deleted
-- a locked number stays
-- more of an existing model
+- more of something with versions
 - only a label
+- conditions of your own
+- who may not change an item can still add to it
 - batches and details of pieces
 
 ## ItemPage

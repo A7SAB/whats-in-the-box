@@ -9,7 +9,7 @@ tags: [code/test]
 
 No description in the file. 9 functions and classes.
 
-File: `src/tests/test_setups.py`, 347 lines.
+File: `src/tests/test_setups.py`, 346 lines.
 
 ## SetupRules
 

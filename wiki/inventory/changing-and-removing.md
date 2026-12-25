@@ -12,9 +12,11 @@ Some details belong to the model, and others to one piece. If you change the mod
 
 | What you want to change | Where | Affects |
 | --- | --- | --- |
-| Name, brand, numbers, description, category, photo, low-stock warning | On the page of the model, **Edit model** | All pieces |
-| How it is followed, what it warns about, attributes, condition labels | On the page of the model, [**Settings of this model**](model-settings.md) | All of them |
-| A color or a size | On the page of the model, [**Edit** beside the version](versions.md#rename-a-version) | This version |
+| Name, brand, numbers, description, category, photo, low-stock warning | On the page of the model, **Edit** | All pieces |
+| A length, color or size, the place and the quantity | On the page of the model, [**Edit**](#change-everything-on-one-page) | What you change |
+| Which details there are, and which are always asked | On the page of the model, [**Edit**](#change-everything-on-one-page) | All of them |
+| How it is followed, what it warns about, condition labels | On the page of the model, [**Settings**](model-settings.md) | All of them |
+| A color or size, for everything that has it | On the page of the model, [**Edit** beside it](versions.md#correct-a-detail) | This version |
 | How it is now, such as “To be repaired” | On the page of the item, by [selecting the label](quantities-and-moving.md#change-the-condition) | This piece, or some of an amount |
 | Serial number, notes, extra details, groups, owner | On the page of the piece, **Edit** | This piece |
 | The place | [**Move to another location**](quantities-and-moving.md#move-something-to-another-place) | This piece, or an amount |
@@ -23,6 +25,21 @@ Some details belong to the model, and others to one piece. If you change the mod
 If there is only one piece of a model, or if it is only counted, everything is together under **Edit**.
 
 ![The page of a piece, with its details and its history](../../docs/images/manual-piece.png)
+
+## Change everything on one page
+
+On the page of an item that has several lengths, colors or pieces, **Edit** shows all of it:
+
+- **The name**, and the number at which you want to be warned.
+- **Details.** Tick **always ask** for what nobody may skip when they add more. Select **Add a detail** for something new.
+- **What you have.** Every line has its own fields: the details, the location and the quantity. Correct them here, as many as you like, and save once.
+- **Category, photo, brand and more.**
+
+![The page Edit of a cable: its name, the details that are always asked, and a line for each length with its place and quantity](../../docs/images/manual-edit-item.png)
+
+A changed quantity counts as a correction, and a changed location as a move. Both are in the history. With **More about this one** you reach the owner, the serial number and the notes of a line.
+
+If there are more than 60 lines, the rest is on their own pages. If something is wrong, you see “Something isn't right yet. Look at the marked field.”, and nothing is saved until it is right.
 
 ### Two models are really one
 
@@ -46,7 +63,7 @@ If they are really two colors or lengths of the same thing, [combine them](versi
 
 ## Photos and files
 
-- **A photo of the model** belongs under **Edit model**. It shows people what to look for.
+- **A photo of the model** belongs under **Edit**, **Category, photo, brand and more**. It shows people what to look for.
 - **A file of one item** belongs on the page of the item, under **Photos and files**: an invoice, a manual, a photo of damage.
 
 JPEG, PNG, WebP and PDF work. A file can be 10 MB, unless your administrator changed the limit, and an item can have 12. The application removes the place where a photo was taken from the photo.

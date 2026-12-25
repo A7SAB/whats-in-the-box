@@ -9,7 +9,7 @@ tags: [code/test]
 
 The editor for settings, on the page of one model and in templates, and the list of templates.
 
-File: `src/tests/test_setup_pages.py`, 378 lines.
+File: `src/tests/test_setup_pages.py`, 382 lines.
 
 ## EditorCase
 

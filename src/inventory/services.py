@@ -235,7 +235,7 @@ def update_product(actor, product, *, expected_version=None, image=None, remove_
 def _update_product(actor, product, expected_version, image, remove_image, values):
     product = _lock_product(product)
     if expected_version is not None and product.version != expected_version:
-        raise ValidationError("Someone else changed this model while you were editing it. "
+        raise ValidationError("Someone else changed this item while you were editing it. "
                               "Open it again to see their changes, then redo yours.", code="conflict")
     before, category = snapshot(product, PRODUCT_FIELDS), product.category
     for name, value in values.items():
@@ -271,7 +271,7 @@ def _change_category(product, old):
     """The model moves to another category, with everything in it."""
     items = product.items.all()
     if product.serial_rule == Need.REQUIRED:
-        _check_can_be_single(items, "of this model")
+        _check_can_be_single(items, "of this")
     for item in items:
         item.product = product
         _carry_details(item, old.fields.all())
@@ -428,7 +428,7 @@ def _create_item(actor, stock, values, piece=None, number=None):
 
 def _check_variant(item):
     if item.variant and item.variant.product_id != item.product_id:
-        raise ValidationError({"variant": "This version belongs to another model."})
+        raise ValidationError({"variant": "This belongs to another item."})
 
 
 @transaction.atomic
@@ -443,8 +443,9 @@ def add_items(actor, product, *, stock=(), serials=(), **values):
     serials = [s.strip() for s in serials if s.strip()]
     stock = [(place, _quantity(quantity)) for place, quantity in stock]
     amount = sum(quantity for _, quantity in stock)
-    if values.get("variant") is None and product.own_attributes("version"):
-        raise ValidationError({"variant": f"Choose which version of “{product}” this is."})
+    if values.get("variant") is None and any(own.required for own in product.own_attributes("version")):
+        raise ValidationError({"variant": f"Say which “{product}” this is: "
+                                          f"{', '.join(o.label for o in product.own_attributes('version') if o.required)}."})
     if not product.by_piece:
         if serials:
             raise ValidationError({"serials": f"“{product.category}” is only counted, so it has no serial numbers."})

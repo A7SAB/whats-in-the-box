@@ -62,9 +62,12 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 
 ## inventory
 
+- [inventory.adding](inventory.adding.md): The page “Add item”. First somebody says what it is: something from the list, or something new. Then the page asks only for what is always asked about that, where it is and how many. Everything else is folded away.
 - [inventory.alerts](inventory.alerts.md): What runs low, and what else needs attention. Nothing here changes anything.
+- [inventory.always_asked](inventory.always_asked.md): Attributes that make versions had to be filled in for every version. Now that is a choice, so the ones that are here already say so. For the migration, and for a backup that was made before it.
 - [inventory.attention](inventory.attention.md): The page “Needs attention”: what runs low, ran out, expires, can't be used or wasn't checked. It changes nothing.
 - [inventory.csv_io](inventory.csv_io.md): CSV import and export.
+- [inventory.editing](inventory.editing.md): The page “Edit” of an item: its name, which details are asked, and what there is of it, all in one place.
 - [inventory.forms](inventory.forms.md): no description in the file
 - [inventory.icons](inventory.icons.md): Lucide icons, all of them in static/icons.svg.
 - [inventory.models](inventory.models.md): no description in the file
@@ -112,6 +115,7 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 - [tests.test_attention](tests.test_attention.md)
 - [tests.test_auth](tests.test_auth.md)
 - [tests.test_data_in_and_out](tests.test_data_in_and_out.md)
+- [tests.test_details](tests.test_details.md)
 - [tests.test_documents](tests.test_documents.md)
 - [tests.test_inventory](tests.test_inventory.md)
 - [tests.test_labels_in_public](tests.test_labels_in_public.md)

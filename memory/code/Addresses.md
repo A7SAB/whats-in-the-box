@@ -71,7 +71,7 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/manage/locations/add-boxes/` | `add_numbered` | [inventory.scan](inventory.scan.md) `add_numbered` | Standard users and managers |
 | `/items/` | `catalogue` | [inventory.views](inventory.views.md) `catalogue` | Everybody signed in |
 | `/attention/` | `attention` | [inventory.attention](inventory.attention.md) `attention` | Everybody signed in |
-| `/items/new/` | `item_new` | [inventory.views](inventory.views.md) `item_new` | Standard users and managers |
+| `/items/new/` | `item_new` | [inventory.adding](inventory.adding.md) `item_new` | Standard users and managers |
 | `/i/<int:pk>` | `item_short` | [inventory.views](inventory.views.md) `item_short` | Everybody signed in |
 | `/i/<int:pk>-<slug:code>` | `item_public` | [inventory.scan](inventory.scan.md) `item_public` | Without signing in |
 | `/loans/` | `loans` | [inventory.views](inventory.views.md) `loans` | Everybody signed in |
@@ -84,7 +84,7 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/items/<int:pk>/take-over/` | `item_take_over` | [inventory.views](inventory.views.md) `item_take_over` | Standard users and managers |
 | `/categories/<int:pk>/picture/` | `category_image` | [inventory.views](inventory.views.md) `category_image` | Everybody signed in |
 | `/models/<int:pk>/` | `model` | [inventory.views](inventory.views.md) `model_detail` | Everybody signed in |
-| `/models/<int:pk>/edit/` | `model_edit` | [inventory.views](inventory.views.md) `model_edit` | Standard users and managers |
+| `/models/<int:pk>/edit/` | `model_edit` | [inventory.editing](inventory.editing.md) `model_edit` | Standard users and managers |
 | `/models/<int:pk>/serials/` | `model_serials` | [inventory.views](inventory.views.md) `model_serials` | Standard users and managers |
 | `/models/<int:pk>/versions/new/` | `version_new` | [inventory.views](inventory.views.md) `version_form` | Standard users and managers |
 | `/models/<int:pk>/versions/<int:version>/` | `version_edit` | [inventory.views](inventory.views.md) `version_form` | Standard users and managers |

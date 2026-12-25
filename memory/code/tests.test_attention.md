@@ -9,7 +9,7 @@ tags: [code/test]
 
 Finding things, what needs attention, the shopping list, and what reports say about versions and conditions.
 
-File: `src/tests/test_attention.py`, 339 lines.
+File: `src/tests/test_attention.py`, 340 lines.
 
 ## Stocked
 

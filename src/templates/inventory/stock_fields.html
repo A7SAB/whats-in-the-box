@@ -1,6 +1,6 @@
 {{ stock.management_form }}
     {% for error in stock.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-    {% for row in stock %}{% include "inventory/stock_row.html" %}{% endfor %}
+    {% for row in stock %}{% if first_stays and forloop.first %}{% include "inventory/stock_row.html" with fixed=True %}{% else %}{% include "inventory/stock_row.html" %}{% endif %}{% endfor %}
     <template>{% include "inventory/stock_row.html" with row=stock.empty_form %}</template>
     <button type="button" class="btn btn-outline-primary btn-sm needs-js" data-add-row hidden>{% icon "plus" %} Another location</button>
     {% include "partials/place_names.html" %}

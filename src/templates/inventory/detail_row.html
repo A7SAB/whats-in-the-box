@@ -1,0 +1,4 @@
+<div class="detail-row" data-detail><div class="grid-2">{% field row.label %}{% if row.value %}{% field row.value %}{% elif has_some %}<div class="field"><label for="{{ row.old.id_for_label }}">For the ones you have already <span class="optional">optional</span></label>{{ row.old }}</div>{% endif %}</div>
+<label class="form-check">{{ row.always }} <span>Always ask this{% if thing %} for <bdi>{{ thing }}</bdi>{% endif %}, and don't let anyone skip it</span></label>
+{% if row.value and has_some %}<div class="field"><label for="{{ row.old.id_for_label }}">{% if total %}The {{ total|commas }} you have already{% else %}The ones you have already{% endif %} <span class="optional">optional</span></label>{{ row.old }}</div>{% endif %}
+<button type="button" class="link-button needs-js" data-drop-detail hidden>Remove this detail</button></div>

@@ -1,4 +1,6 @@
 """Finding items and models. Every word must match somewhere, and every filter must hold."""
+from dataclasses import dataclass
+
 from django.db.models import (
     Case,
     Count,
@@ -16,15 +18,18 @@ from django.db.models import (
 )
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce, Lower
+from django.urls import reverse
 
 from .alerts import at_hand, find_alerts
 from .models import Attribute, Item, Loan, Need, Product, ProductAttribute, Stock, Variant, show_value
+from .places import natural
 
 MODEL_TEXT = ["name", "manufacturer", "model_number", "part_number", "description", "attribute_text", "category__name"]
 ITEM_TEXT = ["serial_number", "extra_text", "variant__name", "notes", "owner_name"]
 CANT_USE = ":stops"  # the filter for every condition label that stops people from taking
 # With one of these, only what is really there can match.
 PIECE_FILTERS = ("group", "location", "room", "serial", "condition", "attribute", "archived")
+MAX_LINES = 12  # kinds of one item in the catalogue
 MAX_VALUES = 100  # of one attribute, in the filter
 SORTS = {
     "name": [Lower("name")],
@@ -185,9 +190,9 @@ def models_without(filters):
 
 def with_pieces(models, filters):
     """Fetch the matching pieces with their places and loans, as `shown` on every model."""
-    return models.prefetch_related(Prefetch("items", find_items(**filters).order_by("number", "pk").prefetch_related(
-        "stock__location", "groups", Prefetch("loans", Loan.objects.open().select_related("holder"),
-                                             to_attr="open_loans")), to_attr="shown"))
+    pieces = find_items(**filters).order_by("number", "pk").prefetch_related("stock__location", "groups", Prefetch(
+        "loans", Loan.objects.open().select_related("holder"), to_attr="open_loans"))
+    return models.prefetch_related("attributes__attribute", Prefetch("items", pieces, to_attr="shown"))
 
 
 # --- What the filters offer ---------------------------------------------------------
@@ -262,6 +267,61 @@ def none_label(product):
     return (product.condition(product.first_condition("none")) or {"name": "We don't have this"})["name"]
 
 
+def facts_of(product, variant):
+    """[(“Length”, “1m”)]: what makes this one different. What is always asked is there too when nobody knows it."""
+    values = variant.values if variant else {}
+    return [(own.label, own.show(values.get(own.key) or "")) for own in product.own_attributes("version")
+            if values.get(own.key) or own.required]
+
+
+@dataclass
+class Line:
+    """One kind of an item in the catalogue, such as the black ones of 1m. `shown` is for `model_places`."""
+
+    facts: list
+    shown: list
+    url: str
+    alert: object = None
+    none: str = ""
+
+    @property
+    def name(self):
+        return ", ".join(value or "not known" for _, value in self.facts) or "no details"
+
+    @property
+    def ids(self):
+        return ",".join(str(item.pk) for item in self.shown)
+
+    @property
+    def total(self):
+        return sum(item.amount for item in self.shown if not item.is_personal)
+
+    @property
+    def label(self):
+        return ", ".join(dict.fromkeys(item.now["name"] for item in self.shown if item.now))
+
+    @property
+    def specials(self):
+        """How some of these are, when that isn't as usual. With only a label, that label says it."""
+        return [] if self.shown[0].product.by_label else list(dict.fromkeys(
+            item.special["name"] for item in self.shown if item.special and item.amount))
+
+
+def _add_lines(model, alerts):
+    """Things with the same name that differ in something are each on a line of their own, which says in what."""
+    model.lines, model.more_lines, kinds = [], 0, {}
+    if not model.own_attributes("version"):
+        return
+    for item in model.shown:
+        kinds.setdefault(item.variant, []).append(item)
+    low = {alert.variant: alert for alert in alerts if alert.variant and not alert.none}
+    lines = [Line(facts_of(model, variant), items,
+                  reverse("item", args=[items[0].pk]) if len(items) == 1 else reverse("model", args=[model.pk]),
+                  low.get(variant), none_label(model)) for variant, items in kinds.items()]
+    lines.sort(key=lambda line: natural(line.name))
+    model.lines, model.more_lines = lines[:MAX_LINES], max(0, len(lines) - MAX_LINES)
+
+
 def add_facts(models, alerts):
     """Say in a few words what is special about each model of `with_pieces`: its versions, conditions and warnings."""
     warnings = {}
@@ -291,6 +351,8 @@ def add_facts(models, alerts):
         model.versions = sorted(name for name, here in versions.items() if here)
         model.missing = sorted(name for name, here in versions.items() if not here)
         model.missing_count = len(model.missing)
+        model.same_for_all = [own for own in model.own_attributes("item") if own.value][:4]
+        _add_lines(model, warnings.get(model.pk, []))
 
 
 def _by_relevance(rows, text, prefix=""):

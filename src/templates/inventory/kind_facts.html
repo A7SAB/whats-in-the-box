@@ -1,0 +1,2 @@
+{# What makes one kind of an item different: “Length 1m  Color Black”. What nobody filled in is said too. #}
+{% for label, value in facts %}<span class="fact"><span class="quiet">{{ label }}</span> {% if value %}<strong dir="auto">{{ value }}</strong>{% else %}<span class="quiet">not known</span>{% endif %}</span>{% if not forloop.last %} {% endif %}{% empty %}<span class="quiet">No details</span>{% endfor %}

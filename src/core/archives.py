@@ -37,6 +37,7 @@ from accounts.models import Capability, RecoveryCode, Role, User
 from audit.log import record
 from audit.models import AuditEvent
 from inventory import csv_io
+from inventory.always_asked import ask_always
 from inventory.models import (
     Attachment,
     Attribute,
@@ -70,6 +71,7 @@ MODELS = [Pack, Logo, Category, CategoryField, Group, Location, Attribute, Templ
 STORED_FILE = re.compile(r"attachments/[0-9a-f]{32}\Z")
 # An archive names the migrations that its inventory had. Without these it still needs the same steps.
 READY_TEMPLATES, EMPTY_TO_TEMPLATES = "0017_ready_templates", "0018_empty_models_to_templates"
+ALWAYS_ASKED = "0019_versions_always_asked"
 CONTENT_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 INCOMPLETE = "This archive is incomplete, so it can't be brought up to date."
 MAX_UNPACKED = 4 * 1024**3
@@ -249,6 +251,8 @@ def restore_inventory(actor, path):
             _replace_rows(rows, people, renamed)
             SiteSettings.objects.update(unsorted_group=Group.objects.filter(pk=manifest.get("unsorted_group")).first())
             _reset_numbering()
+            if ALWAYS_ASKED not in done:
+                ask_always(ProductAttribute, Template)
             if READY_TEMPLATES not in done:
                 add_ready(Attribute, Template)
             for saved in SavedFilter.objects.filter(query__contains="model=") if gone else []:

@@ -31,7 +31,7 @@ File: `src/core/templatetags/ui.py`, 171 lines.
 | `chip(category, extra='')` | A category's picture, or its icon on its colour when it has none. |  | 100 |
 | `logo(pk, extra='')` |  |  | 112 |
 | `picture(product, extra='')` | The photo of a model, or else the picture of its category. |  | 118 |
-| `model_places(product, limit=3)` | Where the listed pieces of a model are, added up by place, with the fullest place first. |  | 128 |
+| `model_places(product, limit=3)` | Where the listed pieces of an item, or of one line of it, are, added up by place, with the fullest place first. |  | 128 |
 | `holder_of(context, loan)` | Who has it, or nothing for people who may not know. Every page that shows a name goes through here. |  | 143 |
 | `state(item)` | One piece in a word or two. |  | 149 |
 | `must_fill(category)` | What people have to fill in besides the name, or nothing. |  | 159 |

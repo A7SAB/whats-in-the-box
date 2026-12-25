@@ -325,7 +325,8 @@ class Owned(WhoHasWhat):
 
     def test_registering_your_own(self):
         self.sign_in(self.standard)
-        self.assertContains(self.client.get("/items/new/?mine=1"), "Owned by")
+        self.assertContains(self.client.get(f"/items/new/?mine=1&category={self.category.pk}&name=Bag&start=1"),
+                            "Owned by")
         item = self.mine()
         self.assertEqual((item.owner_name, Product.objects.with_totals().get().total), (self.standard.display_name, 0))
         page = self.client.get("/mine/")

@@ -35,15 +35,11 @@ When somebody adds something, the settings are copied into the new model. After 
 
 To change a model that exists, open [its own settings](../inventory/model-settings.md).
 
-## Templates that make themselves
+## Make one from something you have
 
-If somebody chooses special settings for a new model, those settings also become a template, with the name of the model. So the second one of its kind is quick to add.
+Under the settings of a model, **Save these settings as a template** keeps a copy for the next thing like it. If there is nothing new to save, you see “No new template was needed: there is one with these settings, or everything is as usual.”
 
-- Nothing is made if the same settings exist already, or if only the number to warn at is special.
-- The person can tick **Don't make a template** while adding it.
-- On the page of the settings of a model, **Save these settings as a template** does the same for a model that you already have. If there is nothing new to save, you see “No new template was needed: there is one with these settings, or everything is as usual.”
-
-After a few months there may be more than you need. Go through the list, give the good ones a clear name, and delete the rest.
+Adding something doesn't make a template. A name with a few details needs none, because the item itself remembers what to ask.
 
 ## Make or change a template
 

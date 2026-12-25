@@ -373,7 +373,6 @@ class NewerPacks(AppTestCase):
                 (self.settings(conditions=[{"name": "A", "meaning": "none"}]), "At least one condition label"),
                 (self.settings(conditions=[{"name": f"L{n}"} for n in range(21)]), "The most is 20"),
                 (self.settings(attributes=[{"label": "Size", "kind": "number", "level": "version"}]), "is of the kind choice"),
-                (self.settings(attributes=[{"label": x, "level": "version"} for x in ("Size", "B", "C")]), "At most two"),
                 (self.settings(attributes=[{"label": "Size", "warn_days": 3}]), "only for a date"),
                 (self.problems(models=self.model(values={})), "models 1.values: “Material” must be filled in"),
                 (self.problems(models=self.model(values={"Material": "x", "Size": "S"})), "“Size” isn't known here"),
@@ -740,7 +739,7 @@ class CommandLine(AppTestCase):
         self.assertIn("Almost empty", self.ctl("item", "condition", str(item.pk), "almost empty", "--quantity", "1"))
         self.assertIn("Store, Box", self.ctl("item", "show", str(Item.objects.get(
             variant__name="White", condition="almost-empty").pk)))
-        for args, message in (((*add, "--quantity", "1"), "Choose which version"),
+        for args, message in (((*add, "--quantity", "1"), "Say which"),
                               (("item", "condition", str(item.pk), "Lost"), "has no condition label Lost. It has: Unused")):
             with self.assertRaisesMessage(CommandError, message):
                 self.ctl(*args)

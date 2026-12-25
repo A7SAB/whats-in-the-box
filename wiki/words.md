@@ -8,7 +8,7 @@ Each term of the inventory in one or two sentences. The links lead to the full e
 | --- | --- |
 | **Administrative access** | An account with at least one permission from the area Administration, such as reading the audit log. Inventory Managers have it too |
 | **Archive** | To hide something without losing it. You can restore it. See [Archive or delete?](inventory/changing-and-removing.md#archive-or-delete) |
-| **Attribute** | A fact worth knowing about a model, such as Material or Color. You choose which ones it has. See [Versions, attributes and condition labels](concepts/versions-and-conditions.md) |
+| **Attribute** | On the screen: **detail**. A fact worth knowing about a model, such as Material or Color. You choose which ones it has. See [Versions, attributes and condition labels](concepts/versions-and-conditions.md) |
 | **Audit log** | The list of who changed what, and when. Nobody can change it. See [Audit log](administration/audit-log.md) |
 | **Available** | It is in its place, and you can take it |
 | **Batch** | A part of the stock that arrived together and has its own expiry date. See [Batches](concepts/versions-and-conditions.md#batches-the-same-thing-with-different-dates) |
@@ -27,7 +27,7 @@ Each term of the inventory in one or two sentences. The links lead to the full e
 | **Item** | The general word for a piece or a counted item |
 | **Label** | Two things have this name: the printed sticker with a QR code, and a condition label, which is a word such as “Running low” |
 | **Location, place** | Where things are: a room, a cabinet in it, or a box in that. See [How locations work](concepts/locations.md) |
-| **Model** | What identical things have in common: the name, brand, model number and photo. In the database, it is called *product* |
+| **Model** | On the screen: **item**. What identical things have in common: the name, brand, model number and photo. In the database, it is called *product* |
 | **Needs attention** | The page that collects what to buy, refill, repair or check. See [What needs attention](inventory/needs-attention.md) |
 | **Pack** | A file with ready-made categories, templates, models, groups, places or logos. See [Packs and logos](administration/packs.md) |
 | **Permission** | Allows one kind of action, such as printing labels. See [Permissions](reference/permissions.md) |

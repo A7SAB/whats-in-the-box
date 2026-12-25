@@ -40,7 +40,7 @@ An account with at least one permission from **Administration** has *administrat
 | --- | --- | --- |
 | Put, take and check by scanning a QR label | `boxes.use` | **Put**, **Take**, **Check** and **Undo** on the page of a place. Taking, returning and passing on from the page of an item |
 | Add items | `items.add` | **Add item**, **Add more**, **Put in as new**, **Register something of mine**. Adding files to an item |
-| Edit item details, photos and files | `items.edit` | **Edit**, **Edit model**, **Settings of this model**, **Add a version**, **Fill in serial numbers**, putting things in groups, adding and removing files. Together with the permission to archive and delete also **Combine similar models** |
+| Edit item details, photos and files | `items.edit` | **Edit**, **Settings**, **List one that you don't have yet**, **Fill in serial numbers**, putting things in groups, adding and removing files. Together with the permission to archive and delete also **Combine with similar items** |
 | Change quantities and move stock | `stock.update` | **Take** and **Add** on the page of a counted item, changing its condition, **Move to another location**, **Split into pieces**. Also taking, returning and passing on |
 | Archive and delete items | `items.delete` | **Archive**, **Restore** and **Delete** for items and models |
 | Import from CSV | `inventory.import` | **Import**. Creating missing categories and places also needs the permission for those |

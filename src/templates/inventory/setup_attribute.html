@@ -6,4 +6,4 @@
 <div data-when="{{ row.kind.html_name }}=date">{% field row.warn_days %}</div>
 {% field row.required %}</details>
 {% if row.value %}<datalist id="{{ row.prefix }}-known">{% for name in row.suggestions %}<option value="{{ name }}">{% endfor %}</datalist>{% endif %}
-{% include "inventory/setup_tools.html" with name=row.label.value|default:"this attribute" %}</li>
+{% include "inventory/setup_tools.html" with name=row.label.value|default:"this detail" %}</li>

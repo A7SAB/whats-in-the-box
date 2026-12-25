@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% block title %}{% if version %}{{ version }}{% else %}Add a version{% endif %}{% endblock %}
+{% extends "base.html" %}{% block title %}{% if version %}{{ version }}{% else %}One that you don't have yet{% endif %}{% endblock %}
 {% block content %}<div class="narrow">
 <nav class="crumbs"><a href="{% url 'model' product.pk %}" dir="auto">{{ product.name }}</a></nav>
-<h1 dir="auto">{% if version %}Edit {{ version }}{% else %}Add a version{% endif %}</h1>
+<h1 dir="auto">{% if version %}Edit {{ version }}{% else %}One that you don't have yet{% endif %}</h1>
 {% include "partials/form_errors.html" %}
 <form method="post" class="panel" novalidate>{% csrf_token %}<div class="grid-2">{% for f in form.value_fields %}{% field f %}{% endfor %}</div>
-  {% if form.low_stock_at or form.alert %}<div class="grid-2">{% if form.low_stock_at %}{% field form.low_stock_at "Only for this version. Leave it empty to follow the model." %}{% endif %}{% if form.alert %}{% field form.alert %}{% endif %}</div>{% endif %}
-  {% if form.locked %}<p class="quiet">The template decides about the low alert.</p>{% endif %}
-  <div class="actions"><button class="btn btn-primary">{% if version %}Save version{% else %}Add version{% endif %}</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div></form>
-{% if version and caps|can:"items.delete" %}{% if records %}<p class="quiet">There {{ records|pluralize:"is,are" }} still {{ records }} record{{ records|pluralize }} of this version, so it can't be deleted.</p>{% else %}<form method="post" action="{% url 'version_delete' product.pk version.pk %}">{% csrf_token %}<button class="btn btn-outline-danger">{% icon "trash-2" %} Delete this version</button></form>{% endif %}{% endif %}
+  {% if form.low_stock_at or form.alert %}<div class="grid-2">{% if form.low_stock_at %}{% field form.low_stock_at "Only for this one. Leave it empty to do the same as for the others." %}{% endif %}{% if form.alert %}{% field form.alert %}{% endif %}</div>{% endif %}
+  {% if form.locked %}<p class="quiet">Only who manages templates can change the low warning.</p>{% endif %}
+  <div class="actions"><button class="btn btn-primary">{% if version %}Save{% else %}Add it to the list{% endif %}</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div></form>
+{% if version and caps|can:"items.delete" %}{% if records %}<p class="quiet">There {{ records|pluralize:"is,are" }} still {{ records }} record{{ records|pluralize }} of this, so it can't be deleted.</p>{% else %}<form method="post" action="{% url 'version_delete' product.pk version.pk %}">{% csrf_token %}<button class="btn btn-outline-danger">{% icon "trash-2" %} Delete this</button></form>{% endif %}{% endif %}
 </div>{% endblock %}

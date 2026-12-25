@@ -1,3 +1,3 @@
 <div class="stock-row{% if not row.quantity %} only-places{% endif %}"><div class="field{% if row.location.errors %} has-error{% endif %}"><label for="{{ row.location.id_for_label }}">Location</label>{{ row.location }}{% if row.new_room %}<div class="create" data-shown-for="{{ row.location.id_for_label }}">{% field row.new_room %}{% field row.new_cabinet %}{% field row.new_spot %}</div>{% endif %}{% for e in row.location.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
 {% if row.quantity %}<div class="field{% if row.quantity.errors %} has-error{% endif %}"><label for="{{ row.quantity.id_for_label }}">Quantity</label>{{ row.quantity }}{% for e in row.quantity.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>{% endif %}
-<label class="remove-row">{{ row.DELETE }} Remove</label></div>
+{% if not fixed %}<label class="remove-row">{{ row.DELETE }} Remove</label>{% endif %}</div>

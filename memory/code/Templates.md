@@ -31,31 +31,35 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `documents/sent.html` | `base.html` |  | [documents.views](documents.views.md) |
 | `documents/shopping.html` | `base.html` | `documents/preview.html`, `documents/send_panel.html` | [documents.views](documents.views.md) |
 | `error.html` | `auth/frame.html` |  | [core.views](core.views.md) |
+| `inventory/ask.html` |  |  |  |
 | `inventory/attention.html` | `base.html` | `inventory/attention_what.html`, `inventory/where.html`, `partials/tag.html` | [inventory.attention](inventory.attention.md) |
 | `inventory/attention_what.html` |  |  |  |
 | `inventory/bulk_groups.html` | `base.html` | `partials/form_errors.html` | [inventory.views](inventory.views.md) |
-| `inventory/catalogue.html` | `base.html` | `inventory/piece_facts.html`, `inventory/sort_head.html`, `inventory/where.html`, `partials/pages.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `inventory/catalogue.html` | `base.html` | `inventory/kind_facts.html`, `inventory/piece_facts.html`, `inventory/sort_head.html`, `inventory/where.html`, `partials/pages.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `inventory/detail_row.html` |  |  |  |
+| `inventory/detail_rows.html` |  | `inventory/detail_row.html` |  |
 | `inventory/given.html` | `base.html` | `inventory/loan_row.html` | [inventory.views](inventory.views.md) |
 | `inventory/group_fields.html` |  |  |  |
 | `inventory/import.html` | `base.html` |  | [inventory.views](inventory.views.md) |
 | `inventory/item.html` | `base.html` | `inventory/item_alert.html`, `inventory/item_condition.html`, `inventory/item_labels.html`, `inventory/loan_row.html`, `inventory/model_facts.html`, `inventory/model_links.html`, `manage/events.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
 | `inventory/item_alert.html` |  |  |  |
-| `inventory/item_asked.html` |  | `inventory/item_own.html`, `inventory/setup_fields.html`, `inventory/stock_fields.html` |  |
 | `inventory/item_condition.html` |  |  |  |
 | `inventory/item_delete.html` | `base.html` |  | [inventory.views](inventory.views.md) |
 | `inventory/item_edit.html` | `base.html` | `inventory/group_fields.html`, `inventory/item_condition.html`, `inventory/item_own.html`, `inventory/own_fields.html`, `inventory/owner_fields.html`, `inventory/shared_fields.html`, `inventory/stock_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
-| `inventory/item_form.html` | `base.html` | `inventory/group_fields.html`, `inventory/item_asked.html`, `inventory/own_fields.html`, `inventory/owner_fields.html`, `inventory/shared_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/item_form.html` | `base.html` | `inventory/ask.html`, `inventory/detail_rows.html`, `inventory/stock_fields.html`, `partials/form_errors.html` | [inventory.adding](inventory.adding.md) |
 | `inventory/item_labels.html` |  |  |  |
 | `inventory/item_own.html` |  |  |  |
+| `inventory/item_pick.html` | `base.html` |  | [inventory.adding](inventory.adding.md) |
+| `inventory/kind_facts.html` |  |  |  |
 | `inventory/loan_buttons.html` |  |  |  |
 | `inventory/loan_row.html` |  | `inventory/loan_buttons.html`, `partials/tag.html` |  |
 | `inventory/loans.html` | `base.html` | `inventory/loan_row.html` | [inventory.views](inventory.views.md) |
 | `inventory/mine.html` | `base.html` | `inventory/loan_row.html`, `inventory/where.html` | [inventory.views](inventory.views.md) |
-| `inventory/model.html` | `base.html` | `inventory/item_alert.html`, `inventory/item_condition.html`, `inventory/model_facts.html`, `inventory/model_links.html`, `inventory/piece_facts.html`, `inventory/where.html`, `manage/events.html` | [inventory.views](inventory.views.md) |
+| `inventory/model.html` | `base.html` | `inventory/item_alert.html`, `inventory/item_condition.html`, `inventory/kind_facts.html`, `inventory/model_facts.html`, `inventory/model_links.html`, `inventory/piece_facts.html`, `inventory/where.html`, `manage/events.html` | [inventory.views](inventory.views.md) |
 | `inventory/model_combine.html` | `base.html` |  | [inventory.views](inventory.views.md) |
 | `inventory/model_delete.html` | `base.html` |  | [inventory.views](inventory.views.md) |
 | `inventory/model_facts.html` |  |  |  |
-| `inventory/model_form.html` | `base.html` | `inventory/shared_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/model_form.html` | `base.html` | `inventory/detail_rows.html`, `inventory/shared_fields.html`, `inventory/tiles.html`, `partials/form_errors.html` | [inventory.editing](inventory.editing.md) |
 | `inventory/model_links.html` |  |  |  |
 | `inventory/model_serials.html` | `base.html` |  | [inventory.views](inventory.views.md) |
 | `inventory/model_setup.html` | `base.html` | `inventory/setup_fields.html` | [inventory.template_views](inventory.template_views.md) |

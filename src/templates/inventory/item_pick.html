@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Add item{% endblock %}
+{# Everything here is a link or a button, so it works without JavaScript. The script only shortens the lists while typing. #}
+{% block content %}<div class="narrow">
+<h1>Add item</h1>
+<div class="panel">
+  {% if what.problem and not what.category %}<p class="field-error" role="alert">{{ what.problem }}</p>{% endif %}
+  <fieldset><legend>Category</legend><div class="tiles">
+    {% if may_create %}<a class="tile" href="?category=new&amp;name={{ what.name|urlencode }}&amp;{{ keep_query }}"><span class="tile-card"><span class="chip chip-lg chip-new">{% icon "plus" %}</span><span>New category</span></span></a>{% endif %}
+    {% for c in categories %}<a class="tile" href="?category={{ c.pk }}&amp;name={{ what.name|urlencode }}&amp;{{ keep_query }}"{% if c == what.category %} aria-current="true"{% endif %}><span class="tile-card">{% chip c "chip-lg" %}<span dir="auto">{{ c.name }}</span></span></a>{% endfor %}</div>
+    {% if not categories and not may_create %}<p>There are no categories yet. Ask someone who manages them to add one.</p>{% endif %}</fieldset>
+  {% if what.category %}<form method="get" data-pick-item>
+    <input type="hidden" name="category" value="{{ what.category.pk }}">{% for key, value in keep.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <div class="field{% if what.problem %} has-error{% endif %}"><label for="id_name">What are you adding?</label><input type="text" id="id_name" name="name" value="{{ what.name }}" maxlength="160" autocomplete="off" placeholder="Type a name, or choose below" autofocus>{% if what.problem %}<p class="field-error" role="alert">{{ what.problem }}</p>{% endif %}</div>
+    <div class="choices">
+      {% if have %}<div data-choices><h2>In your list already. Choose one to add more of it.</h2><ul>{% for p in have %}<li data-name="{{ p.name }} {{ p.words }}"><a href="?model={{ p.pk }}&amp;{{ keep_query }}"><span><b dir="auto">{{ p.name }}</b>{% if p.words %}<span class="quiet" dir="auto">{{ p.words }}</span>{% endif %}{% if p.kinds %}<span class="quiet" dir="auto">{{ p.kinds }}</span>{% endif %}</span><span class="end">{% if not p.by_label %}You have <strong>{{ p.total|commas }}</strong>{% endif %}</span></a></li>{% endfor %}</ul></div>{% endif %}
+      <div data-choices data-new><h2>Not in your list yet. Choose one to start it.</h2><ul>
+        <li data-own><button name="start" value="1"><span><b>{% icon "plus" %} <span dir="auto" data-typed>{{ what.name|default:"The name that you typed" }}</span></b></span><span class="end quiet">Your own</span></button></li>
+        {% for p in new %}<li data-name="{{ p.name }} {{ p.words }}"><a href="?model={{ p.pk }}&amp;{{ keep_query }}"><span><b dir="auto">{{ p.name }}</b>{% if p.words %}<span class="quiet" dir="auto">{{ p.words }}</span>{% endif %}</span><span class="end quiet">You have none</span></a></li>{% endfor %}
+        {% for t, typed_only in templates %}<li data-name="{{ t.name }}"{% if typed_only %} data-only-typed{% endif %}><a href="?template={{ t.pk }}&amp;category={{ what.category.pk }}&amp;{{ keep_query }}"><span><b dir="auto">{{ t.name }}</b></span><span class="end quiet">You have none</span></a></li>{% endfor %}</ul></div>
+    </div></form>{% endif %}
+  <div class="actions"><a class="btn btn-link" href="{% url 'catalogue' %}">Cancel</a></div>
+</div></div>{% endblock %}

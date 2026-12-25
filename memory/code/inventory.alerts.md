@@ -33,4 +33,4 @@ Only used inside: `_alerts`, `_is_on`, `_by_label`.
 
 - **Uses:** [inventory.models](inventory.models.md)
 - **Used by:** [inventory.attention](inventory.attention.md), [inventory.models](inventory.models.md), [inventory.search](inventory.search.md), [inventory.views](inventory.views.md)
-- **Tests that touch it:** [tests.test_attention](tests.test_attention.md), [tests.test_data_in_and_out](tests.test_data_in_and_out.md), [tests.test_setups](tests.test_setups.md)
+- **Tests that touch it:** [tests.test_attention](tests.test_attention.md), [tests.test_data_in_and_out](tests.test_data_in_and_out.md), [tests.test_details](tests.test_details.md), [tests.test_setups](tests.test_setups.md)

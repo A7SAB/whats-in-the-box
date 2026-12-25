@@ -1,0 +1,6 @@
+{# One question. With buttons for what was used before, and a last one to type something else. #}
+{% if ask.options %}<fieldset class="field{% if ask.field.errors %} has-error{% endif %}"><legend>{{ ask.field.label }}{% if not ask.field.field.must %} <span class="optional">optional</span>{% endif %}</legend>
+  <div class="values">{% for value, text in ask.options %}<label><input type="radio" name="{{ ask.field.html_name }}" value="{{ value }}"{% if ask.chosen|lower == value|lower %} checked{% endif %}><span dir="auto">{{ text }}</span></label>{% endfor %}{% if ask.other %}<label><input type="radio" name="{{ ask.field.html_name }}" value="+"{% if ask.chosen == "+" %} checked{% endif %}><span>{% icon "plus" %}&nbsp;Another</span></label>{% endif %}</div>
+  {% if ask.other %}<div class="other" data-shown-with="{{ ask.field.html_name }}=+">{% field ask.other %}</div>{% endif %}
+  {% for e in ask.field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</fieldset>
+{% else %}{% field ask.field %}{% endif %}

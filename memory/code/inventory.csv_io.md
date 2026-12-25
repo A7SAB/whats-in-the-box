@@ -9,7 +9,7 @@ tags: [code/module]
 
 CSV import and export.
 
-File: `src/inventory/csv_io.py`, 620 lines.
+File: `src/inventory/csv_io.py`, 621 lines.
 
 ## What is in it
 
@@ -29,4 +29,4 @@ Only used inside: `_guard`, `_unguard`, `_join`, `_split`, `_labelled`, `_messag
 
 - **Uses:** [accounts.models](accounts.models.md), [audit.log](audit.log.md), [inventory.models](inventory.models.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md)
 - **Used by:** [core.archives](core.archives.md), [core.management.commands.ctl](core.management.commands.ctl.md), [documents.services](documents.services.md), [inventory.forms](inventory.forms.md), [inventory.views](inventory.views.md)
-- **Tests that touch it:** [tests.test_data_in_and_out](tests.test_data_in_and_out.md), [tests.test_inventory](tests.test_inventory.md), [tests.test_models_and_loans](tests.test_models_and_loans.md), [tests.test_places_and_address](tests.test_places_and_address.md), [tests.test_upgrade](tests.test_upgrade.md), [tests.test_who_has_what](tests.test_who_has_what.md)
+- **Tests that touch it:** [tests.test_data_in_and_out](tests.test_data_in_and_out.md), [tests.test_details](tests.test_details.md), [tests.test_inventory](tests.test_inventory.md), [tests.test_models_and_loans](tests.test_models_and_loans.md), [tests.test_places_and_address](tests.test_places_and_address.md), [tests.test_upgrade](tests.test_upgrade.md), [tests.test_who_has_what](tests.test_who_has_what.md)

@@ -33,8 +33,7 @@ class SetupRules(SimpleTestCase):
                 ("tracking", "magic"), ("alert", {"at": -1}), ("alert", {"scope": "moon"}), ("check_days", "soon"),
                 ("conditions", [label("")]), ("conditions", [label("Used"), label("used")]),
                 ("conditions", [label("Low", "low")]),
-                ("conditions", "text"), ("attributes", [{"label": "Size", "kind": "magic"}]),
-                ("attributes", [{"label": x, "level": "version"} for x in "abc"])]:
+                ("conditions", "text"), ("attributes", [{"label": "Size", "kind": "magic"}])]:
             with self.subTest(part, wrong=wrong), self.assertRaises(ValidationError) as caught:
                 setups.clean_setup({part: wrong})
             self.assertIn(part, caught.exception.message_dict)

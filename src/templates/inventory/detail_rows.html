@@ -1,0 +1,7 @@
+{# Any number of details to add. The button sends the form when there is no JavaScript, and nothing is lost then. #}
+<div data-details>{{ details.management_form }}
+  {% for row in details %}{% include "inventory/detail_row.html" %}{% endfor %}
+  {% for e in details.non_form_errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  <template>{% include "inventory/detail_row.html" with row=details.empty_form %}</template>
+  <p><button class="btn btn-outline-primary btn-sm" name="detail" value="1" formnovalidate data-add-detail>{% icon "plus" %} {% if some %}Add another detail{% else %}Add a detail, such as length or color{% endif %}</button></p>
+  <datalist id="detail-names">{% for name in names %}<option value="{{ name }}">{% endfor %}</datalist></div>

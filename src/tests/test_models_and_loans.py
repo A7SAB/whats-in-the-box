@@ -227,10 +227,13 @@ class Pages(AppTestCase):
             "stock-0-quantity": 1, **data})
 
     def test_add_five_then_five_more(self):
-        response = self.post(serials="A1\n A2 \n\nA3", photo=picture(), **{"stock-0-quantity": 5})
+        response = self.post(serials="A1\n A2 \n\nA3", **{"stock-0-quantity": 5})
         product = Product.objects.get()
         self.assertRedirects(response, f"/models/{product.pk}/")
         self.assertEqual(sorted(Item.objects.values_list("serial_number", flat=True)), ["", "", "A1", "A2", "A3"])
+        self.sign_in(self.standard)
+        self.client.post(f"/models/{product.pk}/edit/", {
+            "name": product.name, "category": self.category.pk, "photo": picture()})
         page = self.client_class()
         self.sign_in(self.viewer, page)
         self.assertEqual(page.get(f"/models/{product.pk}/picture/")["Content-Type"], "image/jpeg")
@@ -239,34 +242,30 @@ class Pages(AppTestCase):
         self.post(name="fortigate 40f")  # typed again instead of chosen: still the same model
         self.assertEqual((Product.objects.count(), Item.objects.count()), (1, 8))
 
-    def test_only_a_name(self):
-        response = self.post(**{"stock-0-location": "", "stock-0-quantity": ""})
-        self.assertRedirects(response, f"/models/{Product.objects.get().pk}/")
-        self.assertFalse(Item.objects.exists())
+    def test_without_any(self):
+        services.create_product(CLI, name="FortiGate 40F", category=self.category)
         self.assertContains(self.sign_in(self.viewer, self.client_class()).get("/items/?stock=never"), "Never added")
 
     def test_problems_are_explained(self):
-        for data, words in (({"category": ""}, "Choose a category"), ({"name": ""}, "Give it a name"),
-                            ({"stock-0-quantity": ""}, "Enter how many"),
+        for data, words in (({"category": ""}, "Choose a category"), ({"name": ""}, "Type what it is"),
+                            ({"stock-0-quantity": ""}, "Say how many"),
                             ({"serials": "A\nB"}, "2 serial numbers for 1 piece"),
                             ({"category": "new"}, "Give the new category a name"),
-                            ({"photo": SimpleUploadedFile("x.jpg", b"%PDF-1.7")}, "JPEG, PNG or WebP"),
                             ({"stock-0-location": "new"}, "Say which room")):
             self.assertContains(self.post(**data), words)
         self.assertFalse(Product.objects.exists())
 
     def test_new_category_group_and_location_on_the_way(self):
         self.post(category="new", new_category="Radios", new_category_tracking="pieces", new_category_image=picture(),
-                  new_group="Event kit", **{"stock-0-location": "new", "stock-0-new_room": "Roof",
+                  groups=self.group.pk, **{"stock-0-location": "new", "stock-0-new_room": "Roof",
                                             "stock-0-new_spot": "Rack 1", "stock-0-quantity": 2})
         item = Item.objects.get(number=2)
         self.assertEqual((str(item.category), str(item.groups.get()), str(item.stock.get().location)),
-                         ("Radios", "Event kit", "Roof, Rack 1"))
+                         ("Radios", "Spares", "Roof, Rack 1"))
         self.assertEqual(Image.open(item.category.image.open()).size, (320, 320))
-        self.post(new_group="event KIT", **{"stock-0-location": "new", "stock-0-new_room": "roof",
+        self.post(**{"stock-0-location": "new", "stock-0-new_room": "roof",
                                             "stock-0-new_spot": "rack 1"})
-        self.assertEqual((Group.objects.filter(name__iexact="event kit").count(),
-                          Location.objects.filter(room__iexact="roof").count()), (1, 1))
+        self.assertEqual(Location.objects.filter(room__iexact="roof").count(), 1)
 
     def test_a_mistake_leaves_nothing_behind(self):
         self.make_pieces(1, serials=["A2"])
@@ -291,12 +290,14 @@ class Pages(AppTestCase):
         product = Product.objects.get()
         client = self.sign_in(self.standard, self.client_class())
         page = client.get(f"/items/new/?model={product.pk}")
-        self.assertContains(page, f'<option value="{product.pk}" data-place="{self.box.pk}" selected>')
+        self.assertContains(page, f'name="model" value="{product.pk}"')
         self.assertContains(page, f'<option value="{self.box.pk}" selected>')
         self.assertContains(client.get(f"/b/{self.box.pk}/put?q=forti"),
                             f"/items/new/?model={product.pk}&amp;place={self.box.pk}")
         self.assertContains(client.get(f"/b/{self.box.pk}/put?q=Radio"), f"/items/new/?name=Radio&amp;place={self.box.pk}")
         page = client.get(f"/items/new/?name=Radio&place={self.shelf.pk}")
+        self.assertContains(page, f"?category={self.category.pk}&amp;name=Radio&amp;place={self.shelf.pk}")
+        page = client.get(f"/items/new/?category={self.category.pk}&name=Radio&place={self.shelf.pk}&start=1")
         self.assertContains(page, 'value="Radio"')
         self.assertContains(page, f'<option value="{self.shelf.pk}" selected>')
 

@@ -70,7 +70,7 @@ If you remove a detail from the category, the answers that people typed are no l
 - **Delete** works if nothing has ever used it, and it has no [templates](templates.md).
 - **Archive** works if no items are left in it. It leaves the lists, and the history stays correct.
 
-If there are still items in it, you see “… still has items in it. Move or archive them first.” Filter the catalogue by this category to find them. Then change their category under **Edit model**, or archive them.
+If there are still items in it, you see “… still has items in it. Move or archive them first.” Filter the catalogue by this category to find them. Then change their category under **Edit**, **Category, photo, brand and more**, or archive them.
 
 **Where is my new category?** The dashboard and the filter show only categories with something in them. In the form **Add item** and on this page, you see all of them.
 

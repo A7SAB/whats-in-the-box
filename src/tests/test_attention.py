@@ -80,14 +80,15 @@ class Catalogue(Stocked):
 
     def test_a_row_says_what_is_special(self):
         page = self.client.get("/items/?q=pla")
-        self.assertContains(page, "Green · Red")
-        self.assertContains(page, "Red: low")
+        lines = page.context["page"].object_list[0].lines
+        self.assertEqual([(line.name, line.total, bool(line.alert)) for line in lines], [("Green", 5, False), ("Red", 1, True)])
+        self.assertContains(page, "Material PLA")  # what is the same for all
         self.assertNotContains(page, "Unused</span>")  # the ordinary condition
         services.set_condition(CLI, self.greens, "used", 2, self.shelf)
         self.assertContains(self.client.get("/items/?q=pla"), "2 Used")
         self.assertContains(self.client.get("/items/?q=towels"), "Exists")
         services.update_item(CLI, self.reds, stock=[(self.shelf, 0)])
-        self.assertContains(self.client.get("/items/?q=pla"), "We don't have: Red")
+        self.assertContains(self.client.get("/items/?q=pla"), 'is-out" dir="auto">Do not have<')
 
     def test_nobody_counts_labels(self):
         self.assertContains(self.client.get("/items/?q=towels"), "<strong>0</strong> available")

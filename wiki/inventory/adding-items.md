@@ -2,130 +2,97 @@
 
 [Wiki](../README.md) › Manage the inventory
 
-A delivery has arrived. This page shows how to record it: something new, something with colors or sizes, more of what you already have, and a whole box of things with serial numbers.
+A delivery has arrived. This page shows how to record it: something new, more of what you already have, things that come in different lengths or colors, and a whole box of things with serial numbers.
 
 **You need** the permission “Add items”. All roles have it, except View Only.
 
-## First: does the model exist already?
+## Add something
 
-Search for it. This takes five seconds, and avoids the most common mess in an inventory: the same thing under two names.
-
-```mermaid
-flowchart TD
-  A["Something arrived"] --> B{"Does the search<br/>find the model?"}
-  B -- "No" --> N["Add something new"]
-  B -- "Yes" --> C{"How is it followed?"}
-  C -- "Only counted" --> D["Open it, and Add the number<br/>beside its place"]
-  C -- "Piece by piece, or<br/>with versions" --> E["Open the model,<br/>and select Add more"]
-  C -- "Only a label" --> F["Open it, and select<br/>how it is now"]
-```
-
-## Add something new
-
-Omar unpacks two FortiGate 60F firewalls. There were none before.
+Omar unpacks five USB cables. There were none before.
 
 1. On the dashboard or in the catalogue, select **Add item**.
-2. Choose the category, **Firewalls**.
-3. Under **Model**, leave **+ New model**, and type the name: `FortiGate 60F`.
-4. Under **Where, and how many**, choose Box A-02 and type `2`.
-5. Select **Add item**. To continue with the next thing, select **Add, then add more** instead.
+2. Choose the category, **Cables**.
+3. Under **What are you adding?**, type `USB A cable`. While you type, the list below gets shorter. It has two parts:
+    - **In your list already.** If it is there, select it. You then add more of it, and it can't end up in the list twice.
+    - **Not in your list yet.** Ready-made names, and the one that you typed. Omar selects **USB A cable**.
+4. Under **Where, and how many**, choose Box A-02 and type `5`.
+5. Select **Add USB A cable**.
 
-![The form Add item, with the category, the name, more details, the place and the buttons](../../docs/images/manual-add-item.png)
+![The first page of Add item: the categories, a field for the name, what is in the list already, and what isn't yet](../../docs/images/manual-add-item.png)
 
-- **1** The category you need isn't there? Add it here, if your account may.
-- **2** A [template](#start-from-a-template) that fills in the settings. You don't need one for a firewall.
-- **3** The name, as people say it and search for it.
-- **4** Brand, model number, part number, description, and the warning when it runs low.
-- **5** The place and the quantity. Select **Another location** if you divide them.
-- **6** Saves, and keeps the form open for the next thing.
+**What you see:** “Added 5 × USB A cable.”
 
-**What you see:** “Added 2 × FortiGate 60F.”
+The category, the name, the place and the quantity are all that is needed. If you forget one, the page says which, and keeps what you typed. Everything else can wait, unless the category asks for it.
 
-**What changed:** there is one new model, with two pieces, #1 and #2. Each is in Box A-02 and has a page of its own.
+To list something before you have any, type `0` as the quantity.
 
-Only the category and the name are always needed. Everything else can be added later, unless the category or a template requires it. Without a place and a quantity, you see “None are in stock yet.”, and the catalogue hides the model until the first one arrives.
+## Some are longer than others
 
-## Start from a template
+A week later, three more USB cables arrive. They are 2 m long, and the first five are 1 m.
 
-For a firewall, a name is enough. Other things need more: a color, an expiry date, or an answer to “Is it opened?”. A template knows what to ask. The list **Start from a template** shows those of your category first, and then those for anything:
+1. Omar selects **Add item**, **Cables**, and then **USB A cable** under **In your list already**.
+2. He selects **Add a detail**.
+3. Under **Detail**, he types `Length`, and under **Of the ones you are adding** `2m`.
+4. Under **The 5 you have already**, he types `1m`. He could also leave it empty, and fill it in later.
+5. He leaves **Always ask this** ticked, chooses the place, types `3`, and saves.
 
-| Template | Choose it for |
-| --- | --- |
-| **Chemical** | Things with a batch and an expiry date |
-| **Clothing** | Things in sizes |
-| **Consumable** | Things that nobody counts, such as cable ties |
-| **Device** | Devices with a warranty, each with its own serial number |
-| **Filament** | Things in colors, that can be opened or unopened |
-| **Tool** | Tools that come back, without asking which one it was |
+![The second page of Add item: more of a cable, with buttons for the length, a new detail, the place, the quantity and who owns it](../../docs/images/manual-add-detail.png)
 
-Your organisation may have [others](../administration/templates.md). A template only fills in the form. You can change what it filled in, unless it is locked, and choosing another one takes back what the first one filled in.
+**What you see:** “Added 3 × USB A cable, 2m. You now have 8.”
 
-### Something with colors or sizes
+**What changed:** the USB cable is still one thing in the catalogue, with a line for 1m and a line for 2m, each with its own count. From now on, everybody who adds a USB cable is asked for the length. The lengths that you have are buttons, and **Another** is for a new one.
 
-Omar unpacks two blue spools of a new kind of filament.
+### As many details as you need
 
-1. He selects **Add item**, and the category **3D printing**.
-2. Under **Start from a template**, he chooses **Filament**. The form now asks for a material, a diameter and a color.
-3. He types the name `PETG filament`, without the color, because green may come next month.
-4. Under **Material**, he types `PETG`. Under **Color**, he chooses **Blue**. Below it, the form says “Each one gets its own count.”
-5. He chooses the place, types `2`, and leaves **Condition** on **Unused**.
-6. He selects **Add item**.
+You can add more than one detail: length, color, connector, and so on. Select **Add another detail** for each.
 
-![The form Add item with the template Filament: it asks for a material, a diameter, a color and a condition](../../docs/images/manual-add-from-template.png)
+- **Always ask this** is ticked: nobody can add more without filling it in.
+- It isn't ticked: the question waits under **More options**, and people can skip it.
 
-**What you see:** “Added 2 × PETG filament, Blue.”
+You can change this later under [**Edit**](changing-and-removing.md#change-everything-on-one-page).
 
-**What changed:** there is one new model, with one [version](../concepts/versions-and-conditions.md), Blue. The next color is another version of it, not another model.
+You can type any text: `12m`, `1.5 mm²` or `L (men)`. The names of details are shared, so a filter finds every cable of 2m. Making a name that nobody used before needs the permission “Manage categories and groups”. Without it, you can use the ones in the list.
 
 ### Something that nobody counts
 
-With the template **Consumable**, there is no quantity. The form asks only where it is, and **How is it now?**
+Some things have [only a label](../concepts/pieces-and-counts.md), such as cable ties. The page then asks only where they are, and **How is it now?** There is no quantity.
 
 ### Something with an expiry date
 
-With the template **Chemical**, the form also asks for a **Batch**, such as the number on the box, and **Expires on**. Add each delivery by itself, so that the inventory knows which tubes expire first.
+If a thing [keeps batches apart](model-settings.md#coming-back-expiry-dates-and-checks), **Batch** and **Expires on** are under **More options**. Add each delivery by itself, so that the inventory knows which ones expire first.
 
-### Without a fitting template
+### What the ready-made names do
 
-Open **More settings** at the end of the form. It has the same choices as the page [Settings of a model](model-settings.md). If your choices need new answers, you see “Nothing is added yet. There are other questions now, so check them and add it again.” That isn't an error. Fill in the new fields, and select **Add item** again.
-
-Special settings also become a template, so that the next one is quicker. If this is really a single case, tick **Don't make a template**.
+Some of the names under **Not in your list yet** are [templates](../administration/templates.md), or come from a [pack](../administration/packs.md). They know what to ask. For example, **Filament** asks for a material and a color. You don't have to choose one: your own name always works, and you can add details to it at any time.
 
 ### Choose a good name
 
 | Instead of | Write | Because |
 | --- | --- | --- |
 | Laptop #3 from the office | ThinkPad T14 | The inventory keeps the number and the place itself |
-| FG-60F Fortinet | FortiGate 60F, with the brand and model number in their own fields | The search looks in those fields too |
-| Cable | Ethernet cable Cat6, 2 m | There will be a second kind of cable |
+| USB A cable 2m black | USB A cable, with the details Length and Color | The next one may be 1m, or white |
+| Cable | Ethernet cable Cat6 | There will be a second kind of cable |
 
 ### All the fields
 
 | Field | What it is for |
 | --- | --- |
-| **Photo** | A photo of the model. You need it only once, for all pieces |
-| **Brand**, **Model number**, **Part number**, **Description** | The same for all pieces of the model |
-| **Unit** | What you count: pcs, box, pack, metre |
-| **Warn when the total is at or below** | From this number on, the model is [marked as low](quantities-and-moving.md#be-warned-when-something-runs-low). With versions, the number is for each version |
-| **Condition**, **How is it now?** | The state of what you add, if the model has [condition labels](../concepts/versions-and-conditions.md#condition-labels-how-something-is-now) |
-| **Batch**, **Expires on** | If the model keeps batches apart |
-| **Usual location** | Is suggested the next time somebody adds more |
-| **Serial numbers** | One on each line |
-| **Groups** | Tick all that fit, or type a new name |
+| **Location**, **Quantity** | Where you put them, and how many. Select **Another location** if you divide them |
+| **Serial numbers** | One on each line. They are at the top if the category requires them, and otherwise under **More options** |
 | **Owned by** | The organisation, you, or somebody else. See [Things of your own](../everyday/my-items.md#things-of-your-own) |
-| **Notes** | About this piece, such as “small scratch on the lid” |
+| **Condition** | Under **More options**: the state of what you add, such as New or Used. **Another** is for [a word of your own](../concepts/versions-and-conditions.md#condition-labels-how-something-is-now) |
+| **Warn when this many are left** | Under **More options**: from this number on, it is [marked as low](quantities-and-moving.md#be-warned-when-something-runs-low). Each length or color is counted by itself |
+| **Notes** | Under **More options**: about these, such as “small scratch on the lid” |
+
+Photo, brand, model number, description and unit aren't here. If you need them, select **Edit** on the page of the item, and open **Category, photo, brand and more**. A category can also [require the brand or the model number](../administration/categories.md#what-people-are-asked-for). Then this page asks for them.
 
 ## Add more of something you have
 
-**For pieces**, such as a third firewall:
+- **From its page:** select **Add more**. If there are several lengths or colors, select **Add more** beside the right one. It is then already chosen.
+- **From Add item:** choose it under **In your list already**.
+- **For counted things**, such as 50 more cables, you can also open the item, type `50` beside the place, and select **Add**.
 
-1. Open the model, and select **Add more**.
-2. Choose the place, and type how many.
-3. Select **Add item**. The new piece gets the next number, #3.
-
-**For something with versions**, such as filament, open the model, and select **Add more** beside the color. If the color is new, select **Add more** at the top, and choose **+ New version**.
-
-**For counted things**, such as 50 more cables, open the item. Type `50` beside the place where you put them, and select **Add**. If you use **Add item** with the same name and category anyway, the application recognises it and raises the number, instead of making a second line.
+New pieces, such as a third firewall, get the next number, #3.
 
 ## Record serial numbers
 
@@ -166,19 +133,23 @@ Nothing is added until the whole form is right. What you typed stays, except tha
 | --- | --- | --- |
 | “You entered 3 serial numbers for 2 pieces.” | More lines than pieces | Correct the quantity, or remove a line |
 | “The same serial number is in the list twice.” | You scanned one device twice | Remove one, and scan the missing device |
-| “Serial number is required in “Firewalls”. Enter one for each piece, each on its own line.” | The category requires them | Enter them all. If you can't, ask for the category to be changed to optional |
+| ““Firewalls” always needs the serial numbers. Enter one on each line.” | The category requires them, and there is none |
+| “Serial number is required in “Firewalls”. Enter one for each piece, each on its own line.” | The category requires them, and some are missing | Enter them all. If you can't, ask for the category to be changed to optional |
 | ““Cables” is only counted, so it has no serial numbers.” | Counted things have none | Clear the field |
 
 ### Something is missing or impossible
 
 | Message | What to do |
 | --- | --- |
-| “Give it a name.” | Type a name for the new model, or choose an existing one |
 | “Choose a category.” | Select one of the pictures |
-| “Material is required.” | The template asks for it. Fill it in, or open **More settings** and clear **Must be filled in** for this model |
-| “Choose which version this is.” | The model has versions. Choose one, or **+ New version** |
-| “Choose or type: Color.” | You chose **+ New version**. Say which color it is |
-| “This field is required.”, below the location | You typed a quantity without a place |
+| “Type what it is, or choose one below.” | Type a name |
+| “You have more than one with this name. Choose one below.” | Two things have this name, with another brand or number. Select the right one |
+| “Choose where they are.” | Choose a location |
+| “Say how many.” | Type a quantity |
+| “Say the length.” | This detail is always asked. Select an answer, or **Another** |
+| “Say which detail this is, such as Length.” | You typed an answer without a name. Type the name, or remove the detail |
+| ““Length” is there already.” | It is one of the questions above. Answer it there |
+| “Your account can't add a new name. Choose one from the list.” | New names need “Manage categories and groups”. Choose one that exists, or ask for it |
 | “Ensure this value is greater than or equal to 0.” | A quantity can't be negative |
 | “You can add up to 200 pieces at a time.” | Add them in two rounds, or [import a list](import-and-export.md) |
 

@@ -89,7 +89,7 @@ This is one entry of `models`. It has three keys that format 1 doesn't know:
 | `values` | The answers that are the same for all of them, such as `{"Material": "PLA"}`. Each name must be an attribute with the level `item` |
 | `versions` | At most 300 for a model, and 5,000 in a pack. A text is enough if one attribute makes the versions |
 
-With two attributes, or if a version has its own number, write a version as an object:
+With more than one attribute, or if a version has its own number, write a version as an object:
 
 ```json
 "versions": [
@@ -135,8 +135,8 @@ All of these are optional. What you leave out works as usual.
 | --- | --- |
 | `label` | The name, at most 40 characters. Needed |
 | `kind` | `text` (if you leave it out), `number`, `date`, `choice`, `colour` or `yesno` |
-| `level` | `item`: the same for all of them (if you leave it out). `version`: makes versions, at most two. `piece`: different for each |
-| `required` | `true` if it must be filled in |
+| `level` | `item`: the same for all of them (if you leave it out). `version`: can differ, and each is counted apart. `piece`: different for each |
+| `required` | `true` if it is always asked. If you leave it out: `true` for the level `version`, otherwise `false`. A version may leave out what isn't required |
 | `warn_days` | Only for a date: 0 to 3,650 |
 | `choices` | Only for `choice` and `colour`: a list of texts, or of objects such as `{"name": "Navy", "colour": "blue"}`. The colours are those of the categories |
 

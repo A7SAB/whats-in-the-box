@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import attention, pack_views, scan, template_views, views
+from . import adding, attention, editing, pack_views, scan, template_views, views
 
 urlpatterns = [
     # Short, because it goes into printed QR codes: fewer characters make bigger squares.
@@ -15,7 +15,7 @@ urlpatterns = [
     path("manage/locations/add-boxes/", scan.add_numbered, name="add_numbered"),
     path("items/", views.catalogue, name="catalogue"),
     path("attention/", attention.attention, name="attention"),
-    path("items/new/", views.item_new, name="item_new"),
+    path("items/new/", adding.item_new, name="item_new"),
     path("i/<int:pk>", views.item_short, name="item_short"),
     path("i/<int:pk>-<slug:code>", scan.item_public, name="item_public"),
     path("loans/", views.loans, name="loans"),
@@ -28,7 +28,7 @@ urlpatterns = [
     path("items/<int:pk>/take-over/", views.item_take_over, name="item_take_over"),
     path("categories/<int:pk>/picture/", views.category_image, name="category_image"),
     path("models/<int:pk>/", views.model_detail, name="model"),
-    path("models/<int:pk>/edit/", views.model_edit, name="model_edit"),
+    path("models/<int:pk>/edit/", editing.model_edit, name="model_edit"),
     path("models/<int:pk>/serials/", views.model_serials, name="model_serials"),
     path("models/<int:pk>/versions/new/", views.version_form, name="version_new"),
     path("models/<int:pk>/versions/<int:version>/", views.version_form, name="version_edit"),

@@ -65,7 +65,7 @@ Every kind of entry in the audit log, from [audit.log](audit.log.md). An empty l
 | `template.restored` | Restored template | [inventory.setups](inventory.setups.md) |
 | `template.deleted` | Deleted template | [inventory.setups](inventory.setups.md) |
 | `attribute.created` | Created attribute | [inventory.setups](inventory.setups.md) |
-| `attribute.updated` | Changed attribute |  |
+| `attribute.updated` | Changed attribute | [inventory.setups](inventory.setups.md) |
 | `item.condition` | Changed condition | [inventory.services](inventory.services.md) |
 | `item.split` | Split into pieces | [inventory.services](inventory.services.md) |
 | `upgrade.template` | Turned an empty model into a template | [inventory.upgrade_to_1_7](inventory.upgrade_to_1_7.md) |

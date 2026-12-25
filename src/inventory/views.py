@@ -21,8 +21,6 @@ from core.web import apply_errors, attempt, needs, paginate
 from . import csv_io, services, setups
 from .alerts import find_alerts
 from .forms import (
-    NEW,
-    AddForm,
     AdjustForm,
     BulkGroupsForm,
     CategoryForm,
@@ -31,7 +29,6 @@ from .forms import (
     ImportForm,
     LocationForm,
     MoveForm,
-    ProductForm,
     ReturnForm,
     SaveFilterForm,
     TakeForm,
@@ -62,13 +59,13 @@ from .search import (
     add_facts,
     attribute_choices,
     condition_choices,
+    facts_of,
     find_items,
     find_models,
     models_without,
     sort_models,
     with_pieces,
 )
-from .setup_form import SetupForm
 
 MAX_TICKED = 1000
 
@@ -271,33 +268,14 @@ def _by_version(product, items, alerts):
     for item in items:
         held.setdefault(item.variant_id, []).append(item)
     versions = [v for v in product.variants.all() if not v.is_archived or v.pk in held]
-    return [{"version": version, "items": held.get(version and version.pk, []), "alert": alerts.get(version),
+    return [{"version": version, "facts": facts_of(product, version),
+             "items": held.get(version and version.pk, []), "alert": alerts.get(version),
              "total": sum(i.total for i in held.get(version and version.pk, []) if not i.is_personal)}
             for version in [*versions, None] if version or held.get(None)]
 
 
 def _shared_attributes(product):
     return [a for a in product.own_attributes("item") if a.value]
-
-
-@needs("items.edit")
-def model_edit(request, pk):
-    product = get_object_or_404(Product.objects.select_related("category"), pk=pk)
-    heading = str(product)
-    form = ProductForm(request.POST or None, request.FILES or None, product=product)
-    if request.method == "POST" and form.is_valid():
-        try:
-            services.update_product(
-                request.actor, product, expected_version=form.cleaned_data["version"], image=form.cleaned_data["photo"],
-                remove_image=form.cleaned_data.get("remove_photo", False), **form.shared_values())
-        except ValidationError as exc:
-            apply_errors(form, exc)
-        else:
-            messages.success(request, "Model saved.")
-            return redirect("model", pk)
-    return render(request, "inventory/model_form.html", {
-        "form": form, "product": product, "heading": heading, "nav": "catalogue", "brands": _brands(),
-        "count": product.items.count()})
 
 
 def _brands():
@@ -332,7 +310,7 @@ def version_form(request, pk, version=None):
     product = get_object_or_404(Product.objects.select_related("category").prefetch_related("attributes__attribute"), pk=pk)
     variant = get_object_or_404(Variant, pk=version, product=product) if version else None
     if not product.own_attributes("version"):
-        messages.error(request, "This model has no attribute that makes versions. Choose one in its settings first.")
+        messages.error(request, "Add a detail first that says what is different, such as Length.")
         return redirect("model", pk)
     form = VersionForm(request.POST or None, product=product, actor=request.actor, variant=variant)
     if request.method == "POST" and form.is_valid():
@@ -341,12 +319,14 @@ def version_form(request, pk, version=None):
                 saved, alert = variant, form.alert_values()
                 if variant is None:
                     saved = setups.version_for(request.actor, product, form.given())
+                    if saved is None:
+                        raise ValidationError("Fill in at least one.")
                 if variant or any(value is not None for value in alert.values()):
                     setups.update_version(request.actor, saved, form.given(), **alert)
         except ValidationError as exc:
             apply_errors(form, form.explain(exc))
         else:
-            messages.success(request, "Version saved." if variant else f"Added the version “{saved}”.")
+            messages.success(request, "Saved." if variant else f"Added “{saved}”.")
             return redirect("model", pk)
     return render(request, "inventory/model_version.html", {
         "form": form, "product": product, "version": variant, "nav": "catalogue",
@@ -357,7 +337,7 @@ def version_form(request, pk, version=None):
 @require_POST
 def version_delete(request, pk, version):
     variant = get_object_or_404(Variant.objects.select_related("product"), pk=version, product=pk)
-    attempt(request, setups.delete_version, request.actor, variant, success=f"Deleted the version “{variant}”.")
+    attempt(request, setups.delete_version, request.actor, variant, success=f"Deleted “{variant}”.")
     return redirect("model", pk)
 
 
@@ -383,7 +363,7 @@ def model_combine(request, pk):
     rows = [{"product": one, "ticked": False, "value": " ".join(w for w in _words(one) if w.lower() not in same)}
             for one in [product, *others]]
     typed = {"name": " ".join(w for w in _words(product) if w.lower() in same) or product.name, "label": ""}
-    problem = "This model has versions already." if product.variants.exists() else ""
+    problem = "This is counted by details already, such as a color." if product.variants.exists() else ""
     if request.method == "POST":
         typed = {name: request.POST.get(name, "").replace("\0", "").strip()[:160] for name in typed}
         for row in rows:
@@ -411,7 +391,7 @@ def _combine(actor, product, others, own, typed):
     if not typed["label"]:
         raise ValidationError("Say what is different between them, such as Color.")
     if not typed["name"]:
-        raise ValidationError("Give the model a name.")
+        raise ValidationError("Give it a name.")
     known = setups.find_attribute(typed["label"])
     if known is None and not actor.can("catalogue.manage"):
         raise ValidationError(f"“{typed['label']}” isn't known yet, and your account can't add it. "
@@ -491,7 +471,9 @@ def item_detail(request, pk):
         "filled": sorted((s for s in stock if s.quantity), key=lambda s: -s.quantity),
         "alike": _alike(item) if siblings and product.conditions and not item.is_piece else [],
         "attributes": _shared_attributes(product),
-        "no_version": not item.variant_id and bool(product.own_attributes("version")),
+        "no_version": " and the ".join(
+            setups.in_sentence(own.label) for own in product.own_attributes("version")
+            if own.required and not (item.variant and item.variant.values.get(own.key))),
         "may_take": may_take(request.actor) and usable and item.total and not by_label and not (label and label["stops"]),
         "may_return": may_take(request.actor),
         "can_take_over": item.is_piece and not locked and any(
@@ -539,197 +521,6 @@ def item_condition(request, pk):
     return redirect("item", pk if left or not counted else changed.pk)
 
 
-@needs("items.add")
-def item_new(request):
-    place, asked_more = None, False
-    if request.method == "GET":
-        start, place = _starting_point(request)
-        data, rows = None, None
-    else:
-        start, rows = _typed(request.POST)
-        # Without JavaScript somebody can choose a template and save without seeing what it asks.
-        asked_more = "fill" not in request.POST and start["model"] in ("", NEW) and start["template"] != start["filled_from"]
-        data = None if asked_more or "fill" in request.POST else request.POST
-    product, template = AddForm.chosen_in(start)
-    editor = None if product else _editor(request, start, template)
-    if editor and editor.action:
-        data = None
-    if data is None:
-        _fill_in(start, template)
-        rows = _usual_place(rows, product)
-    common = {"actor": request.actor, "unsorted": SiteSettings.load().unsorted_group_id}
-    form = AddForm(data, request.FILES or None, initial=start, **common)
-    if editor and editor.is_bound and editor.is_valid() and editor.setup != editor.start:
-        asked = set(form.fields)
-        form = AddForm(data, request.FILES or None, initial=start, setup=editor.setup, **common)
-        if data is not None and set(form.fields) - asked - set(request.POST):
-            # The new settings ask for something that wasn't on the page yet.
-            asked_more, data, rows = True, None, _usual_place(rows, product)
-            form = AddForm(None, initial=start, setup=editor.setup, **common)
-    form.place = editor and editor.place
-    stock = stock_formset(data, place=place, rows=rows if data is None else None, only_places=form.by_label,
-                          may_create=request.actor.can("locations.manage"))
-    # Both are checked, so every problem shows at once.
-    if data is not None and form.is_valid() & stock.is_valid() & (not editor or not editor.is_bound or editor.is_valid()):
-        try:
-            product, items, saved = _add(request.actor, form, stock)
-        except ValidationError as exc:
-            if rest := editor.take_errors(exc) if editor else exc:
-                apply_errors(form, rest)
-        else:
-            messages.success(request, _added_text(form, product, items)
-                             + (f" Its settings are now the template “{saved}”." if saved else ""))
-            if "another" in request.POST:
-                here = f"&place={form.stock[0][0].pk}" if form.stock else ""
-                return redirect(f"{reverse('item_new')}?model={product.pk}{here}")
-            return redirect("item", items[0].pk) if len(items) == 1 else redirect("model", product.pk)
-    return render(request, "inventory/item_form.html", {
-        "form": form, "stock": stock, "setup_form": editor, "nav": "catalogue", "brands": _brands(), "asked_more": asked_more,
-        **_places()})
-
-
-def _editor(request, start, template):
-    """“More settings” of a new model. Another template starts it again."""
-    setup = template.setup if template else {}
-    typed = request.POST if request.method == "POST" and start["filled_from"] == start["template"] else None
-    number = _number(start.get("low_stock_at"))
-    return SetupForm(typed, setup=setup, actor=request.actor, locks=setup.get("locks", ()), with_place=True,
-                     number_elsewhere=True, number=number if number is None or number <= services.MAX_QUANTITY else None)
-
-
-def _added_text(form, product, items):
-    amount = sum(quantity for _, quantity in form.stock)
-    if form.by_label and items:
-        return f"Added {items[0]}."
-    return f"Added {amount} × {items[0] if len(items) == 1 and not items[0].is_piece else product}." if amount else \
-        f"Added {product}. None are in stock yet."
-
-
-def _typed(post):
-    """What is filled in, to show the form again with other questions. Files have to be chosen again."""
-    start = {name: value.replace("\0", "") for name, value in post.items() if not name.startswith("stock-")}
-    for name in ("model", "template", "filled_from"):
-        start.setdefault(name, "")
-    start["groups"] = [pk for pk in map(_number, post.getlist("groups")) if pk]
-    rows = []
-    for n in range(min(_number(post.get("stock-TOTAL_FORMS")) or 0, 100)):
-        row = {name: post.get(f"stock-{n}-{name}", "") for name in ("location", "quantity", "new_room", "new_cabinet",
-                                                                    "new_spot")}
-        if any(row.values()) and not post.get(f"stock-{n}-DELETE"):
-            rows.append(row)
-    return start, rows
-
-
-def _fill_in(start, template):
-    """Put the details of a template in the fields that are empty, or that the template before it filled in."""
-    before = AddForm.chosen_in({"template": start.get("filled_from")})[1]
-    old, new = (_offered(t) for t in (before, template))
-    for name in [*setups.DETAILS, "low_stock_at"]:
-        if str(start.get(name, "")) in ("", str(old.get(name, "")), "pcs" if name == "unit" else ""):
-            start[name] = new.get(name, "pcs" if name == "unit" else "")
-    if template and template.category_id and not start.get("category"):
-        start["category"] = str(template.category_id)
-    start["filled_from"] = str(template.pk) if template else ""
-
-
-def _offered(template):
-    if template is None:
-        return {}
-    at = template.setup["alert"]["at"]
-    return {**template.details, **({} if at is None else {"low_stock_at": at})}
-
-
-def _usual_place(rows, product):
-    usual = product and product.usual_location
-    if rows is not None and usual and not usual.is_archived and not any(row["location"] for row in rows):
-        return [{**(rows[0] if rows else {}), "location": usual.pk}]
-    return rows
-
-
-def _places():
-    return {"has_locations": Location.objects.active().exists(),
-            **place_names()}
-
-
-def _starting_point(request):
-    """Links into the form can choose a model, a category, a place, a group or a name."""
-    get = request.GET.get
-    start = {"name": request.GET["name"].replace("\0", "")[:160]} if get("name") else {}
-    place = Location.objects.active().filter(pk=_number(get("place")) or 0).first()
-    product = Product.objects.filter(pk=_number(get("model")) or 0, category__is_archived=False) \
-        .select_related("usual_location").first()
-    if product:
-        start.update(model=product.pk, category=str(product.category_id))
-        usual = product.usual_location
-        place = place or (usual if usual and not usual.is_archived else None)
-    elif Category.objects.active().filter(pk=_number(get("category")) or 0).exists():
-        start["category"] = get("category")
-    if template := _number(get("template")):
-        start["template"] = str(template)
-    if product and (version := _number(get("version"))):
-        start["variant"] = version
-    if group := _number(get("group")):
-        start["groups"] = [group]
-    if get("mine"):
-        start["owned"] = "me"
-    return start, place
-
-
-@transaction.atomic
-def _add(actor, form, stock):
-    """All or nothing: a mistake also undoes a category or location made along the way.
-
-    Returns the model, the records, and the template that was made of the settings, if any.
-    """
-    data, serials, made, product = form.cleaned_data, form.serial_list(), False, form.chosen
-    form.stock = stock.rows(actor, len(serials), otherwise=0 if form.is_none() else 1)
-    try:
-        if product is None:
-            product, made = _new_model(actor, form)
-        values = {**form.batch_values(), "condition": data.get("condition", "")}
-        if not made and not product.condition(values["condition"]):  # typed again instead of chosen from the list
-            values["condition"] = ""
-        if product.own_attributes("version") and (form.stock or form.version_typed()):
-            values["variant"] = form.chosen_version(product)
-        items = services.add_items(actor, product, stock=form.stock, serials=serials, groups=form.chosen_groups(),
-                                   notes=data["notes"], extra=form.extra_values(product), **values, **form.owner_values())
-    except ValidationError as exc:
-        raise form.explain(exc, product) from exc
-    if serials and not items:
-        raise ValidationError({"serials": "Say where these are, below."})
-    saved = setups.template_from(actor, product) if made and not data["no_template"] else None
-    return product, items, saved
-
-
-def _new_model(actor, form):
-    """The model, and whether it is really new."""
-    data = form.cleaned_data
-    values = form.shared_values()
-    if data["category"] == NEW:
-        pieces = data.get("new_category_tracking") == Category.Tracking.PIECES
-        try:
-            values["category"] = services.save_entry(
-                actor, Category, name=data["new_category"], image=data.get("new_category_image"),
-                tracking=data.get("new_category_tracking") or Category.Tracking.COUNTED,
-                serial_numbers="optional" if pieces else "hidden")
-        except ValidationError as exc:
-            raise ValidationError({"new_category": exc.messages}) from exc
-    same = services.find_product(**{name: values.get(name) or ("pcs" if name == "unit" else "")
-                                    for name in ("category", *Product.IDENTITY)})
-    if same:
-        return same, False
-    setup = {**form.setup, "alert": {**form.setup["alert"], "at": values.pop("low_stock_at", None)}}
-    if form.start and setup == setups.clean_setup(form.start.setup):
-        setup = None  # as it is, so it may bring attributes that this person couldn't add
-    try:
-        return setups.create_product(actor, template=form.start, setup=setup, values=form.item_values(),
-                                     image=data["photo"], place=form.place, **values), True
-    except ValidationError as exc:
-        if data["photo"] and not hasattr(exc, "error_dict"):
-            raise ValidationError({"photo": exc.messages}) from exc
-        raise
-
-
 @needs("items.edit")
 def item_edit(request, pk):
     item = get_object_or_404(Item.objects.with_product().prefetch_related("product__attributes__attribute"), pk=pk)
@@ -748,8 +539,8 @@ def item_edit(request, pk):
             return redirect("item", pk)
     return render(request, "inventory/item_edit.html", {
         "form": form, "stock": stock, "item": item, "heading": heading, "nav": "catalogue", "brands": _brands(),
-        "by_label": by_label,
-        "siblings": item.product.items.exclude(pk=pk).count(), **_places()})
+        "by_label": by_label, **place_names(), "has_locations": Location.objects.active().exists(),
+        "siblings": item.product.items.exclude(pk=pk).count()})
 
 
 @transaction.atomic
@@ -765,8 +556,8 @@ def _save(actor, item, form, stock):
     try:
         if data.get("owned"):
             services.set_owner(actor, item, **form.owner_values())
-        if target is None and form.version_typed():
-            services.set_variant(actor, item, form.chosen_version(item.product))
+        if target is None and form.version_fields():
+            services.set_variant(actor, item, form.chosen_version(item.product, item.variant))
         rows = None if stock is None else stock.rows(actor, amounts={s.location_id: s.quantity for s in item.stock.all()})
         services.update_item(actor, item, stock=rows, product=target, groups=form.chosen_groups(),
                              extra=form.extra_values(item.product), **form.own_values())

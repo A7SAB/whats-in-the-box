@@ -1,17 +1,16 @@
 {% extends "base.html" %}{% block title %}{{ product.name }}{% endblock %}
 {% block content %}
-<nav class="crumbs" aria-label="Where this model belongs"><a href="{% url 'catalogue' %}?category={{ product.category.pk }}" dir="auto">{{ product.category.name }}</a></nav>
+<nav class="crumbs" aria-label="Where this belongs"><a href="{% url 'catalogue' %}?category={{ product.category.pk }}" dir="auto">{{ product.category.name }}</a></nav>
 <div class="page-head"><h1 class="item-title">{% picture product "chip-lg" %}<span dir="auto">{{ product.name }}</span></h1>
-  <div class="actions">{% if caps|can:"items.add" and not product.category.is_archived %}<a class="btn btn-primary" href="{% url 'item_new' %}?model={{ product.pk }}">{% icon "plus" %} Add more</a>{% endif %}{% if caps|can:"items.edit" %}<a class="btn btn-outline-primary" href="{% url 'model_edit' product.pk %}">{% icon "pencil" %} Edit model</a>{% endif %}{% if items and caps|can:"labels.print" %}<a class="btn btn-outline-primary" href="{% url 'labels' %}?item={{ label_ids }}">{% icon "qr-code" %} Labels</a>{% endif %}
+  <div class="actions">{% if caps|can:"items.add" and not product.category.is_archived %}<a class="btn btn-primary" href="{% url 'item_new' %}?model={{ product.pk }}">{% icon "plus" %} Add more</a>{% endif %}{% if caps|can:"items.edit" %}<a class="btn btn-outline-primary" href="{% url 'model_edit' product.pk %}">{% icon "pencil" %} Edit</a>{% endif %}{% if items and caps|can:"labels.print" %}<a class="btn btn-outline-primary" href="{% url 'labels' %}?item={{ label_ids }}">{% icon "qr-code" %} Labels</a>{% endif %}
   {% if caps|can:"items.delete" %}{% if items %}<form method="post" action="{% url 'model_archive' product.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" name="archive" value="1"{% if items|length > 1 %} data-confirm="Archive all {{ items|length }} records of {{ product.name }}?"{% endif %}>{% icon "archive" %} Archive</button></form>{% elif archived %}<form method="post" action="{% url 'model_archive' product.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" name="archive" value="0">{% icon "archive-restore" %} Restore</button></form>{% endif %}
   <a class="btn btn-outline-danger" href="{% url 'model_delete' product.pk %}">{% icon "trash-2" %} Delete</a>{% endif %}</div></div>
 <div class="item-layout">
 <section aria-labelledby="pieces-title">
   <h2 id="pieces-title" class="visually-hidden">Pieces</h2>
   {% if not product.by_label %}<p class="big-count{% if not product.total %} is-out{% endif %}">{% if product.total or not items %}<strong>{{ product.total|commas }}</strong> {{ product.unit }} {% if product.total %}available{% else %}in stock{% endif %}{% elif lent %}<strong>0</strong> {{ product.unit }} left{% else %}<span dir="auto">{{ product.none_text }}</span>{% endif %}{% if lent %}<span class="lent">{% icon "hand-helping" %} {{ lent|commas }} in use</span>{% endif %}{% if items %}{% include "inventory/item_alert.html" %}{% endif %}</p>{% endif %}
-  {% if splits and caps|can:"items.edit" %}<p><a class="btn btn-outline-primary" href="{% url 'version_new' product.pk %}">{% icon "plus" %} Add a version</a></p>{% endif %}
   {% for part in sections %}
-  {% if part.version or splits %}<div class="version-head"><h3 dir="auto">{% if part.version %}{{ part.version }}{% else %}No version yet{% endif %}</h3>{% if not product.by_label and part.items %}<span class="version-count{% if not part.total %} is-out{% endif %}">{% if part.total %}{{ part.total|commas }} {{ product.unit }}{% else %}{{ product.none_text }}{% endif %}</span>{% endif %}{% include "inventory/item_alert.html" with alert=part.alert %}
+  {% if part.version or splits %}<div class="version-head"><h3>{% include "inventory/kind_facts.html" with facts=part.facts %}</h3>{% if not product.by_label and part.items %}<span class="version-count{% if not part.total %} is-out{% endif %}">{% if part.total %}{{ part.total|commas }} {{ product.unit }}{% else %}{{ product.none_text }}{% endif %}</span>{% endif %}{% include "inventory/item_alert.html" with alert=part.alert %}
     <span class="version-links">{% if part.version %}{% if caps|can:"items.add" and not product.category.is_archived %}<a href="{% url 'item_new' %}?model={{ product.pk }}&amp;version={{ part.version.pk }}" aria-label="Add more of {{ part.version }}">Add more</a>{% endif %}{% if caps|can:"items.edit" %}<a href="{% url 'version_edit' product.pk part.version.pk %}" aria-label="Edit {{ part.version }}">Edit</a>{% endif %}{% endif %}</span></div>{% endif %}
   {% if part.items %}<ul class="pieces">{% for item in part.items %}<li>
     <span class="piece-main">{% if product.by_label and not item.is_piece %}<a class="piece-label" href="{% url 'item' item.pk %}">{% include "inventory/item_condition.html" with label=item.condition_label %}</a>{% else %}<a class="piece-no" href="{% url 'item' item.pk %}">{% if item.is_piece %}#{{ item.number }}{% else %}{{ item.total|commas }} {{ product.unit }}{% endif %}</a>{% if item.is_piece %}{% state item %}{% endif %}{% if item.is_piece or item.total %}{% include "inventory/item_condition.html" with label=item.condition_label %}{% endif %}{% endif %}{% if item.batch %}<span class="quiet">Batch <span dir="auto">{{ item.batch }}</span></span>{% endif %}{% if item.expires %}<span class="quiet">Expires {{ item.expires|date:"j M Y" }}</span>{% endif %}{% include "inventory/piece_facts.html" %}{% if item.is_piece and not item.serial_number and product.serial_rule != "hidden" %}<span class="quiet">No serial number yet</span>{% endif %}</span>
@@ -19,14 +18,14 @@
   {% endfor %}
   {% if items %}
   {% if without_serial and caps|can:"items.edit" %}<p><a class="btn btn-outline-primary" href="{% url 'model_serials' product.pk %}">{% icon "clipboard-check" %} Fill in serial numbers</a> <span class="quiet">{{ without_serial }} without one</span></p>{% endif %}
-  {% elif archived %}<p>Every piece of this model is archived.</p>
+  {% elif archived %}<p>All of these are archived.</p>
   {% elif not splits or not product.variants.all %}<div class="empty"><h2>None added yet</h2><p>{% if caps|can:"items.add" %}<a href="{% url 'item_new' %}?model={{ product.pk }}">Add the first ones</a> and say where they are.{% else %}They appear here once someone adds them.{% endif %}</p></div>{% endif %}
   {% if personal %}<p class="quiet">{{ personal }} of these {{ personal|pluralize:"is,are" }} personal and {{ personal|pluralize:"doesn't,don't" }} count as stock.</p>{% endif %}
   {% if given %}<details class="more"><summary>{{ given|length }} given out</summary><ul class="pieces">{% for item in given %}<li><span class="piece-main"><a class="piece-no" href="{% url 'item' item.pk %}">{% if item.is_piece %}#{{ item.number }}{% else %}Record {{ item.pk }}{% endif %}</a>{% include "inventory/piece_facts.html" %}</span><span class="piece-where">{% include "inventory/where.html" %}</span></li>{% endfor %}</ul></details>{% endif %}
   {% if archived and items %}<details class="more"><summary>{{ archived|length }} archived</summary><ul class="pieces">{% for item in archived %}<li class="is-off"><span class="piece-main"><a class="piece-no" href="{% url 'item' item.pk %}">{% if item.is_piece %}#{{ item.number }}{% else %}Record {{ item.pk }}{% endif %}</a>{% include "inventory/piece_facts.html" %}</span></li>{% endfor %}</ul></details>{% endif %}
 </section>
 <section aria-labelledby="about-title">
-  <h2 id="about-title">About this model</h2>
+  <h2 id="about-title">Details</h2>
   {% if product.image %}<p class="model-photo"><img src="{% url 'model_image' product.pk %}?v={{ product.version }}" alt="Photo of {{ product.name }}"></p>{% endif %}
   {% if product.description %}<div class="prose" dir="auto">{{ product.description|linebreaks }}</div>{% endif %}
   <dl class="facts">{% include "inventory/model_facts.html" %}
@@ -35,5 +34,5 @@
   {% include "inventory/model_links.html" %}
 </section>
 </div>
-{% if history %}<section aria-labelledby="history-title"><h2 id="history-title">History of the model</h2>{% include "manage/events.html" with events=history compact=True %}<p class="quiet">Each piece has its own history on its page.</p></section>{% endif %}
+{% if history %}<section aria-labelledby="history-title"><h2 id="history-title">History</h2>{% include "manage/events.html" with events=history compact=True %}<p class="quiet">Each piece has its own history on its page.</p></section>{% endif %}
 {% endblock %}

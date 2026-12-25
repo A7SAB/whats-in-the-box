@@ -23,7 +23,6 @@ All sizes, numbers and times in one place. “Settings” means that an administ
 | What | Limit |
 | --- | --- |
 | Attributes of a model | 40 |
-| Attributes that make versions | 2 |
 | Versions of a model | 300 |
 | Condition labels of a model | 20 |
 | Choices of an attribute | 200, each up to 60 characters |

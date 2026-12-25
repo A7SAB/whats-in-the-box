@@ -24,13 +24,15 @@ What was solved is in [History](../history/History.md).
 
 **Settings of models and templates**
 - Those that people can notice are also in [Behaviour that may surprise you](../../wiki/problems/surprises.md).
-- Adding a version that is there already says “Added the version “Black”.”, although nothing was added.
 - `item add` on the command line finds a model only with the same brand and unit. Without them it says that the model “has no versions”, although it means another, new one.
 - The import still calls its box “create missing” in the messages, while the box now says “Create what is missing, such as categories, locations and versions”.
+- Two records that become the same kind, condition and batch stay two records. They are counted together, and each keeps its label.
+- Nobody can see beforehand that typing `12m` for an attribute that was a number makes it a text for all items.
+- The page “Edit” of an item shows at most 60 lines, and the catalogue 12 for each item. The rest is on their own pages.
+- Some pictures of the manual show the pages from before “Add item” was made simpler: the catalogue, the settings and the versions of the filament.
 - There is no page to tidy the shared list of attributes and their choices.
 - A number to warn at on a version does nothing while the alert of the model counts everything together, and the page doesn't say so.
 - A date attribute that makes versions gives no warning.
-- Giving a record a version doesn't merge it with a record that is the same otherwise.
 - Without JavaScript, adding a row in the settings loses a chosen picture, and deleting a template doesn't ask first.
 - `docker compose up` by hand updates the database without a backup before it. `scripts/update.sh` does make one.
 

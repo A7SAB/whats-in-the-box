@@ -9,7 +9,7 @@ tags: [code/test]
 
 No description in the file. 8 functions and classes.
 
-File: `src/tests/test_inventory.py`, 414 lines.
+File: `src/tests/test_inventory.py`, 413 lines.
 
 ## Items
 

@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% block title %}Combine similar models{% endblock %}
+{% extends "base.html" %}{% block title %}Combine similar items{% endblock %}
 {% block content %}<div class="narrow">
 <nav class="crumbs"><a href="{% url 'model' product.pk %}" dir="auto">{{ product.name }}</a></nav>
-<h1>Combine similar models</h1>
-<p>Do you have a model for each color or size? Make them versions of one model. Each keeps its own count, places and history, and printed labels keep working.</p>
+<h1>Combine similar items</h1>
+<p>Do you have an item for each color or size? Make them one item. Each color or size keeps its own count, places and history, and printed labels keep working.</p>
 {% if problem %}<div class="notices" role="alert"><p class="notice notice-error">{% icon "circle-alert" %}<span>{{ problem }}</span></p></div>{% endif %}
 {% if rows|length > 1 %}<form method="post" class="panel" novalidate>{% csrf_token %}
-  <div class="grid-2"><div class="field"><label for="combine-name">Name of the model</label><input id="combine-name" name="name" value="{{ typed.name }}" maxlength="160" autocomplete="off"></div>
+  <div class="grid-2"><div class="field"><label for="combine-name">Name of all of them</label><input id="combine-name" name="name" value="{{ typed.name }}" maxlength="160" autocomplete="off"></div>
   <div class="field"><label for="combine-label">What is different?</label><input id="combine-label" name="label" value="{{ typed.label }}" maxlength="40" list="combine-labels" autocomplete="off"><p class="field-help">For example: Color, or Size.</p></div></div>
   <datalist id="combine-labels">{% for name in labels %}<option value="{{ name }}">{% endfor %}</datalist>
   <h2>Which ones?</h2>
@@ -14,4 +14,4 @@
   {% if more %}<p><a href="?all=1">Show {{ more }} more in “<span dir="auto">{{ product.category.name }}</span>”</a></p>{% endif %}
   <p>The description, brand and photo of “<span dir="auto">{{ product.name }}</span>” count for all of them. Those of the others are dropped, and this can't be undone in one step.</p>
   <div class="actions"><button class="btn btn-primary">Combine what is ticked</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div></form>
-{% elif not problem %}<p class="quiet">There is no other model in “<span dir="auto">{{ product.category.name }}</span>” that is kept track of in the same way.</p>{% endif %}</div>{% endblock %}
+{% elif not problem %}<p class="quiet">There is nothing else in “<span dir="auto">{{ product.category.name }}</span>” that is kept track of in the same way.</p>{% endif %}</div>{% endblock %}

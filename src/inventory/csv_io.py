@@ -320,7 +320,7 @@ def _attribute_row(label, level, lookup):
     """An attribute to add to a model. One that isn't in the library yet has to be allowed."""
     known = setups.find_attribute(label)
     if known is None and not lookup.create_missing:
-        raise ValidationError(f"The attribute “{label}” doesn't exist yet. Add it to a model first, or import with "
+        raise ValidationError(f"The attribute “{label}” doesn't exist yet. Add it to an item first, or import with "
                               "“create missing” turned on.")
     kind = known.kind if known else Attribute.Kind.CHOICE if level == Level.VERSION else Attribute.Kind.TEXT
     return {"label": known.label if known else label, "kind": kind, "level": level, "required": level == Level.VERSION}
@@ -415,13 +415,14 @@ def find_version(actor, product, text, may_create=True):
         given = {own.key: (value if start.casefold() == label.casefold() else text).replace("\\|", "|")}
     else:
         pairs = {label.casefold(): value for label, value in (_labelled(part, splitting) for part in _split(text))}
-        if set(pairs) != {label.casefold() for label in splitting}:
+        needed = {label.casefold() for label, own in splitting.items() if own.required}
+        if not needed <= set(pairs) <= {label.casefold() for label in splitting}:
             raise ValidationError(f"version: Write it as “{' | '.join(f'{label}: …' for label in splitting)}”.")
-        given = {own.key: pairs[label.casefold()] for label, own in splitting.items()}
+        given = {own.key: pairs.get(label.casefold(), "") for label, own in splitting.items()}
     given = {own.key: setups.clean_value(own, given[own.key]) for own in splitting.values()}
-    name = ", ".join(own.show(given[own.key]) for own in splitting.values())
-    found = next((v for v in product.variants.all() if v.name.casefold() == name.casefold()), None)
+    found = setups._same_version(product, given)
     if found is None and not may_create:
+        name = ", ".join(own.show(given[own.key]) for own in splitting.values() if given[own.key])
         raise ValidationError(f"“{product}” has no version “{name}” yet. Add it first, or import with “create missing” "
                               "turned on.")
     return found or setups.version_for(actor, product, given)

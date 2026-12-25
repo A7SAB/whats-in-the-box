@@ -32,7 +32,7 @@ The catalogue lists everything. Each model has one line.
 - **5** This model is running low. If it has versions, the line says which, such as “Red: low”.
 - **6** Make a report of what you ticked.
 
-**A line can say more.** If a model has versions, their names are below it, such as “Black · Green · Red · White”. If some are in an unusual state, you see “2 Used”. And for things that nobody counts, there is a word such as **Exists** where the number would be.
+**A line can say more.** If there are several lengths, colors and so on, each has a line of its own, with what is different, how many there are, and where: “Length 1m, 5 pcs”. If there are more than twelve, the last line leads to the rest. If some are in an unusual state, you see “2 Used”. And for things that nobody counts, there is a word such as **Exists** where the number would be.
 
 The place is written from large to small: the room, then the cabinet, then the box. If something is in several places, each place shows its own number. The cables below “35 pcs” are 3 in Box A-01, 20 in Box A-02 and 12 in Box B-03.
 

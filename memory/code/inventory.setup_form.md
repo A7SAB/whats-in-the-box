@@ -26,7 +26,7 @@ File: `src/inventory/setup_form.py`, 369 lines.
 | `class Row(forms.Form)` | One line of a list. An empty new one is ignored. |  | 55 |
 | `class ConditionRow(Row)` |  |  | 78 |
 | `class AttributeRow(Row)` |  |  | 88 |
-| `class SetupForm(forms.Form)` | `locks` are the parts that a template has locked. Who manages templates may change those all the same. | [inventory.template_views](inventory.template_views.md), [inventory.views](inventory.views.md) | 156 |
+| `class SetupForm(forms.Form)` | `locks` are the parts that a template has locked. Who manages templates may change those all the same. | [inventory.template_views](inventory.template_views.md) | 156 |
 
 Only used inside: `_must`, `_number`.
 
@@ -34,5 +34,5 @@ Only used inside: `_must`, `_number`.
 ## Connections
 
 - **Uses:** [inventory.models](inventory.models.md), [inventory.setups](inventory.setups.md)
-- **Used by:** [inventory.template_views](inventory.template_views.md), [inventory.views](inventory.views.md)
+- **Used by:** [inventory.template_views](inventory.template_views.md)
 - **Tests that touch it:** [tests.test_setup_pages](tests.test_setup_pages.md)

@@ -94,22 +94,23 @@ If you are unsure about something, ask yourself: do people bring it back? Then f
 
 1. Select **Catalogue** at the top, then **Add item**.
 2. Choose **Firewalls**.
-3. Type `FortiGate 60F` under **Name**.
-4. Open **More about this model**. Type `Fortinet` under **Brand** and `FG-60F` under **Model number**. You type this only once, however many of them you will ever have.
-5. Under **Where, and how many**, choose `Equipment room, Cabinet A, Box A-02` and type `1`.
-6. Type the serial number, such as `FGT60F-EXAMPLE-01`, under **Serial numbers**.
-7. Select **Add item**.
+3. Type `FortiGate 60F` under **What are you adding?**, and select it below, under **Not in your list yet**.
+4. Under **Where, and how many**, choose `Equipment room, Cabinet A, Box A-02` and type `1`.
+5. Open **More options**, and type the serial number, such as `FGT60F-EXAMPLE-01`, under **Serial numbers**.
+6. Select **Add FortiGate 60F**.
 
 You arrive on the page of **FortiGate 60F #1**. The inventory gave it the number 1, because it is the first piece of this model.
+
+If you like, select **Edit**, open **Brand, numbers and more**, and type `Fortinet` under **Brand** and `FG-60F` under **Model number**. You type this only once, however many of them you will ever have.
 
 ## Step 6: Add the cables
 
 1. Select **Add item** and choose **Cables**.
-2. Type `Ethernet cable Cat6, 2 m` under **Name**.
-3. Open **More about this model** and type `10` under **Warn when the total is at or below**. The dashboard will then tell you when it is time to order.
-4. Under **Where, and how many**, choose Box A-02 and type `20`.
-5. You also have 3 in Box A-01. Select **Another location**, choose that box, and type `3`.
-6. Select **Add item**.
+2. Type `Ethernet cable Cat6, 2 m`, and select it below.
+3. Under **Where, and how many**, choose Box A-02 and type `20`.
+4. You also have 3 in Box A-01. Select **Another location**, choose that box, and type `3`.
+5. Open **More options**, and type `10` under **Warn when this many are left**. The dashboard will then tell you when it is time to order.
+6. Select the button **Add Ethernet cable Cat6, 2 m**.
 
 The page of the cable shows 23 pcs in total, and how many are in each box. There is no number behind the name, because nobody follows a single cable.
 
@@ -125,7 +126,7 @@ Your equipment room works.
 
 - Give everybody [an account of their own](../administration/users-and-roles.md#add-a-user). The history is only useful when every person has one.
 - Make sure that [backups go to another disk](../administration/backups.md#before-you-need-one), and [secure the server](../server/security.md).
-- Do some things come in colors or sizes, or would nobody ever count them? [Templates](../inventory/adding-items.md#start-from-a-template) make them quick to add.
+- Do some things come in colors or sizes, or would nobody ever count them? [Add a detail](../inventory/adding-items.md#some-are-longer-than-others) to them.
 - Do you have a long list in Excel? [Import it](../inventory/import-and-export.md) instead of typing.
 
 > [!NOTE]

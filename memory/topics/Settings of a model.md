@@ -18,9 +18,16 @@ Everything about a model that somebody can choose, besides what it is called. In
 
 ## Attributes and versions
 
-An attribute is on one of three levels: the same for the whole model, different for each piece, or it **makes versions**. Each version ([Table Variant](../code/Table%20Variant.md)) has its own count and can have its own alert. At most two attributes make versions, such as size and color.
+An attribute is on one of three levels: the same for the whole model, different for each piece, or it **makes versions** (“can differ, each counted apart”). Each version ([Table Variant](../code/Table%20Variant.md)) has its own count and can have its own alert. Any number of attributes can do that.
+
+On the screen an attribute is a “detail”, and nobody reads the word version: a line says what is different, such as “Length 2m”.
 
 - A new attribute needs “Manage categories and groups”; filling one in needs “Change items”.
+- People add them while they add stock: `add_details` in the setups. What is there already gets the old value, or stays without a version, which is shown as “not known”.
+- `required` means “always ask”. A version keeps only the answers that were given, so an optional one can be missing. All answers missing means no version.
+- Versions are found by their values (`version_for`), never by their name. The name is made from the values, and says “Label: value” if two would be the same.
+- A kind that doesn't fit gives way: `make_room` turns a number or yes/no into a text when somebody types `12m`. A date stays a date. A kind that somebody chose in the settings is kept as it is.
+- From “the same for all” to “can differ”: the old answer goes to all stock (`_change_level`, `_fill_in`). The other way only while nothing is filled in.
 - Its list of choices is shared, so a new value is offered everywhere, and removing one on a model has no effect.
 - An attribute that is removed from a model is only switched off (`is_off`). What was filled in comes back when it is added again.
 - `Item.extra` holds the values for a piece, under the number of a category's extra detail or under `a12` for an attribute. `piece_fields()` gives both.

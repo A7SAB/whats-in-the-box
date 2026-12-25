@@ -86,7 +86,7 @@ This works for things with [condition labels](../concepts/versions-and-condition
 
 ## Be warned when something runs low
 
-1. Open the model and select **Edit model**. If there is only one of the model, the button is called **Edit**.
+1. Open the item and select **Edit**.
 2. Open **More about this model**.
 3. Under **Warn when the total is at or below**, type the number at which you want to order, such as `10`.
 

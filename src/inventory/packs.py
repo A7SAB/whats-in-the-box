@@ -291,7 +291,7 @@ class _Library:
             self.used.add(key)
             found.append({"label": label, "kind": kind, "warn_days": warn, "choices": self.choices(row, place, kind),
                           "level": self.to.choice(row, "level", place, ProductAttribute.Level.values, "item"),
-                          "required": self.to.flag(row, "required", place)})
+                          "required": self.to.flag(row, "required", place, row.get("level") == "version")})
         return found
 
     def check_used(self):
@@ -400,7 +400,7 @@ def _models(to, data, library, newer):
     return found
 
 
-def _values(to, given, where, attributes, everything=False):
+def _values(to, given, where, attributes):
     """{label: value} for these attributes, with the labels written as in the settings."""
     if not to.is_object(given, where, [own["label"] for own in attributes]):
         return {}
@@ -413,7 +413,7 @@ def _values(to, given, where, attributes, everything=False):
             to.wrong(where, exc.messages[0])
         if value:
             found[own["label"]] = value
-        elif everything or own["required"]:
+        elif own["required"]:
             to.wrong(where, f"“{own['label']}” must be filled in.")
     return found
 
@@ -435,10 +435,12 @@ def _versions(to, row, where, attributes):
             own = {"values": {attributes[0]["label"]: own}}
         if not to.is_object(own, place, ["values", "low_stock_at", "alert_on"]):
             continue
-        version = {"values": _values(to, own.get("values", {}), f"{place}.values", attributes, everything=True),
+        version = {"values": _values(to, own.get("values", {}), f"{place}.values", attributes),
                    "low_stock_at": to.number(own, "low_stock_at", place, 1_000_000),
                    "alert_on": to.flag(own, "alert_on", place, None)}
         name = _version_name(version, attributes)
+        if not version["values"] and not any(own["required"] for own in attributes):
+            to.wrong(place, "has nothing filled in.")
         if len(name) > _length(Variant, "name"):
             to.wrong(place, "has a name that is too long.")
         to.once(seen, (name,), place, f"“{name[:80]}”")
@@ -449,7 +451,7 @@ def _versions(to, row, where, attributes):
 def _version_name(version, attributes):
     """What setups.version_for calls it."""
     return ", ".join(Attribute(kind=own["kind"]).show(version["values"].get(own["label"], "")) for own in attributes
-                     if own["level"] == "version")
+                     if own["level"] == "version" and version["values"].get(own["label"]))
 
 
 def _locations(to, data):
@@ -926,9 +928,11 @@ def _share_model(product, library):
     for own in setup["attributes"]:  # one that was made required later may still be empty
         own["required"] = own["required"] and (own["level"] != "item" or own["label"] in values)
     splitting = product.own_attributes(ProductAttribute.Level.VERSION)
-    versions = [{"values": {own.label: variant.values[own.key] for own in splitting}, "low_stock_at": variant.low_stock_at,
+    versions = [{"values": {own.label: variant.values[own.key] for own in splitting if variant.values.get(own.key)},
+                 "low_stock_at": variant.low_stock_at,
                  "alert_on": variant.alert_on} for variant in product.variants.all()
-                if not variant.is_archived and all(variant.values.get(own.key) for own in splitting)]
+                if not variant.is_archived and all(
+                    variant.values.get(own.key) for own in splitting if own.required)]
     return {"name": product.name, "category": product.category.name,
             **{key: getattr(product, field) for key, field in MODEL_FIELDS.items()},
             **_share_settings(setups.clean_setup(setup), library), "values": values, "versions": versions}
@@ -950,7 +954,7 @@ def _as_file(content, version=None):
     for part in ("categories", "groups", "templates", "models", "locations"):
         if part in lean:
             lean[part] = [_lean({**row, "settings": _lean_settings(row.get("settings"), kinds),
-                                 "versions": [_lean_version(own) for own in row.get("versions", [])]})
+                                 "versions": [_lean_version(own, _splitting(row)) for own in row.get("versions", [])]})
                           for row in lean[part]]
     if "attributes" in lean:
         lean["attributes"] = [_lean({**row, "choices": _lean_choices(row["choices"])}) for row in lean["attributes"]]
@@ -967,8 +971,12 @@ def _lean_choices(choices):
     return [own if own["colour"] else own["name"] for own in choices]
 
 
-def _lean_version(version):
-    return next(iter(version["values"].values())) if len(version["values"]) == 1 and (
+def _splitting(row):
+    return sum(own["level"] == "version" for own in row["settings"].get("attributes", []))
+
+
+def _lean_version(version, splitting):
+    return next(iter(version["values"].values())) if splitting == len(version["values"]) == 1 and (
         version["low_stock_at"], version["alert_on"]) == (None, None) else _lean(version)
 
 
@@ -982,7 +990,8 @@ def _lean_settings(settings, kinds):
             ("meaning", "fine"), ("counts", own["meaning"] != "none"), ("stops", False)]) for own in settings["conditions"]],
         "attributes": [_lean({**own, "choices": _lean_choices(own["choices"]),
                               "kind": "" if own["label"].casefold() in kinds else own["kind"]},
-                             [("kind", "text"), ("level", "item"), ("required", False)]) for own in settings["attributes"]],
+                             [("kind", "text"), ("level", "item"), ("required", own["level"] == "version")])
+                       for own in settings["attributes"]],
     }, [("batches", False)])
 
 

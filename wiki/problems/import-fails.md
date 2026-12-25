@@ -74,7 +74,7 @@ The model has colors, sizes or other versions, and each has its own count. Fill 
 
 *“Row 2: “PLA filament” has no version “Orange” yet. Add it first, or import with “create missing” turned on.”*
 
-**Is it a typing mistake?** Correct it. **Is it new?** [Add the version](../inventory/versions.md#add-a-version), or tick the box.
+**Is it a typing mistake?** Correct it. **Is it new?** [Add it](../inventory/versions.md#list-one-that-you-dont-have-yet), or tick the box.
 
 ### Several amounts of the same thing
 
@@ -89,7 +89,7 @@ This usually happens with a file from before version 1.7. In the inventory, ther
 | “PLA filament” has no condition label “Dusty”. Change that in its settings first, or import with “create missing” turned on. | Use a label that it has, or [add this one](../inventory/model-settings.md#condition-labels) |
 | … has no condition labels yet. Add them in its settings first. | The same. Ticking the box doesn't help here, because everything that exists would then get your label |
 | … doesn't keep batches. Change that in its settings first, … | Turn on **Keep batches apart** in the settings of the model |
-| The attribute “Length” doesn't exist yet. Add it to a model first, or import with “create missing” turned on. | Correct the name, or tick the box |
+| The attribute “Length” doesn't exist yet. Add it to an item first, or import with “create missing” turned on. | Correct the name, or tick the box |
 | … “Color” isn't the same for all of …, so it doesn't belong in this column. | A color that makes versions belongs in `version`, not in `attributes` |
 
 ### A value that can't be right

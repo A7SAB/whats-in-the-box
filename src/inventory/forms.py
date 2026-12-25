@@ -9,7 +9,8 @@ from accounts.models import User
 from . import services, setups
 from .csv_io import read_text
 from .icons import CATEGORY_ICONS
-from .models import COLOURS, Category, CategoryField, Group, Location, Logo, Product, SavedFilter, Template, Variant
+from .models import COLOURS, Category, CategoryField, Group, Location, Logo, Product, SavedFilter
+from .places import natural
 from .services import MAX_QUANTITY
 
 PICTURES = "image/jpeg,image/png,image/webp"
@@ -57,14 +58,19 @@ class Suggest(forms.TextInput):
                            format_html_join("", '<option value="{}">', ((n,) for n in self.names)))
 
 
-def value_field(label, kind, choices=(), must=False):
-    """A field for one detail or attribute. The service checks the value; `must` is only for the label."""
+def value_field(label, kind, choices=(), must=False, used=()):
+    """A field for one detail or attribute. The service checks the value; `must` is only for the label.
+
+    `used` are the values that others have, to suggest them.
+    """
     if kind == "date":
         widget = forms.DateInput(attrs={"type": "date"})
     elif kind == "yesno":
         widget = forms.Select(choices=[("", "Not set"), ("yes", "Yes"), ("no", "No")])
     elif kind in ("choice", "colour"):
-        widget = Suggest([choice["name"] for choice in choices])
+        widget = Suggest(list(dict.fromkeys([*used, *(choice["name"] for choice in choices)])))
+    elif used:
+        widget = Suggest(used)
     else:
         widget = forms.TextInput(attrs={"inputmode": "decimal"} if kind == "number" else {})
     field = forms.CharField(label=label, required=False, max_length=200, widget=widget)
@@ -75,6 +81,21 @@ def value_field(label, kind, choices=(), must=False):
 def value_name(label):
     """The name of the field for an attribute. The same for a template and for the model that is made from it."""
     return f"v_{crc32(label.casefold().encode()):x}"
+
+
+def in_order(values):
+    """“2m” before “10m”."""
+    return sorted(values, key=natural)
+
+
+def used_values(product):
+    """{Attribute.key: [values]} of what there is now of an item, for each detail that can differ."""
+    found = {}
+    for variant in product.variants.filter(items__is_archived=False).distinct():
+        for key, value in variant.values.items():
+            if value:
+                found.setdefault(key, {}).setdefault(value.casefold(), value)
+    return {key: in_order(values.values()) for key, values in found.items()}
 
 
 class SharedForm(forms.ModelForm):
@@ -120,9 +141,10 @@ class SharedForm(forms.ModelForm):
             return
         field, scope = self.fields["low_stock_at"], setup["alert"]["scope"]
         if scope != Product.Scope.TOTAL:
-            field.label = f"Warn when {'a version' if scope == Product.Scope.VERSION else 'the place'} is at or below"
+            field.label = "Warn when this many of one kind are left" if scope == Product.Scope.VERSION else \
+                "Warn when the place is at or below"
         if locked:
-            field.disabled, field.help_text = True, "The template decides this."
+            field.disabled, field.help_text = True, "Only who manages templates can change this."
             self.initial["low_stock_at"] = setup["alert"]["at"]
 
     def categories(self):
@@ -170,7 +192,6 @@ class ItemForm(SharedForm):
     It is used for adding, where the model can be an existing or a new one, and for editing.
     """
 
-    model = ChoiceOrNew(Product.objects.none(), label="Model", required=False)
     notes = forms.CharField(max_length=4000, required=False, widget=forms.Textarea(attrs={"rows": 3}))
     groups = GroupChoices(Group.objects.none(), required=False)
     new_group = forms.CharField(label="New group", max_length=80, required=False)
@@ -188,24 +209,29 @@ class ItemForm(SharedForm):
         self.fields["name"].must = True
         if not actor.can("catalogue.manage"):
             del self.fields["new_group"]
-        self.detailed = [c for c in self.categories().prefetch_related("fields") if c.fields.all()]
+        self.detailed = self._detailed()
         for category in self.detailed:
             for own in category.fields.all():
                 self.fields[f"x_{own.key}"] = value_field(own.label, own.kind, must=own.required)
 
+    editing = False
+
+    def _detailed(self):
+        return [c for c in self.categories().prefetch_related("fields") if c.fields.all()]
+
     def _ask(self, setup, product=None, variant=None):
         """Add fields for what a model with these settings wants to know. `product` is one that exists already."""
         self.setup, self.follow = setup, product.follow if product else setup["tracking"]
+        used = used_values(product) if product else {}
+        keys = {a.label: a.key for a in product.own_attributes()} if product else {}
+        has = variant.values if variant else {}
         for row in setup["attributes"]:
             if row["level"] != "item" or not product:
+                key = keys.get(row["label"])
                 self.fields[value_name(row["label"])] = value_field(
-                    row["label"], row["kind"], row["choices"], must=row["required"] or row["level"] == "version")
-        if product and self.version_fields():
-            versions = product.variants.active() | product.variants.filter(pk=variant.pk if variant else None)
-            if versions.exists():
-                field = self.fields["variant"] = ChoiceOrNew(
-                    versions, label="Version", required=False, empty_label=None if variant else "Choose a version")
-                field.choices, field.must = [*field.choices, (NEW, "+ New version")], True
+                    row["label"], row["kind"], row["choices"], used=used.get(key, ()),
+                    # What isn't known of something that is here already may stay unknown.
+                    must=row["required"] and (row["level"] != "version" or not self.editing or bool(has.get(key))))
         if setup["batches"]:
             self.fields["batch"] = forms.CharField(label="Batch", max_length=80, required=False,
                                                    widget=forms.TextInput(attrs={"autocomplete": "off"}))
@@ -230,18 +256,17 @@ class ItemForm(SharedForm):
         return {own.key: self.cleaned_data[value_name(own.label)] for own in product.own_attributes(level)
                 if value_name(own.label) in self.cleaned_data}
 
-    def version_typed(self):
-        return bool(self.cleaned_data.get("variant") or any(f.value() for f in self.version_fields()))
-
-    def chosen_version(self, product):
-        """The version from the list, or the one with the values that were typed."""
-        chosen = self.cleaned_data.get("variant")
-        if isinstance(chosen, Variant):
-            return chosen
+    def chosen_version(self, product, before=None):
+        """The version with the values that were typed. `before` is the one that a record has now."""
+        if not product.own_attributes("version"):
+            return before
         given = self._own_values(product, "version")
-        if "variant" in self.fields and chosen != NEW and not any(given.values()):
-            raise ValidationError({"variant": "Choose which version this is."})
-        return setups.version_for(self.actor, product, given)
+        if before and all((given.get(own.key) or "") == before.values.get(own.key, "")
+                          for own in product.own_attributes("version")):
+            return before
+        if before is None and self.editing:
+            return setups.version_for(self.actor, product, given, before={})
+        return setups.version_for(self.actor, product, given, before=before and before.values)
 
     def batch_values(self):
         return {name: self.cleaned_data[name] for name in ("batch", "expires") if name in self.fields}
@@ -293,114 +318,12 @@ class ItemForm(SharedForm):
         return groups
 
 
-class AddForm(ItemForm):
-    new_category = forms.CharField(label="Name of the new category", max_length=80, required=False)
-    new_category_image = forms.FileField(label="Picture", required=False,
-                                         widget=forms.FileInput(attrs={"accept": PICTURES}))
-    new_category_tracking = forms.ChoiceField(label="How to follow things in it", required=False, initial="counted",
-                                              choices=Category.Tracking.choices)
-    serials = forms.CharField(label="Serial numbers", required=False, max_length=30_000,
-                              widget=forms.Textarea(attrs={"rows": 1, "autocomplete": "off", "spellcheck": "false"}))
-    template = forms.ModelChoiceField(Template.objects.none(), label="Start from a template", required=False,
-                                      empty_label="No template")
-    no_template = forms.BooleanField(label="Don't make a template", required=False)
-
-    def __init__(self, *args, unsorted=None, setup=None, **kwargs):
-        """`setup` replaces the settings of the template, for when somebody changes those in the same form."""
-        super().__init__(*args, **kwargs)
-        self.fields["template"].queryset = Template.objects.active().select_related("category")
-        self.chosen, self.start = self.chosen_in(self.data if self.is_bound else self.initial)
-        if self.chosen:
-            self._ask(setups.setup_of(self.chosen), self.chosen)
-        else:
-            self._ask(setups.clean_setup(setup or (self.start.setup if self.start else {})))
-            self._fit_alert(self.setup, "alert" in self.setup["locks"] and not self.actor.can("templates.manage"))
-        # A counted thing is never “none” when it is added. Something with only a label may be.
-        labels = [(c["id"], c["name"]) for c in self.setup["conditions"] if self.by_label or c["meaning"] != "none"]
-        if labels:
-            self.fields["condition"] = forms.ChoiceField(
-                label="How is it now?" if self.by_label else "Condition", choices=labels, required=False,
-                widget=forms.RadioSelect)
-            if self.initial.get("condition") not in dict(labels):
-                self.initial["condition"] = labels[0][0]
-        # “Unsorted” is for things that were put in by scanning, without any of this.
-        self.fields["groups"].queryset = self.fields["groups"].queryset.exclude(pk=unsorted)
-        self.fields["model"].queryset = Product.objects.filter(category__is_archived=False).select_related("category")
-        if self.actor.can("catalogue.manage"):
-            for name in ("new_category", "new_category_tracking"):
-                self.fields[name].must = True
-        else:
-            for name in ("new_category", "new_category_image", "new_category_tracking"):
-                del self.fields[name]
-
-    @staticmethod
-    def chosen_in(given):
-        """(model, template) that are chosen now. A model that exists goes before a template."""
-        product = Product.objects.filter(pk=_numeric(str(given.get("model") or "")), category__is_archived=False) \
-            .select_related("category", "usual_location").prefetch_related("attributes__attribute").first()
-        template = None if product else Template.objects.active().filter(
-            pk=_numeric(str(given.get("template") or ""))).select_related("category").first()
-        return product, template
-
-    @property
-    def by_label(self):
-        return self.follow == Product.Follow.LABEL
-
-    def more_open(self):
-        """The number that a template fills in is no reason to unfold everything."""
-        return any(self[name].value() not in (None, "") or self[name].errors for name in [*self.TYPED, "usual_location"]) \
-            or "low_stock_at" in self.fields and (bool(self["low_stock_at"].errors) or not self.start
-                                                  and self["low_stock_at"].value() not in (None, ""))
-
-    def template_sections(self):
-        """[(category or None, [templates])]: first those of the chosen category, then those for anything."""
-        sections = {}
-        for template in self.fields["template"].queryset:
-            sections.setdefault(template.category, []).append(template)
-        chosen = str(self["category"].value() or "")
-        return sorted(sections.items(), key=lambda s: (
-            0 if s[0] and str(s[0].pk) == chosen else 1 if s[0] is None else 2, str(s[0] or "").lower()))
-
-    def item_values(self):
-        """The attributes that are the same for all, by their name."""
-        return {row["label"]: self.cleaned_data[value_name(row["label"])] for row in self.setup["attributes"]
-                if row["level"] == "item"}
-
-    def is_none(self):
-        """Somebody notes down that there is none of it."""
-        chosen = self.cleaned_data.get("condition")
-        return self.by_label and any(c["id"] == chosen and c["meaning"] == "none" for c in self.setup["conditions"])
-
-    def sections(self):
-        """[(category, [models])] for the list of models."""
-        sections = {}
-        for product in self.fields["model"].queryset.order_by("category__name", "name", "manufacturer", "id"):
-            sections.setdefault(product.category, []).append(product)
-        return list(sections.items())
-
-    def clean(self):
-        data = forms.ModelForm.clean(self)
-        self._clean_owner(data)
-        model = data.get("model")
-        if isinstance(model, Product):
-            data["category"] = model.category  # the model decides, whatever else was filled in
-            return data
-        if data.get("category") == NEW and "new_category" in self.fields:
-            if not data.get("new_category"):
-                self.add_error("new_category", "Give the new category a name.")
-        else:
-            data["category"] = self._category(data)
-        self._need_name(data)
-        return data
-
-    def serial_list(self):
-        return [line.strip() for line in self.cleaned_data.get("serials", "").splitlines() if line.strip()]
-
-
 class EditForm(ItemForm):
     """Shared details are only here while this is the only record of its model. With more, they
     are changed on the model's own page, where it is clear that it is about all of them."""
 
+    editing = True
+    model = ChoiceOrNew(Product.objects.none(), label="Part of", required=False)
     version = forms.IntegerField(widget=forms.HiddenInput, required=False)
     model_version = forms.IntegerField(widget=forms.HiddenInput, required=False)
     serial_number = forms.CharField(max_length=120, required=False)
@@ -418,7 +341,10 @@ class EditForm(ItemForm):
             "owner_user": item.owner_id, "owner_person": "" if item.owner_id else item.owner_name,
             **{f"x_{key}": value for key, value in item.extra.items()}}
         initial.update({value_name(own.label): item.extra.get(own.key, "") for own in item.product.own_attributes("piece")},
-                       variant=item.variant_id, batch=item.batch, expires=item.expires)
+                       batch=item.batch, expires=item.expires)
+        if item.variant:
+            initial.update({value_name(own.label): item.variant.values.get(own.key, "")
+                            for own in item.product.own_attributes("version")})
         super().__init__(*args, product=item.product, held=groups, initial=initial, **kwargs)
         self.item, self.was_unsorted = item, unsorted in groups
         self._ask(setups.setup_of(item.product), item.product, item.variant)
@@ -450,7 +376,7 @@ class EditForm(ItemForm):
         data = forms.ModelForm.clean(self)
         self._clean_owner(data)
         if data.get("model") == NEW:
-            self.add_error("model", "Choose a model from the list.")
+            self.add_error("model", "Choose one from the list.")
         elif self.shared and not self.moving():
             data["category"] = self._category(data)
             self._need_name(data)
@@ -473,13 +399,14 @@ class LocationOrNew(ChoiceOrNew, LocationChoice):
 
 
 class StockRowForm(forms.Form):
-    location = LocationOrNew()
+    location = LocationOrNew(error_messages={"required": "Choose where they are."})
     new_room = forms.CharField(label="Room", max_length=80, required=False, widget=forms.TextInput(
         attrs={"list": "rooms", "autocomplete": "off"}))
     new_cabinet = forms.CharField(label="Inside which cabinet, rack or shelf", max_length=80, required=False,
                                   widget=forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"}))
     new_spot = forms.CharField(label="Its own name", max_length=80, required=False)
     quantity = forms.IntegerField(min_value=0, max_value=MAX_QUANTITY, required=False,
+                                  error_messages={"invalid": "Use a number, such as 3."},
                                   widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
 
     def __init__(self, *args, **kwargs):
@@ -488,7 +415,8 @@ class StockRowForm(forms.Form):
 
 
 class StockFormSet(forms.BaseFormSet):
-    def __init__(self, *args, keep=(), may_create=False, only_places=False, **kwargs):
+    def __init__(self, *args, keep=(), may_create=False, only_places=False, must=False, serials=0, **kwargs):
+        self.must, self.serials = must, serials  # `must`: at least one place, and how many. Serial numbers can say that.
         self.keep = list(keep)  # archived locations that already hold this item
         self.only_places = only_places  # nobody counts it, so don't ask how many
         self.may_create = may_create
@@ -509,7 +437,23 @@ class StockFormSet(forms.BaseFormSet):
         if "DELETE" in form.fields:
             form.fields["DELETE"].label = "Remove"
 
+    def _insist(self):
+        """Nothing is added without a place and a number."""
+        used = [f for f in self.forms if f.has_changed() and not f.cleaned_data.get("DELETE")]
+        for form in used or self.forms[:1]:
+            if not form.cleaned_data.get("location") and "location" not in form.errors:
+                form.add_error("location", "Choose where they are.")
+            if "quantity" not in form.fields or "quantity" in form.errors:
+                continue
+            amount = form.cleaned_data.get("quantity")
+            if amount is None and not (self.serials and len(used) < 2):
+                form.add_error("quantity", "Say how many.")
+            elif amount == 0:
+                form.add_error("quantity", "Use a number, such as 3.")
+
     def clean(self):
+        if self.must:
+            self._insist()
         for form in self.forms:
             if form.cleaned_data.get("location") == NEW and not form.cleaned_data.get("DELETE"):
                 if not self.may_create:
@@ -546,15 +490,15 @@ class StockFormSet(forms.BaseFormSet):
         return rows
 
 
-def stock_formset(data=None, item=None, place=None, may_create=False, rows=None, only_places=False):
-    """`place` is suggested for something new. `rows` is what was filled in before the form changed."""
-    rows = rows or ([{"location": s.location_id, "quantity": s.quantity} for s in item.stock.all()] if item else [])
+def stock_formset(data=None, item=None, place=None, may_create=False, only_places=False, must=False, serials=0):
+    """`place` is suggested for something new."""
+    rows = [{"location": s.location_id, "quantity": s.quantity} for s in item.stock.all()] if item else []
     if place and data is None:
         rows = [{"location": place.pk}]
     factory = forms.formset_factory(StockRowForm, formset=StockFormSet, extra=0 if rows else 1, can_delete=True,
                                     max_num=100, validate_max=True, absolute_max=120)
     return factory(data, prefix="stock", initial=rows, keep=[r["location"] for r in rows] if item else (),
-                   may_create=may_create, only_places=only_places)
+                   may_create=may_create, only_places=only_places, must=must, serials=serials)
 
 
 class AdjustForm(forms.Form):
@@ -758,12 +702,12 @@ class ImportForm(forms.Form):
 
 
 class VersionForm(forms.Form):
-    """One version of a model: what makes it different, and its own alert."""
+    """One kind of an item, called a version in the code: what makes it different, and its own alert."""
 
     low_stock_at = forms.IntegerField(label="Warn at or below", min_value=0, max_value=MAX_QUANTITY, required=False,
                                       widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
     alert = forms.ChoiceField(label="Low alert", required=False, choices=[
-        ("", "As the model"), ("on", "On"), ("off", "Off")])
+        ("", "As for the others"), ("on", "On"), ("off", "Off")])
 
     def __init__(self, *args, product, actor, variant=None, **kwargs):
         alert = {None: "", True: "on", False: "off"}
@@ -773,7 +717,7 @@ class VersionForm(forms.Form):
         } if variant else None, **kwargs)
         self.variant, self.rows = variant, product.own_attributes("version")
         for own in self.rows:
-            self.fields[value_name(own.label)] = value_field(own.label, own.kind, own.choices, must=True)
+            self.fields[value_name(own.label)] = value_field(own.label, own.kind, own.choices, must=own.required)
         self.locked = "alert" in product.locks and not actor.can("templates.manage")
         if self.locked:
             del self.fields["alert"]

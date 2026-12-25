@@ -1,12 +1,23 @@
 {% extends "base.html" %}{% block title %}Edit {{ heading }}{% endblock %}
 {% block content %}<div class="narrow">
 <h1 dir="auto">Edit {{ heading }}</h1>
-{% if count > 1 %}<p>Changes here are for all {{ count }} of them.</p>{% endif %}
 {% include "partials/form_errors.html" %}
 <form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}{{ form.version }}
-  <fieldset><legend>Category</legend>{% include "inventory/tiles.html" %}</fieldset>
-  {% field form.name %}
+  <button class="visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
+  <div class="grid-2">{% field form.name %}{% if form.low_stock_at %}{% field form.low_stock_at %}{% endif %}</div>
   <div data-needed></div>
-  {% include "inventory/shared_fields.html" %}
-  <div class="actions"><button class="btn btn-primary">Save model</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div>
+  <fieldset class="field"><legend>Details</legend><input type="hidden" name="d-shown" value="1">
+    {% for f in asked.ticks %}<label class="form-check">{{ f }} <span><strong dir="auto">{{ f.label }}</strong>: always ask</span></label>{% empty %}{% if not asked.values %}<p class="field-help">None yet. Add one when not all of them are the same, such as a length or a color.</p>{% endif %}{% endfor %}
+    {% if asked.values %}<div class="grid-2">{% for f in asked.values %}{% field f %}{% endfor %}</div>{% endif %}
+    {% if details is None %}<p class="field-help">Only who manages templates can change which details there are.</p>{% else %}{% include "inventory/detail_rows.html" with some=asked.ticks has_some=count thing="" %}{% endif %}</fieldset>
+  {% if lines %}<h2>What you have</h2>
+  {% for line in lines %}<fieldset class="line"><legend{% if not line.item.is_piece %} class="visually-hidden"{% endif %}>{% if line.item.is_piece %}<span class="piece-no">#{{ line.item.number }}</span>{% if line.item.serial_number %} <span class="quiet">S/N {{ line.item.serial_number }}</span>{% endif %}{% else %}{{ line.item }}{% endif %}</legend>{{ line.version }}
+    {% if line.condition or line.item.batch %}<p class="quiet">{% if line.condition %}<span dir="auto">{{ line.condition }}</span> {% endif %}{% if line.item.batch %}Batch <span dir="auto">{{ line.item.batch }}</span>{% endif %}</p>{% endif %}
+    <div class="cells">{% for f in line.values %}{% field f %}{% endfor %}{% for place, amount in line.rows %}{% field place %}{% if amount %}{% field amount %}{% endif %}{% endfor %}</div>
+    <p class="line-link"><a href="{% url 'item_edit' line.item.pk %}">More about this one: owner, serial number, notes</a></p></fieldset>{% endfor %}
+  {% if left_out %}<p>And {{ left_out|commas }} more. Change those on <a href="{% url 'model' product.pk %}">their own pages</a>.</p>{% endif %}{% endif %}
+  <details class="more"{% if form.category.errors or form.photo.errors %} open{% endif %}><summary>Category, photo, brand and more</summary>
+  <fieldset><legend>Category</legend>{% include "inventory/tiles.html" %}</fieldset>
+  {% include "inventory/shared_fields.html" with low_is_above=True %}</details>
+  <div class="actions"><button class="btn btn-primary">Save</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div>
 </form></div>{% endblock %}

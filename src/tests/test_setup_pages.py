@@ -143,12 +143,16 @@ class Editor(EditorCase):
 
     def test_choosing_a_known_attribute_takes_its_kind(self):
         data = self.untouched({"check_days": 1})
-        data.update({"setup-attributes": "0", "setup-attributes-0-label": "color", "setup-attributes-0-kind": "text",
+        data.update({"setup-attributes": "0", "setup-attributes-0-label": "color", "setup-attributes-0-kind": "",
                      "setup-attributes-0-level": "version"})
         form = self.send(data, {"check_days": 1})
         self.assertTrue(form.is_valid(), form.errors)
         row, = form.setup["attributes"]
         self.assertEqual((row["kind"], row["choices"][0]["name"]), ("colour", "Black"))
+        data["setup-attributes-0-kind"] = "text"  # somebody wants this one, so it stays
+        form = self.send(data, {"check_days": 1})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.setup["attributes"][0]["kind"], "text")
 
     def test_a_new_attribute_needs_the_permission(self):
         self.viewer.extra_capabilities.set(Capability.objects.filter(code="items.edit"))
@@ -225,7 +229,7 @@ class ModelSettings(EditorCase):
     def test_two_people_at_the_same_time(self):
         data = self.data(check_days="30")
         setups.change_setup(CLI, self.product, {**setups.setup_of(self.product), "check_days": 5})
-        self.assertContains(self.post(data), "Someone else changed this model")
+        self.assertContains(self.post(data), "Someone else changed this item")
         self.product.refresh_from_db()
         self.assertEqual(self.product.check_days, 5)
 

@@ -35,7 +35,8 @@ PARTS = {"tracking": "How to keep track", "comes_back": "Comes back", "alert": "
 # The shared details that a template may fill in. Never a place, a quantity or a person.
 DETAILS = ["name", "manufacturer", "model_number", "part_number", "unit", "description"]
 MEANINGS = {"fine": "Fine", "low": "Running low", "none": "We don't have it"}
-MAX_ATTRIBUTES, MAX_SPLITTING, MAX_CONDITIONS, MAX_CHOICES, MAX_VERSIONS = 40, 2, 20, 200, 300
+MAX_ATTRIBUTES, MAX_CONDITIONS, MAX_CHOICES, MAX_VERSIONS = 40, 20, 200, 300
+FREE_KINDS = ("text", "choice", "colour")  # these take any value
 # For somebody who chooses “only a label” and writes none.
 SIMPLE = [{"id": "exists", "name": "Exists", "meaning": "fine", "counts": True, "stops": False},
           {"id": "running-low", "name": "Running low", "meaning": "low", "counts": True, "stops": False},
@@ -121,11 +122,10 @@ def _attributes(value):
         if level not in ProductAttribute.Level.values:
             raise ValidationError(f"Choose what “{label}” belongs to.")
         seen.add(label.casefold())
-        found.append({"label": label, "kind": kind, "level": level, "required": bool(row.get("required", False)),
+        # What makes versions is always asked, unless somebody says that it may be left out.
+        found.append({"label": label, "kind": kind, "level": level, "required": bool(row.get("required", level == "version")),
                       "warn_days": _days(row.get("warn_days"), "The number of days") if kind == "date" else None,
                       "choices": clean_choices(row.get("choices") or []) if kind in ("choice", "colour") else []})
-    if sum(row["level"] == "version" for row in found) > MAX_SPLITTING:
-        raise ValidationError("At most two attributes can make versions.")
     return found
 
 
@@ -229,10 +229,32 @@ def _attribute(actor, row, may_create=False):
         record(actor, "attribute.created", found, {"kind": [None, found.get_kind_display()]})
         return found
     if found.kind != row["kind"]:
-        raise ValidationError({"attributes": f"“{found}” exists already, as “{found.get_kind_display()}”. "
-                                             "Use that kind, or choose another name."})
+        if row["kind"] not in FREE_KINDS or found.kind == Attribute.Kind.DATE:
+            raise ValidationError({"attributes": f"“{found}” exists already, as “{found.get_kind_display()}”. "
+                                                 "Use that kind, or choose another name."})
+        if not may_create:
+            actor.require("catalogue.manage")
+        _change_kind(actor, found, row["kind"])
     _add_choices(found, row["choices"])
     return found
+
+
+def _change_kind(actor, attribute, kind):
+    """Everything that was filled in stays, so this is only for a kind that takes any value."""
+    before, attribute.kind = attribute.get_kind_display(), kind
+    attribute.save(update_fields=["kind"])
+    record(actor, "attribute.updated", attribute, {"kind": [before, attribute.get_kind_display()]})
+
+
+def make_room(actor, label, value):
+    """“12m” doesn't fit an attribute that takes numbers, so from now on it takes any text. Dates stay dates."""
+    found = find_attribute(label)
+    if found and found.kind in (Attribute.Kind.NUMBER, Attribute.Kind.YESNO):
+        try:
+            clean_value(found, value)
+        except ValidationError:
+            if len(value) <= 200:
+                _change_kind(actor, found, Attribute.Kind.TEXT)
 
 
 def _add_choices(attribute, choices):
@@ -282,11 +304,14 @@ def create_product(actor, *, template=None, setup=None, place=None, values=None,
             with template.image.open("rb") as stream:
                 image = ContentFile(stream.read(), name="picture")
     chosen = clean_setup(setup if setup is not None else template.setup if template else {})
+    if template is not None:
+        _use_known_kinds(chosen)
     if details.get("low_stock_at") is not None and chosen["alert"]["at"] is None:
         chosen["alert"]["at"] = details["low_stock_at"]
     details.pop("low_stock_at", None)
     if template is not None:
         locked = clean_setup(template.setup)
+        _use_known_kinds(locked)
         chosen["locks"] = locked["locks"]
         for part in _changed_parts(locked, chosen):
             if part in locked["locks"] and not actor.can("templates.manage"):
@@ -300,6 +325,13 @@ def create_product(actor, *, template=None, setup=None, place=None, values=None,
         words = {k: v for k, v in in_words(chosen).items() if v not in (None, [], False)}
         record(actor, "product.setup", product, diff({}, words), note=f"From the template {template}" if template else "")
     return product
+
+
+def _use_known_kinds(setup):
+    """An attribute can have become another kind since a template was made."""
+    known = {a.label.casefold(): a.kind for a in Attribute.objects.all()}
+    for row in setup["attributes"]:
+        row["kind"] = known.get(row["label"].casefold(), row["kind"])
 
 
 def _changed_parts(before, after):
@@ -321,7 +353,7 @@ def change_setup(actor, product, setup, *, place=None, values=None, expected_ver
     actor.require("items.edit")
     product = services._lock_product(product)
     if expected_version is not None and product.version != expected_version:
-        raise ValidationError("Someone else changed this model while you were editing it. "
+        raise ValidationError("Someone else changed this item while you were editing it. "
                               "Open it again to see their changes, then redo yours.", code="conflict")
     services._check_model_owner(actor, product)
     before = setup_of(product)
@@ -366,7 +398,7 @@ def _write_setup(actor, product, setup, place, values, may_create=False, new=Fal
 def _write_attributes(actor, product, rows, values, may_create, new):
     given = {label.strip().casefold(): value for label, value in values.items()}
     existing = {a.label.casefold(): a for a in product.attributes.select_related("attribute")}
-    errors = {}
+    errors, spread = {}, {}
     for order, row in enumerate(rows):
         own = existing.pop(row["label"].casefold(), None)
         attribute = _attribute(actor, row, may_create)
@@ -374,6 +406,8 @@ def _write_attributes(actor, product, rows, values, may_create, new):
             own = ProductAttribute(product=product, attribute=attribute)
         elif own.level != row["level"]:
             _change_level(product, own, row["level"])
+            if row["level"] == ProductAttribute.Level.VERSION and own.value and not own.is_off:
+                spread[own.key] = own.value  # it was the same for all, so that is what the ones that are here have
         own.level, own.required, own.warn_days = row["level"], row["required"], row["warn_days"]
         own.order, own.is_off = order, False
         if own.level == ProductAttribute.Level.ITEM:
@@ -391,8 +425,9 @@ def _write_attributes(actor, product, rows, values, may_create, new):
             own.value = ""
         own.save()
     for own in existing.values():
-        if own.level == ProductAttribute.Level.VERSION and not own.is_off and product.variants.exists():
-            raise ValidationError({"attributes": f"“{own.label}” makes the versions of this model. Delete the versions first."})
+        if own.level == ProductAttribute.Level.VERSION and not own.is_off and _is_used(product, own):
+            raise ValidationError({"attributes": f"“{own.label}” is filled in already, so it can't be removed. "
+                                                 "Empty it everywhere first."})
         own.is_off = True
         own.save(update_fields=["is_off"])
     if errors:
@@ -400,12 +435,19 @@ def _write_attributes(actor, product, rows, values, may_create, new):
     if hasattr(product, "_prefetched_objects_cache"):
         product._prefetched_objects_cache.pop("attributes", None)
     product.attribute_text = " ".join(a.shown for a in product.own_attributes(ProductAttribute.Level.ITEM) if a.value)
+    for key, value in spread.items():
+        _fill_in(product, key, value)
+
+
+def _is_used(product, own):
+    """Whether one of its versions says something about this attribute."""
+    return any(variant.values.get(own.key) for variant in product.variants.all())
 
 
 def _change_level(product, own, level):
-    if ProductAttribute.Level.VERSION in (own.level, level) and product.variants.exists():
-        raise ValidationError({"attributes": f"This model has versions already, so “{own.label}” can't change. "
-                                             "Delete the versions first."})
+    if own.level == ProductAttribute.Level.VERSION and _is_used(product, own):
+        raise ValidationError({"attributes": f"“{own.label}” isn't the same for all of them, so this can't change. "
+                                             "Empty it everywhere first."})
     if own.level == ProductAttribute.Level.PIECE and Item.objects.filter(product=product, extra__has_key=own.key).exists():
         raise ValidationError({"attributes": f"“{own.label}” is filled in for single pieces already, so it stays with those."})
 
@@ -416,7 +458,7 @@ def _follow_along(product, old_follow, old_conditions):
     if product.follow != old_follow:
         if product.by_label:
             if items.exclude(number=None).exists():
-                raise ValidationError({"tracking": "This model has numbered pieces, so a label alone isn't enough for it."})
+                raise ValidationError({"tracking": "This has numbered pieces, so a label alone isn't enough for it."})
             if services.Loan.objects.open().filter(item__product=product).exists():
                 raise ValidationError({"tracking": "Somebody still has some of these. Record the return first."})
             Stock.objects.filter(item__product=product, quantity__gt=1).update(quantity=1)
@@ -433,48 +475,174 @@ def _follow_along(product, old_follow, old_conditions):
 
 # --- Versions -----------------------------------------------------------------
 
-def _version_values(product, given):
-    """{Attribute.key: value} for each attribute that makes versions. `given` has the same keys."""
+def in_sentence(label):
+    """“Length” is “length” inside a sentence, but “CAS number” stays as it is."""
+    return label if label[1:2].isupper() else label[:1].lower() + label[1:]
+
+
+def _version_values(product, given, before=None):
+    """{Attribute.key: value} for each attribute that makes versions, without the empty ones. `given` has the same keys.
+
+    One that is always asked must be filled in. `before` has the old values: what was empty there may stay empty.
+    """
     values, errors = {}, {}
     splitting = product.own_attributes(ProductAttribute.Level.VERSION)
     if not splitting:
-        raise ValidationError("This model has no attribute that makes versions.")
+        raise ValidationError("Add a detail first that says what is different, such as Length.")
     for own in splitting:
         try:
             value = clean_value(own, given.get(own.key))
         except ValidationError as exc:
             errors[own.key] = exc.messages
             continue
-        if not value:
-            errors[own.key] = [f"Choose or type: {own.label}."]
-        values[own.key] = value
+        if value:
+            values[own.key] = value
+        elif own.required and (before is None or before.get(own.key)):
+            errors[own.key] = [f"Say the {in_sentence(own.label)}."]
     if errors:
         raise ValidationError(errors)
     for own in splitting:
-        if own.kind in ("choice", "colour"):
+        if own.key in values and own.kind in ("choice", "colour"):
             _add_choices(own.attribute, [values[own.key]])
-    return values, ", ".join(own.show(values[own.key]) for own in splitting)
+    return values
+
+
+def _same_version(product, values, but=None):
+    """The version that has exactly these values, whatever the capitals."""
+    keys = [own.key for own in product.own_attributes(ProductAttribute.Level.VERSION)]
+
+    def plain(row):
+        return {key: row[key].casefold() for key in keys if row.get(key)}
+
+    return next((v for v in product.variants.all() if v != but and plain(v.values) == plain(values)), None)
+
+
+def _version_name(product, values, but=None):
+    """“1m, Black”. When another version would be called the same, it says what each value is."""
+    filled = [own for own in product.own_attributes(ProductAttribute.Level.VERSION) if values.get(own.key)]
+    most = Variant._meta.get_field("name").max_length
+    taken = {v.name.casefold() for v in product.variants.all() if v != but}
+    short = ", ".join(own.show(values[own.key]) for own in filled)
+    full = ", ".join(f"{own.label}: {own.show(values[own.key])}" for own in filled)
+    n = 2
+    for name in (short, full):
+        if len(name) <= most and name.casefold() not in taken:
+            return name
+    while (name := f"{short[:most - 6]}… {n}").casefold() in taken:
+        n += 1
+    return name
+
+
+def _new_version(product, values):
+    if product.variants.count() >= MAX_VERSIONS:
+        raise ValidationError(f"One item can have up to {MAX_VERSIONS} different kinds.")
+    variant = Variant(product=product, name=_version_name(product, values), values=values)
+    variant.full_clean()
+    variant.save()
+    return variant
 
 
 @transaction.atomic
-def version_for(actor, product, given):
-    """The version with these values. It is made when it doesn't exist."""
+def version_for(actor, product, given, before=None):
+    """The version with these values. It is made when it doesn't exist. Without any value there is none."""
     actor.require("items.add", "items.edit")
     product = services._lock_product(product)
-    values, name = _version_values(product, given)
-    found = product.variants.filter(name__iexact=name).first()
+    values = _version_values(product, given, before)
+    if not values:
+        return None
+    found = _same_version(product, values)
     if found:
         if found.is_archived:
             found.is_archived = False
             found.save(update_fields=["is_archived"])
         return found
-    if product.variants.count() >= MAX_VERSIONS:
-        raise ValidationError(f"A model can have up to {MAX_VERSIONS} versions.")
-    variant = Variant(product=product, name=name, values=values)
-    variant.full_clean()
-    variant.save()
-    record(actor, "version.created", product, {"version": [None, name]})
+    variant = _new_version(product, values)
+    record(actor, "version.created", product, {"version": [None, variant.name]})
     return variant
+
+
+def _fill_in(product, key, value):
+    """Say this about everything that is there already and doesn't say it yet."""
+    for variant in list(product.variants.all()):
+        if variant.values.get(key):
+            continue
+        values = {**variant.values, key: value}
+        same = _same_version(product, values, but=variant)
+        if same:
+            variant.items.update(variant=same)
+            variant.delete()
+            variant = same
+        else:
+            variant.values, variant.name = values, _version_name(product, values, but=variant)
+            variant.save()
+        _find_by_version(variant)
+    unknown = product.items.filter(variant=None)
+    if unknown.exists():
+        variant = _same_version(product, {key: value}) or _new_version(product, {key: value})
+        unknown.update(variant=variant)
+        _find_by_version(variant)
+
+
+# --- Details that somebody adds along the way ---------------------------------------
+
+def start_from(template):
+    """The setup of something new, with or without a template."""
+    setup = clean_setup(template.setup if template else {})
+    _use_known_kinds(setup)
+    return setup
+
+
+def with_details(setup, rows):
+    """A copy of a setup that also asks for `rows`: [{"label", "always"}]. Each combination gets its own count."""
+    setup = {**setup, "alert": dict(setup["alert"]), "attributes": [dict(row) for row in setup["attributes"]]}
+    here = {row["label"].casefold(): row for row in setup["attributes"]}
+    split = any(row["level"] == "version" for row in setup["attributes"])
+    for row in rows:
+        own = here.get(row["label"].casefold())
+        if own is None:
+            known = find_attribute(row["label"])
+            own = here[row["label"].casefold()] = {
+                "label": known.label if known else row["label"], "kind": known.kind if known else "text", "level": "version",
+                "required": False, "warn_days": None, "choices": []}
+            setup["attributes"].append(own)
+        elif own["level"] == "item":
+            own.update(level="version", required=False)
+        own["required"] = own["required"] or row["always"]
+    if not split and setup["alert"]["scope"] == "total" and "alert" not in setup["locks"] \
+            and setup["tracking"] != Product.Follow.LABEL and any(r["level"] == "version" for r in setup["attributes"]):
+        setup["alert"]["scope"] = "version"
+    return setup
+
+
+@transaction.atomic
+def add_details(actor, product, rows):
+    """Let an item say more, with `rows` as in `with_details`. `old` is what the ones that are here already have."""
+    actor.require("items.edit")
+    for row in rows:
+        for value in filter(None, (row.get("value"), row.get("old"))):
+            make_room(actor, row["label"], value)
+    product = change_setup(actor, product, with_details(setup_of(product), rows), place=product.alert_place)
+    own = {a.label.casefold(): a for a in product.own_attributes(ProductAttribute.Level.VERSION)}
+    for row in rows:
+        attribute = own.get(row["label"].casefold())
+        if row.get("old") and attribute:
+            _fill_in(product, attribute.key, clean_value(attribute, row["old"]))
+    return product
+
+
+# The labels to offer for something that has none yet. The first is for what nobody said anything about.
+UNMARKED = "Not marked"
+USUAL = ["New", "Used", "To be repaired"]
+
+
+def with_condition(setup, name):
+    """(a copy of the setup that has this condition label, the id of the label)."""
+    conditions = [dict(c) for c in setup["conditions"]] or [{"name": UNMARKED}]
+    if not any(c["name"].casefold() == name.casefold() for c in conditions):
+        broken = name.casefold() == USUAL[-1].casefold()
+        conditions.append({"name": name, "counts": not broken, "stops": broken})
+    setup = {**setup, "conditions": _conditions(conditions)}
+    return setup, next(c["id"] for c in setup["conditions"] if c["name"].casefold() == name.casefold())
 
 
 @transaction.atomic
@@ -485,11 +653,16 @@ def update_version(actor, variant, given=None, *, low_stock_at=None, alert_on=No
     services._check_model_owner(actor, product)
     if "alert" in product.locks and (low_stock_at, alert_on) != (variant.low_stock_at, variant.alert_on) \
             and not actor.can("templates.manage"):
-        raise ValidationError({"low_stock_at": "The low alert is locked by the template."})
+        raise ValidationError({"low_stock_at": "Only who manages templates can change this warning."})
     variant = Variant.objects.select_for_update().get(pk=variant.pk)
     before = {"version": variant.name, "warns at": variant.low_stock_at, "alert": variant.alert_on}
     if given is not None:
-        variant.values, variant.name = _version_values(product, given)
+        values = _version_values(product, given, variant.values)
+        if not values:
+            raise ValidationError("Fill in at least one.")
+        if _same_version(product, values, but=variant):
+            raise ValidationError("There is one with these details already.")
+        variant.values, variant.name = values, _version_name(product, values, but=variant)
     variant.low_stock_at, variant.alert_on = low_stock_at, alert_on
     variant.full_clean()
     variant.save()
@@ -530,13 +703,13 @@ def combine(actor, product, others, label, names, kind="choice"):
     others = [services._lock_product(other) for other in sorted(others, key=lambda p: p.pk) if other.pk != product.pk]
     everything = [product, *others]
     if not others:
-        raise ValidationError("Choose at least two models.")
+        raise ValidationError("Choose at least two items.")
     for one in everything:
         services._check_model_owner(actor, one)
         if (one.category_id, one.follow, one.unit) != (product.category_id, product.follow, product.unit):
             raise ValidationError(f"“{one}” is in another category, has another unit or is kept track of in another way.")
         if one.variants.exists():
-            raise ValidationError(f"“{one}” has versions already.")
+            raise ValidationError(f"“{one}” is counted by details already, such as a color.")
     typed = [str(names.get(one.pk, "")).strip().casefold() for one in everything]
     if "" in typed or len(set(typed)) != len(typed):
         raise ValidationError("Give each of them a different value.")
