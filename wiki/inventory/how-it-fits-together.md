@@ -4,14 +4,7 @@
 
 Everything else in this wiki rests on this page.
 
-```mermaid
-flowchart TD
-  C["Category: Laptops"] --> M["Model: Notebook 14"]
-  M --> P1["Piece #1, serial NW14-1021"]
-  M --> P2["Piece #2, serial NW14-1022"]
-  P1 --> L1["Place: Store room, Cabinet 1, Shelf A"]
-  P2 --> U["In use by somebody"]
-```
+![The category Laptops holds the model Notebook 14, which has two pieces: one is on a shelf, the other is in use](../../docs/images/how-it-fits.svg)
 
 ## Category, model, piece
 

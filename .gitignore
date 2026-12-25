@@ -21,3 +21,4 @@ staticfiles/
 .coverage
 .ruff_cache/
 .DS_Store
+website/build/
