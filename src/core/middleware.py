@@ -1,12 +1,12 @@
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import HttpResponseBadRequest, HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.http.request import split_domain_port
 from django.shortcuts import redirect
 from django.urls import reverse
 
-from . import address
+from . import address, backups
 from .actor import Actor, PasswordNeeded
 
 CSP = "; ".join([
@@ -23,6 +23,23 @@ CSP = "; ".join([
 
 
 OWN_CHECKS = ("/healthz", "/address-ok")  # asked by the containers themselves, over plain HTTP
+
+
+class ClosedMiddleware:
+    """While a full backup is restored, there may be no tables to ask, and new entries would be lost."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path == "/healthz" or not backups.is_closed():
+            return self.get_response(request)
+        return HttpResponse(
+            '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width">'
+            "<title>A backup is being restored</title><h1>A backup is being restored</h1>"
+            "<p>This page tries again by itself. Afterwards, everybody signs in again.</p></html>",
+            status=503, headers={"Refresh": "10", "Retry-After": "10", "Cache-Control": "no-store",
+                                 "Content-Security-Policy": CSP})
 
 
 class HostMiddleware:

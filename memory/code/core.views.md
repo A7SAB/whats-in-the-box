@@ -7,9 +7,9 @@ tags: [code/module]
 
 # core.views
 
-No description in the file. 24 functions and classes.
+No description in the file. 25 functions and classes.
 
-File: `src/core/views.py`, 368 lines.
+File: `src/core/views.py`, 385 lines.
 
 ## What is in it
 
@@ -26,15 +26,15 @@ File: `src/core/views.py`, 368 lines.
 | `backups_page(request)` |  |  | 226 |
 | `inventory_backup(request)` | Part A: the whole inventory, readable and restorable. |  | 247 |
 | `config_backup(request)` | Part B: users, roles and settings, encrypted. |  | 259 |
-| `restore_upload(request)` | Check an uploaded backup from start to finish. Nothing changes yet. |  | 273 |
-| `restore_confirm(request, pk)` |  |  | 312 |
-| `backup_download(request, name)` |  |  | 334 |
-| `forbidden(request, exception=None)` |  |  | 349 |
-| `not_found(request, exception=None)` |  |  | 354 |
-| `csrf_failure(request, reason='')` |  |  | 359 |
-| `server_error(request)` |  |  | 365 |
+| `restore_upload(request)` | Check an uploaded backup from start to finish. Nothing changes yet. |  | 282 |
+| `restore_confirm(request, pk)` |  |  | 325 |
+| `backup_download(request, name)` |  |  | 351 |
+| `forbidden(request, exception=None)` |  |  | 366 |
+| `not_found(request, exception=None)` |  |  | 371 |
+| `csrf_failure(request, reason='')` |  |  | 376 |
+| `server_error(request)` |  |  | 382 |
 
-Only used inside: `_shelves`, `_change_logo`, `_keep_old_address`, `_full_control`, `_stamp`, `_error`.
+Only used inside: `_shelves`, `_change_logo`, `_keep_old_address`, `_full_control`, `_stamp`, `_park`, `_error`.
 
 
 ## Connections

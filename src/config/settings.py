@@ -37,7 +37,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    "core.middleware.HostMiddleware",  # first: nothing else may see a request for an unknown host
+    "core.middleware.ClosedMiddleware",  # before anything that needs the database
+    "core.middleware.HostMiddleware",  # nothing after this may see a request for an unknown host
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "core.middleware.SecurityHeadersMiddleware",

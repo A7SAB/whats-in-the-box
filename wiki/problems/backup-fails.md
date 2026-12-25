@@ -31,16 +31,18 @@ After a failure, the server tries again every 30 minutes. When you have solved t
 
 ## The file isn't accepted
 
-You chose a file under **Restore one part**, and selected **Check the file**.
+You chose a file under **Restore from a file**, and selected **Check the file**.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
 | Choose a backup file first. | No file was chosen | Choose one |
-| This is not an inventory backup, or it is damaged. | Another file, or a download that was cut off. **A full backup (`.tar`) also gives this message,** because it can't be restored in the browser | Download it again. For a `.tar`, use [the command line](../server/recovery.md#restore-everything) |
+| This is not an inventory backup, or it is damaged. | Another file, or a download that was cut off | Download it again |
+| This file is not a valid backup, or it is damaged. | The same, for a full backup (`.tar`) | Download it again |
+| The backup is damaged: … doesn't match its checksum. | The file changed after it was made | Use another copy, or an older backup |
 | The passphrase is wrong, or the file is damaged. | Mistyped, or left empty | Try again. The passphrase is the one from the day when the backup was made |
-| This file is too large to restore in the browser. Use the command line. | More than 1 GB | Copy it into the backups folder, and use `./inventoryctl restore-inventory NAME` |
+| This file is too large to restore in the browser. Use the command line. | More than 1 GB | Copy it into the backups folder, and use `./inventoryctl restore NAME` for a full backup, or `restore-inventory NAME` for an inventory |
 | This backup comes from a newer version of the application. Update first, then restore. | An old version can't read it | [Update](../server/update.md) |
-| Only an administrator can restore a configuration. | It contains all accounts | Ask an administrator |
+| Only an administrator can restore a configuration. Or: … a full backup. | It contains all accounts | Ask an administrator |
 | This backup has no active administrator, so restoring it would lock everyone out. | | Use another file |
 
 ### “Something went wrong” while you check a file
@@ -53,6 +55,9 @@ If the inside of a `.zip` file is damaged, the application shows the general mes
 | --- | --- | --- |
 | That isn't your password. | It asks for the password of your account, not for the passphrase | Type the one that you sign in with |
 | Nothing happens after “Restore started” | It takes some seconds, and longer with many photos | Reload the page. If it stays at “Starting” for minutes, the scheduler isn't running |
+| “A backup is being restored” instead of a page | A full backup is replacing everything | Wait. The page tries again by itself. If it stays for more than some minutes, look at `docker compose logs scheduler --tail 50` |
+| This backup could not be brought to the present version, so everything was put back as it was. | Something in the old data doesn't fit | Nothing has changed. Tell us in an [issue](https://github.com/A7SAB/whats-in-the-box/issues), without the backup itself |
+| pg_restore failed: … `restrict-key` | The program was built with old database tools, which can't read an uploaded file safely | [Update](../server/update.md), or use `./inventoryctl restore NAME` with a backup that you trust |
 | The question is gone when you come back | An uploaded file is forgotten after 6 hours | Choose the file again |
 | The backup is damaged: … doesn't match its checksum. | The file changed after it was made | Use another copy, or an older backup |
 | There is no backup called … | The file isn't in the folder from `BACKUP_PATH`, or the name is different | `./inventoryctl backup list` |
@@ -66,6 +71,7 @@ If the inside of a `.zip` file is damaged, the application shows the general mes
 | You restored the configuration, and accounts are deactivated | They weren't in the file | Activate them under **Users** |
 | Two-step sign-in doesn't work any more, on a new server | The server has other keys | Turn it off for these people, and let them set it up again |
 | Everybody was signed out | This is intended after a full restore | Sign in again |
+| Your password is refused after a full restore | Accounts are as they were when the backup was made | Use the password from that time, or [another way in](cannot-sign-in.md) |
 
 ## You have no passphrase
 

@@ -112,7 +112,7 @@ class BackupJob(models.Model):
 
 
 class RestoreJob(models.Model):
-    """A partial backup that someone uploaded, checked and perhaps confirmed.
+    """A backup that someone uploaded, checked and perhaps confirmed.
 
     The scheduler carries it out, because only it can save a safety backup first.
     """
@@ -124,12 +124,14 @@ class RestoreJob(models.Model):
         DONE = "done", "Restored"
         FAILED = "failed", "Failed"
 
-    kind = models.CharField(max_length=10, choices=[("inventory", "Inventory"), ("config", "Configuration")])
+    kind = models.CharField(max_length=10, choices=[
+        ("inventory", "Inventory"), ("config", "Configuration"), ("full", "Full backup")])
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.CHECKED)
     summary = models.CharField(max_length=300)
     made_at = models.DateTimeField()  # when the backup was made
     upload = models.CharField(max_length=100, blank=True)  # file name in the incoming folder
-    payload = models.TextField(blank=True)  # a configuration, encrypted with this server's key; emptied afterwards
+    # A configuration, encrypted with this server's key, or notes on a full backup. Emptied afterwards.
+    payload = models.TextField(blank=True)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
@@ -140,4 +142,4 @@ class RestoreJob(models.Model):
         ordering = ["-created_at", "-id"]
 
     def __str__(self):
-        return f"{self.get_kind_display()} backup of {self.made_at:%Y-%m-%d %H:%M}"
+        return f"{self.get_kind_display().removesuffix(' backup')} backup of {self.made_at:%Y-%m-%d %H:%M}"

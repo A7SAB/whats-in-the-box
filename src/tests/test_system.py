@@ -1,6 +1,7 @@
 """Appearance, headers, command line, scheduler, backup and restore."""
 import io
 import json
+import os
 import re
 import tarfile
 import tempfile
@@ -12,18 +13,19 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
 from django.db import connection
-from django.test import SimpleTestCase, TransactionTestCase, override_settings
+from django.test import Client, SimpleTestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from accounts import twofactor
 from accounts.models import Role, User
-from accounts.services import create_user
+from accounts.services import create_user, update_user
 from audit.models import AuditEvent
 from core import archives, backups
 from core.appearance import FONTS, THEMES
 from core.management.commands.build_assets import fonts_css, themes_css
 from core.management.commands.run_scheduler import backup_due, tick
 from core.models import BackupJob, RestoreJob, SiteSettings
+from documents.models import OutgoingEmail
 from inventory import services
 from inventory.icons import CATEGORY_ICONS, UI_ICONS
 from inventory.models import Attachment, Category, Item, Location
@@ -234,7 +236,8 @@ class BackupAndRestore(KeepsAuditTrigger, TransactionTestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         media, saved = Path(folder.name, "media"), Path(folder.name, "backups")
-        changes = override_settings(MEDIA_ROOT=str(media), BACKUP_ROOT=str(saved), STORAGES={
+        changes = override_settings(MEDIA_ROOT=str(media), BACKUP_ROOT=str(saved), EXTRA_HOSTS=["testserver"],
+                                    SECURE_SSL_REDIRECT=False, STORAGES={
             **settings.STORAGES, "default": {"BACKEND": "django.core.files.storage.FileSystemStorage",
                                              "OPTIONS": {"location": str(media)}}})
         changes.enable()
@@ -353,3 +356,182 @@ class BackupAndRestore(KeepsAuditTrigger, TransactionTestCase):
         tick()
         self.assertEqual(BackupJob.objects.get().status, "done")
         self.assertEqual(len(backups.list_backups()), 1)
+
+    # --- A full backup, uploaded in the browser ---
+
+    def chief(self, name="chief", role="administrator"):
+        user = create_user(CLI, username=name, role=Role.objects.get(slug=role), password=PASSWORD,
+                           must_change_password=False)
+        client = Client()
+        client.post("/login/", {"username": name, "password": PASSWORD})
+        return user, client
+
+    def upload(self, client, path, name="inventory-20260101-020000.tar"):
+        return client.post("/manage/backups/restore/", {"file": SimpleUploadedFile(name, path.read_bytes())}, follow=True)
+
+    def quiet(self):
+        """No daily backup, which would otherwise run in the same round."""
+        SiteSettings.load()
+        SiteSettings.objects.update(backup_enabled=False)
+
+    def test_full_backup_through_the_browser(self):
+        self.quiet()
+        _, client = self.chief()
+        path = backups.create_backup(CLI, "cli")
+        services.update_item(CLI, self.item, name="Changed")
+        self.chief("newcomer")
+
+        page = self.upload(client, path)
+        self.assertContains(page, "1 item, 1 user and 1 file, saved by version")
+        self.assertContains(page, "Replace everything")
+        self.assertNotContains(page, "active in this backup")
+        address = page.request["PATH_INFO"]
+        self.assertContains(client.post(address, {"password": "wrong"}), "your password")
+        tick()
+        self.assertEqual(Item.objects.get().name, "Changed")  # nothing happens before it is confirmed
+
+        self.assertRedirects(client.post(address, {"password": PASSWORD}), "/manage/backups/")
+        tick()
+        self.assertEqual(Item.objects.get().name, "Original")
+        self.assertEqual(Attachment.objects.get().file.read(), b"%PDF-1.7 hello")
+        self.assertFalse(User.objects.filter(username="newcomer").exists())
+        self.assertRedirects(client.get("/manage/backups/"), "/login/?next=/manage/backups/")
+        event = AuditEvent.objects.first()
+        self.assertEqual((event.action, event.actor.username), ("backup.restored", "chief"))
+        self.assertIn("inventory-20260101-020000.tar", event.note)
+        job = RestoreJob.objects.get()
+        self.assertEqual((job.kind, job.status, job.payload, job.upload), ("full", "done", "", ""))
+        self.assertIsNotNone(backups.find_backup(job.safety))
+        self.assertEqual([p.name for p in archives.incoming().iterdir()], [])
+        self.assertFalse(backups.is_closed())
+
+        # The state before it can be uploaded too, and doesn't start its unfinished work again.
+        client.post("/login/", {"username": "chief", "password": PASSWORD})
+        page = self.upload(client, backups.find_backup(job.safety))
+        client.post(page.request["PATH_INFO"], {"password": PASSWORD})
+        tick()
+        self.assertEqual(Item.objects.get().name, "Changed")
+        self.assertEqual(set(RestoreJob.objects.values_list("status", flat=True)), {"done", "failed"})
+        self.assertTrue(User.objects.filter(username="newcomer").exists())
+
+    def test_somebody_who_is_not_in_the_backup_is_warned(self):
+        self.quiet()
+        self.chief()
+        path = backups.create_backup(CLI, "cli")
+        _, client = self.chief("newcomer")
+        page = self.upload(client, path)
+        self.assertContains(page, "active in this backup")
+        client.post(page.request["PATH_INFO"], {"password": PASSWORD})
+        tick()
+        event = AuditEvent.objects.first()
+        self.assertEqual((event.action, event.actor, event.actor_name), ("backup.restored", None, "newcomer"))
+        self.assertFalse(RestoreJob.objects.exists())
+
+    def test_bad_uploads_change_nothing(self):
+        self.quiet()
+        _, client = self.chief()
+        path = backups.create_backup(CLI, "cli")
+        original = path.read_bytes()
+
+        def with_manifest(**changes):
+            with tempfile.TemporaryDirectory() as folder:
+                with tarfile.open(path) as tar:
+                    tar.extractall(folder, filter="data")
+                manifest = Path(folder, "manifest.json")
+                manifest.write_text(json.dumps({**json.loads(manifest.read_text()), **changes}))
+                out = Path(folder, "out.tar")
+                with tarfile.open(out, "w") as tar:
+                    for name in ("database.dump", "attachments", "manifest.json"):
+                        tar.add(Path(folder, name), name)
+                return out.read_bytes()
+
+        for content, message in [
+                (original[:len(original) // 2], "not a valid backup"),
+                (original.replace(b"%PDF-1.7 hello", b"%PDF-1.7 hellO"), "damaged"),
+                (with_manifest(migrations=["core.9999_future"]), "newer version"),
+                (with_manifest(created="yesterday"), "not a valid backup"),
+                (with_manifest(created=5), "not a valid backup"),
+                (with_manifest(files=[]), "incomplete"),
+                (with_manifest(files=5), "not a valid backup")]:
+            with self.subTest(message):
+                path.write_bytes(content)
+                self.assertContains(self.upload(client, path), message)
+        self.assertFalse(RestoreJob.objects.exists())
+        self.assertEqual([p.name for p in archives.incoming().iterdir()], [])
+
+    def test_only_administrators_restore_a_full_backup(self):
+        path = backups.create_backup(CLI, "cli")
+        user, client = self.chief("helper", "view-only")
+        update_user(CLI, user, extra=["backups.manage"])
+        self.assertContains(self.upload(client, path), "Only an administrator can restore a full backup.")
+        self.assertFalse(RestoreJob.objects.exists())
+
+    def test_a_backup_that_cannot_be_brought_up_to_date_is_undone(self):
+        path = backups.create_backup(CLI, "cli")
+        services.update_item(CLI, self.item, name="Current")
+        extra = services.add_attachment(CLI, self.item, SimpleUploadedFile("b.pdf", b"%PDF-1.7 later"))
+        user, _ = self.chief()
+        parked = archives.incoming() / "x.tar"
+        parked.write_bytes(path.read_bytes())
+        self.quiet()
+        job = RestoreJob.objects.create(kind="full", upload="x.tar", payload='{"name": "x.tar"}', requested_by=user,
+                                        made_at=timezone.now(), status="requested")
+        with mock.patch.object(backups, "call_command", side_effect=ValueError):
+            tick()
+        job.refresh_from_db()
+        self.assertEqual(job.status, "failed")
+        self.assertIn("put back", job.error)
+        self.assertEqual(Item.objects.get().name, "Current")
+        self.assertEqual(Path(extra.file.path).read_bytes(), b"%PDF-1.7 later")
+        self.assertEqual(AuditEvent.objects.first().action, "backup.restore_failed")
+        self.assertFalse(parked.exists())
+
+    def test_an_uploaded_backup_cannot_start_programs(self):
+        """Text inside a dump could hold commands for psql, such as one that starts a shell."""
+        trace = Path(settings.MEDIA_ROOT) / "trace"
+        room = "x" * 200
+        with connection.cursor() as cursor:
+            cursor.execute(f"COMMENT ON TABLE core_backupjob IS '{room}'")
+        path = backups.create_backup(CLI, "cli")
+        with tempfile.TemporaryDirectory() as folder:
+            with tarfile.open(path) as tar:
+                tar.extractall(folder, filter="data")
+            dump, manifest = Path(folder, "database.dump"), Path(folder, "manifest.json")
+            evil = f"';\n\\! touch {trace}\n--".encode()
+            self.assertIn(room.encode(), dump.read_bytes())
+            dump.write_bytes(dump.read_bytes().replace(room.encode(), evil.ljust(len(room), b"-")))
+            content = json.loads(manifest.read_text())
+            content["files"]["database.dump"] = backups._sha256(dump)
+            manifest.write_text(json.dumps(content))
+            with tarfile.open(path, "w") as tar:
+                for name in ("database.dump", "attachments", "manifest.json"):
+                    tar.add(Path(folder, name), name)
+        services.update_item(CLI, self.item, name="Current")
+        with self.assertRaisesMessage(backups.BackupError, "restricted"):
+            backups.restore(CLI, path, uploaded_as="evil.tar")
+        self.assertFalse(trace.exists())
+        self.assertEqual(Item.objects.get().name, "Current")
+
+    def test_closed_meanwhile(self):
+        with backups.closed():
+            response = Client().get("/login/")
+            self.assertEqual(response.status_code, 503)
+            self.assertContains(response, "being restored", status_code=503)
+            self.assertEqual(Client().get("/healthz").status_code, 200)
+        self.assertEqual(Client().get("/login/").status_code, 200)
+        with self.assertRaises(ValueError), backups.closed():
+            raise ValueError
+        self.assertFalse(backups.is_closed())
+        backups._notice().touch()  # left behind by a restart
+        backups.reopen()
+        self.assertFalse(backups.is_closed())
+        backups._notice().touch()
+        os.utime(backups._notice(), (0, 0))
+        self.assertFalse(backups.is_closed())
+
+    def test_old_emails_are_not_sent_again(self):
+        user, _ = self.chief()
+        OutgoingEmail.objects.create(requested_by=user, to=["a@example.com"], subject="Report", body="", filename="r.pdf",
+                                     pdf=b"%PDF", next_try=timezone.now())
+        backups.restore(CLI, backups.create_backup(CLI, "cli"))
+        self.assertEqual(OutgoingEmail.objects.get().status, "failed")

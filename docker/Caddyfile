@@ -11,7 +11,8 @@
 		# HTTP/3 needs an extra UDP port and gains nothing on a local network.
 		protocols h1 h2
 		timeouts {
-			read_body 60s
+			# Long enough for a full backup over Wi-Fi.
+			read_body 10m
 			read_header 10s
 		}
 	}

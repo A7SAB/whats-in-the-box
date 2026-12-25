@@ -18,6 +18,7 @@ Changes to the database, in the order in which they run. They run by themselves 
 | `0004_serials_and_label_codes` |  | AddField |
 | `0005_address` |  | AddField, AlterField |
 | `0006_label_setting_text` |  | AlterField |
+| `0007_full_restore` |  | AlterField |
 
 ## accounts
 

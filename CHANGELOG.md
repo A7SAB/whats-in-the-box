@@ -1,5 +1,9 @@
 # Changes
 
+## Next
+
+- **Restore a full backup in the browser.** Under Administration, Backups, administrators can now upload a full backup (`.tar`) too, also from an older version. It is checked first, the present state is saved, and if anything goes wrong everything is put back. Afterwards everybody signs in again, with the accounts from the backup.
+
 ## 1.6.1
 
 - **Anyone who scans an item's label sees what it is** and where it belongs, without signing in. It never says who has it or who owns it. Doing anything needs an account. The setting for shelf labels covers these too.

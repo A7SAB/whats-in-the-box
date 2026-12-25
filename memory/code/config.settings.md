@@ -13,7 +13,7 @@ Everything that differs between installations comes from the environment (see
 .env.example); everything an administrator may change while the application is
 running lives in core.models.SiteSettings.
 
-File: `src/config/settings.py`, 193 lines.
+File: `src/config/settings.py`, 194 lines.
 
 ## What is in it
 

@@ -4,7 +4,7 @@ import uuid
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse
@@ -267,6 +267,15 @@ def config_backup(request):
         "Content-Disposition": f'attachment; filename="server-{_stamp()}.config"'})
 
 
+def _park(upload, suffix):
+    """Keep an uploaded file where the scheduler can also reach it."""
+    path = archives.incoming() / f"{uuid.uuid4().hex}.{suffix}"
+    with path.open("wb") as target:
+        for chunk in upload.chunks():
+            target.write(chunk)
+    return path
+
+
 @needs("backups.manage")
 @require_POST
 @sensitive_post_parameters("passphrase")
@@ -280,27 +289,31 @@ def restore_upload(request):
     try:
         if upload.size > settings.MAX_RESTORE_MB * 1024 * 1024:
             raise archives.ArchiveError("This file is too large to restore in the browser. Use the command line.")
-        head = upload.read(len(archives.MAGIC))
+        head = upload.read(512)
         upload.seek(0)
-        if head == archives.MAGIC:
+        if head.startswith(archives.MAGIC):
             if not _full_control(request):
                 raise archives.ArchiveError("Only an administrator can restore a configuration.")
             content = archives.read_config(upload.read(), form.cleaned_data["passphrase"])
             job = RestoreJob(kind="config", payload=twofactor.encrypt(json.dumps(content)),
                              summary=archives.describe_config(content),
                              made_at=content["created"])
+        elif head[257:262] == b"ustar":
+            if not _full_control(request):
+                raise archives.ArchiveError("Only an administrator can restore a full backup.")
+            parked = _park(upload, "tar")
+            found = backups.inspect(parked, archives.incoming(), request.user.username)
+            job = RestoreJob(kind="full", upload=parked.name, summary=found["summary"], made_at=found["made"],
+                             payload=json.dumps({"name": upload.name, "has_account": found["has_account"]}))
         else:
-            parked = archives.incoming() / f"{uuid.uuid4().hex}.zip"
-            with parked.open("wb") as target:
-                for chunk in upload.chunks():
-                    target.write(chunk)
+            parked = _park(upload, "zip")
             manifest, _ = archives.read_inventory(parked)
             job = RestoreJob(kind="inventory", upload=parked.name, summary=archives.describe_inventory(manifest),
                              made_at=manifest["created"])
-    except ValidationError as exc:
+    except (ValidationError, backups.BackupError) as exc:
         if parked:
             parked.unlink(missing_ok=True)
-        messages.error(request, " ".join(exc.messages))
+        messages.error(request, " ".join(exc.messages) if isinstance(exc, ValidationError) else str(exc))
         return redirect("backups")
     job.requested_by = request.user
     job.save()
@@ -311,6 +324,8 @@ def restore_upload(request):
 @sensitive_post_parameters("password")
 def restore_confirm(request, pk):
     job = get_object_or_404(RestoreJob.objects.defer("payload"), pk=pk, requested_by=request.user, status="checked")
+    if job.kind != "inventory" and not _full_control(request):
+        raise PermissionDenied
     form = PasswordOnlyForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         limits = throttle.code_limits(f"password-{request.user.pk}")
@@ -325,7 +340,9 @@ def restore_confirm(request, pk):
             record(request.actor, "backup.restore_requested", job, note=job.summary)
             messages.success(request, "Restore started. A full backup is saved first. Reload this page to follow it.")
             return redirect("backups")
-    return render(request, "manage/restore.html", {"job": job, "form": form, "section": "backups", "now_count": {
+    has_account = job.kind != "full" or json.loads(job.payload)["has_account"]
+    return render(request, "manage/restore.html", {
+        "job": job, "form": form, "section": "backups", "has_account": has_account, "now_count": {
         "items": Item.objects.count(), "users": User.objects.count()}})
 
 

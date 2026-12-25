@@ -9,7 +9,7 @@ tags: [code/module]
 
 No description in the file. 4 functions and classes.
 
-File: `src/core/models.py`, 143 lines.
+File: `src/core/models.py`, 145 lines.
 
 ## What is in it
 
@@ -18,7 +18,7 @@ File: `src/core/models.py`, 143 lines.
 | `logo_path(instance, filename)` |  |  | 10 |
 | [class SiteSettings](Table%20SiteSettings.md) | The one row of settings that administrators can change in the browser. | [accounts.devices](accounts.devices.md), [accounts.middleware](accounts.middleware.md), [accounts.views](accounts.views.md), [core.address](core.address.md), [core.archives](core.archives.md), [core.backups](core.backups.md), [core.context](core.context.md), [core.forms](core.forms.md), [core.health](core.health.md), [core.management.commands.ctl](core.management.commands.ctl.md), [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md), [core.views](core.views.md), [documents.services](documents.services.md), [documents.views](documents.views.md), [inventory.scan](inventory.scan.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 14 |
 | [class BackupJob](Table%20BackupJob.md) | One backup run. The files on disk remain the source of truth. | [core.backups](core.backups.md), [core.management.commands.ctl](core.management.commands.ctl.md), [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md), [core.views](core.views.md) | 82 |
-| [class RestoreJob](Table%20RestoreJob.md) | A partial backup that someone uploaded, checked and perhaps confirmed. | [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md), [core.views](core.views.md) | 114 |
+| [class RestoreJob](Table%20RestoreJob.md) | A backup that someone uploaded, checked and perhaps confirmed. | [core.backups](core.backups.md), [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md), [core.views](core.views.md) | 114 |
 
 
 ## Connections
