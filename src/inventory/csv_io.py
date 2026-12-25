@@ -1,19 +1,23 @@
 """CSV import and export."""
 import csv
 import io
+import re
+from collections import namedtuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import prefetch_related_objects
 
 from accounts.models import User
 from audit.log import record
 
-from . import services
-from .models import Category, Group, Item, Location, Product, Stock
+from . import services, setups
+from .models import Attribute, Category, Group, Item, Location, Product, ProductAttribute, Stock, Template
 
+Level = ProductAttribute.Level
 COLUMNS = ["name", "category", "groups", "description", "quantity", "unit", "room", "cabinet", "spot", "manufacturer",
            "model_number", "part_number", "piece", "serial_number", "low_stock_at", "notes", "piece_description", "extra",
-           "owner"]
+           "owner", "tracking", "attributes", "version", "condition", "batch", "expires"]
 OLDER = ["group", "type"]  # in files from version 1.3 and before
 REQUIRED = {"name", "category", "quantity", "room"}
 EXAMPLES = [  # in the template that people can download
@@ -24,6 +28,12 @@ EXAMPLES = [  # in the template that people can download
      "cabinet": "Rack 1", "spot": "Shelf 3", "manufacturer": "Cisco", "model_number": "C9200-24T", "piece": 2},
     {"name": "A4 paper", "category": "Stationery", "quantity": 20, "unit": "reams", "room": "Front Office",
      "spot": "Cupboard", "manufacturer": "Double A", "low_stock_at": 5},
+    {"name": "Work gloves", "category": "Workwear", "quantity": 4, "unit": "pairs", "room": "Workshop",
+     "attributes": "Material: Leather", "version": "Size: M"},
+    {"name": "Work gloves", "category": "Workwear", "quantity": 6, "unit": "pairs", "room": "Workshop",
+     "attributes": "Material: Leather", "version": "Size: L"},
+    {"name": "Hand soap", "category": "Cleaning", "quantity": 1, "room": "Front Office", "tracking": "label",
+     "condition": "Running low"},
 ]
 MAX_ROWS = 20_000
 _FORMULA = ("=", "+", "-", "@", "\t", "\r")
@@ -34,14 +44,33 @@ class ImportFailed(ValidationError):
 
 
 def _guard(value):
-    """Stop spreadsheet programs from running a cell as a formula."""
+    """Stop spreadsheet programs from running a cell as a formula. A quote that was there already gets one as well."""
     text = "" if value is None else str(value)
-    return f"'{text}" if text.startswith(_FORMULA) else text
+    return f"'{text}" if text.lstrip("'").startswith(_FORMULA) else text
 
 
 def _unguard(value):
     text = (value or "").strip()
-    return text[1:] if text.startswith("'") and text[1:].startswith(_FORMULA) else text
+    return text[1:] if text.startswith("'") and text.lstrip("'").startswith(_FORMULA) else text
+
+
+def _join(parts):
+    """Several things in one cell: “Color: Green | Size: M”. A line in a value itself gets a backslash."""
+    return " | ".join(part.replace("|", "\\|") for part in parts)
+
+
+def _split(text):
+    parts = re.split(r"(?<!\\)\|", text)
+    return [part for part in (p.replace("\\|", "|").strip() for p in parts) if part]
+
+
+def _labelled(part, labels):
+    """(“Color”, “Green”) from “Color: Green”, or ("", the whole text). A name we know may have a colon in it."""
+    for label in sorted(labels, key=len, reverse=True):
+        if part.casefold().startswith(f"{label}:".casefold()):
+            return label, part[len(label) + 1:].strip()
+    label, colon, value = part.partition(":")
+    return (label.strip(), value.strip()) if colon and label.strip() else ("", part)
 
 
 def export_csv(actor, stream, items=None, empty=None):
@@ -58,26 +87,38 @@ def export_csv(actor, stream, items=None, empty=None):
 
     def write(product, item=None, stock=None):
         writer.writerow([_guard(v) for v in (
-            product.name, product.category.name, " | ".join(g.name for g in item.groups.all()) if item else "",
+            product.name, product.category.name, _join(g.name for g in item.groups.all()) if item else "",
             product.description, stock.quantity if stock else 0, product.unit,
             stock.location.room if stock else "", stock.location.cabinet if stock else "",
             stock.location.spot if stock else "",
             product.manufacturer, product.model_number, product.part_number, item.number if item else None,
             item.serial_number if item else "", product.low_stock_at, item.notes if item else "",
             item.description if item else "",
-            " | ".join(f"{field.label}: {value}" for field, value in item.extra_details()) if item else "",
-            (item.owner.username if item.owner_id else item.owner_name) if item else "")])
+            _join(f"{field.label}: {value}" for field, value in item.extra_details()) if item else "",
+            (item.owner.username if item.owner_id else item.owner_name) if item else "",
+            product.tracking, _join(f"{own.label}: {own.value}" for own in product.own_attributes(Level.ITEM) if own.value),
+            describe_version(product, item.variant) if item and item.variant_id else "",
+            (item.condition_label or {}).get("name", "") if item else "", item.batch if item else "",
+            item.expires if item else None)])
 
-    query = items.with_product().prefetch_related("stock__location", "groups", "product__category__fields")
+    query = items.with_product().prefetch_related("stock__location", "groups", "product__category__fields",
+                                                  "product__attributes__attribute")
     for item in query.iterator(chunk_size=500):
         count += 1
         for stock in list(item.stock.all()) or [None]:
             write(item.product, item, stock)
-    for product in empty.select_related("category") if empty is not None else []:
+    for product in empty.select_related("category").prefetch_related("attributes__attribute") \
+            if empty is not None else []:
         count += 1
         write(product)
     record(actor, "inventory.exported", note=f"{count} items")
     return count
+
+
+def describe_version(product, variant):
+    """“Color: Green | Size: M”"""
+    return _join(f"{own.label}: {variant.values[own.key]}" for own in product.own_attributes(Level.VERSION)
+                 if variant.values.get(own.key))
 
 
 def read_text(data):
@@ -98,6 +139,10 @@ def import_csv(actor, text, *, dry_run=False, create_missing=False):
     a piece number or a serial number is one piece; any other is a counted amount, which can
     be in several locations. What already exists gets its quantity at that location replaced
     and its non-empty columns updated. Files from version 1.3 work too.
+
+    An amount is known by its version, condition, batch and date as well, just as in the inventory.
+    How a model is kept track of is only read for a new one: a file never changes the settings of
+    a model, except that “create missing” adds the attributes, versions and labels it names.
     """
     actor.require("inventory.import")
     rows = _parse(text)
@@ -171,6 +216,7 @@ class _Lookup:
         self.actor, self.create_missing = actor, create_missing
         self.known, self.new = {}, []
         self.models = set()  # the models that this file already said something about
+        self.made = set()  # and the ones that it made
         self.used = set()  # (item, location) pairs that already had their row
         for category in Category.objects.all():
             self.known["category", category.name.lower()] = category
@@ -206,7 +252,7 @@ class _Lookup:
     def groups(self, row, category):
         """The groups in this row, or None when the file doesn't say."""
         if "groups" in row:
-            names = [name.strip() for name in row["groups"].split("|") if name.strip()]
+            names = _split(row["groups"])
         elif "group" in row:  # 1.3 had one for every item, and “General” meant none
             names = [row["group"]] if row["group"] and row["group"].lower() != "general" else []
             # The update to 1.4 put the category in front where two groups had the same name.
@@ -237,23 +283,170 @@ def _whole_number(row, column, blank=None):
     return int(value)
 
 
-def _extra(text, category, lookup):
+def _extra(text, product, lookup):
     """Read “MAC address: aa:bb | Warranty until: 2027-01-31”."""
-    values = {}
-    known = {field.label.lower(): field.key for field in category.fields.all()} if text else {}
-    for part in filter(None, (p.strip() for p in text.split("|"))):
-        label, colon, value = part.partition(":")
-        label = label.strip()
-        if colon and label.lower() not in known and lookup.create_missing and lookup.actor.can("catalogue.manage"):
-            details = [{"id": f.pk, "label": f.label, "kind": f.kind, "required": f.required}
+    values, category = {}, product.category
+    known = {field.label.lower(): field for field in product.piece_fields()} if text else {}
+    for part in _split(text):
+        label, value = _labelled(part, [field.label for field in known.values()])
+        if label and label.lower() not in known and lookup.create_missing and lookup.actor.can("catalogue.manage"):
+            details = [{"id": f.pk, "label": f.label, "kind": f.kind, "required": f.required, "warn_days": f.warn_days}
                        for f in category.fields.all()]
             services.save_entry(lookup.actor, Category, category, details=[*details, {"label": label, "kind": "text"}])
-            known[label.lower()] = category.fields.get(label=label).key
-        if not colon or label.lower() not in known:
+            known[label.lower()] = category.fields.get(label=label)
+        if label.lower() not in known:
             raise ValidationError(f"extra: “{part}” isn't a detail of the category “{category}”. Write it as "
                                   "“Name: value”, and add the name to the category first.")
-        values[known[label.lower()]] = value.strip()
+        values[known[label.lower()].key] = value
     return values
+
+
+# --- Attributes, versions and condition labels -----------------------------------
+
+def _pairs(row, column, labels=()):
+    """{name: value} from “Material: Leather | Weight: 200 g”."""
+    found = {}
+    for part in _split(row.get(column, "")):
+        label, value = _labelled(part, labels)
+        if not label or not value:
+            raise ValidationError(f"{column}: Write “{part}” as “Name: value”, for example “Color: Green”.")
+        if label.casefold() in {name.casefold() for name in found}:
+            raise ValidationError(f"{column}: “{label}” is there twice.")
+        found[label] = value
+    return found
+
+
+def _attribute_row(label, level, lookup):
+    """An attribute to add to a model. One that isn't in the library yet has to be allowed."""
+    known = setups.find_attribute(label)
+    if known is None and not lookup.create_missing:
+        raise ValidationError(f"The attribute “{label}” doesn't exist yet. Add it to a model first, or import with "
+                              "“create missing” turned on.")
+    kind = known.kind if known else Attribute.Kind.CHOICE if level == Level.VERSION else Attribute.Kind.TEXT
+    return {"label": known.label if known else label, "kind": kind, "level": level, "required": level == Level.VERSION}
+
+
+def _new_model(actor, row, lookup, **details):
+    """A model that isn't here yet, with the settings that the file knows about."""
+    values = _pairs(row, "attributes")
+    versions = _pairs(row, "version") if row.get("version") else {}
+    rows = [*(_attribute_row(label, Level.VERSION, lookup) for label in versions),
+            *(_attribute_row(label, Level.ITEM, lookup) for label in values)]
+    tracking = row.get("tracking", "").lower()
+    if tracking not in ("", *Product.Follow.values):
+        raise ValidationError(f"tracking: “{tracking}” isn't one of: {', '.join(Product.Follow.values)}.")
+    batches = bool(row.get("batch") or row.get("expires"))
+    if not (rows or tracking or batches):
+        return services.create_product(actor, **details)
+    return setups.create_product(actor, values=values, setup={
+        "tracking": tracking, "attributes": rows, "batches": batches}, **details)
+
+
+def _settle_model(actor, product, row, lookup):
+    """Give a model that is here already the values in the column “attributes”, and what it lacks for this row."""
+    own = {a.label.casefold(): a for a in product.own_attributes()}
+    values = {label: value for label, value in _pairs(row, "attributes", [a.label for a in own.values()]).items()
+              if label.casefold() not in own or own[label.casefold()].value != value}
+    setup, changed = setups.setup_of(product), False
+
+    def lacks(what):
+        nonlocal changed
+        if not lookup.create_missing and product.pk not in lookup.made:
+            raise ValidationError(f"“{product}” {what}. Change that in its settings first, or import with "
+                                  "“create missing” turned on.")
+        changed = True
+
+    for label in values:
+        if label.casefold() not in own:
+            lacks(f"has no attribute “{label}”")
+            setup["attributes"].append(_attribute_row(label, Level.ITEM, lookup))
+        elif own[label.casefold()].level != Level.ITEM:
+            raise ValidationError(f"attributes: “{label}” isn't the same for all of “{product}”, so it doesn't belong in "
+                                  "this column.")
+    if row.get("version") and not product.own_attributes(Level.VERSION):
+        for label in _pairs(row, "version"):
+            lacks(f"has no versions by “{label}”")
+            setup["attributes"].append(_attribute_row(label, Level.VERSION, lookup))
+    batch = row.get("batch") or row.get("expires")
+    if batch and not (product.batches or product.by_label or _has_batch(product, row)):
+        lacks("doesn't keep batches")
+        setup["batches"] = True
+    if (name := row.get("condition")) and _condition(product, name) is None:
+        if product.conditions or not product.items.exists():
+            lacks(f"has no condition label “{name}”")
+            setup["conditions"].append({"name": name})
+        else:  # the first label would be put on everything that is there
+            raise ValidationError(f"“{product}” has no condition labels yet. Add them in its settings first.")
+    if changed or values:
+        product = setups.change_setup(actor, product, setup, place=product.alert_place, values=values)
+        product = Product.objects.select_related("category").prefetch_related("attributes__attribute").get(pk=product.pk)
+    return product
+
+
+def _has_batch(product, row):
+    """Batches were switched off, but this one is still there."""
+    return product.items.filter(batch=row.get("batch", ""), expires=_date(row)).exists()
+
+
+def _condition(product, name):
+    return next((c["id"] for c in product.conditions if c["name"].casefold() == name.casefold()), None)
+
+
+def _date(row):
+    text = row.get("expires", "")
+    return setups.date.fromisoformat(setups.clean_value(Attribute(label="expires", kind="date"), text)) if text else None
+
+
+def find_version(actor, product, text, may_create=True):
+    """The version that “Color: Green”, or only “Green”, means. Also for the command line."""
+    splitting = {own.label: own for own in product.own_attributes(Level.VERSION)}
+    if not text or not splitting:
+        if text:
+            raise ValidationError(f"version: “{product}” has no versions.")
+        return None
+    found = next((v for v in product.variants.all() if v.name.casefold() == text.casefold()), None)
+    if found:
+        return found
+    if len(splitting) == 1:
+        [(label, own)] = splitting.items()
+        start, value = _labelled(text, splitting)
+        if start.casefold() != label.casefold() and setups.find_attribute(start):
+            raise ValidationError(f"version: The versions of “{product}” are made by “{label}”, not by “{start}”.")
+        given = {own.key: (value if start.casefold() == label.casefold() else text).replace("\\|", "|")}
+    else:
+        pairs = {label.casefold(): value for label, value in (_labelled(part, splitting) for part in _split(text))}
+        if set(pairs) != {label.casefold() for label in splitting}:
+            raise ValidationError(f"version: Write it as “{' | '.join(f'{label}: …' for label in splitting)}”.")
+        given = {own.key: pairs[label.casefold()] for label, own in splitting.items()}
+    given = {own.key: setups.clean_value(own, given[own.key]) for own in splitting.values()}
+    name = ", ".join(own.show(given[own.key]) for own in splitting.values())
+    found = next((v for v in product.variants.all() if v.name.casefold() == name.casefold()), None)
+    if found is None and not may_create:
+        raise ValidationError(f"“{product}” has no version “{name}” yet. Add it first, or import with “create missing” "
+                              "turned on.")
+    return found or setups.version_for(actor, product, given)
+
+
+# What tells the amounts of one model apart. An empty cell means none, or the usual label. Without the column,
+# as in files from before 1.7, that is only a guess, so then there may be no other kinds.
+Kind = namedtuple("Kind", "variant condition batch expires")
+
+
+def _kind(item):
+    # The label of something that isn't counted is how it is now, not another amount.
+    return Kind(item.variant_id, None if item.product.by_label else item.condition, item.batch, item.expires)
+
+
+def _same_kind(product, items, row, wanted):
+    """The amounts that this row is about."""
+    if same := [item for item in items if _kind(item) == wanted]:
+        return same
+    said = [n for n, column in enumerate(("version", "condition", "batch", "expires")) if column in row]
+    fits = [item for item in items if all(_kind(item)[n] == wanted[n] for n in said)]
+    if len({_kind(item) for item in fits}) > 1:
+        raise ValidationError(f"There are several amounts of “{product}”. Say which one this is, in the columns “version”, "
+                              "“condition”, “batch” and “expires”.")
+    return fits
 
 
 def _find_model(row, category, lookup):
@@ -272,7 +465,16 @@ def _find_model(row, category, lookup):
     return alike[0] if len(alike) == 1 and alike[0].pk not in lookup.models else None
 
 
-def _find_item(row, product, groups, location, lookup):
+def _is_template(row, category):
+    """An older export has a row for every model that nobody had. The update to 1.7 made templates of those."""
+    if any(row.get(name) for name in ("piece", "serial_number", "notes", "piece_description", "extra", "version", "condition")):
+        return False
+    given = [name for name in Product.IDENTITY if row.get(name)]
+    return any(all(template.details.get(name, "").casefold() == row[name].casefold() for name in given)
+               for template in Template.objects.filter(category=category, details__name__iexact=row["name"]))
+
+
+def _find_item(row, product, groups, location, lookup, wanted):
     """The record this row is about, or None."""
     def free(items):
         items = [i for i in items if (i.pk, location.pk if location else None) not in lookup.used]
@@ -286,7 +488,14 @@ def _find_item(row, product, groups, location, lookup):
         return mine.filter(number=_whole_number(row, "piece")).first()
     if row.get("serial_number"):
         return next(iter(free(mine.filter(serial_number__iexact=row["serial_number"]))), None)
-    counted = free(mine.filter(number=None, serial_number="").prefetch_related("groups"))
+    amounts = [item for item in mine.filter(number=None, serial_number="").prefetch_related("groups")]
+    for item in amounts:
+        item.product = product
+    counted = _same_kind(product, amounts, row, wanted)
+    if not counted and len(amounts) == 1 and product.pk not in lookup.models and all(
+            old in (None, "", new) for old, new in zip(_kind(amounts[0]), wanted, strict=True)):
+        counted = amounts  # the file says for the first time which version or batch this is
+    counted = free(counted)
     if groups is None:
         same = counted
     else:
@@ -309,21 +518,33 @@ def _owner(row):
 def _import_row(actor, row, lookup):
     if not row["name"]:
         raise ValidationError("name: This field is required.")
-    quantity, low = _whole_number(row, "quantity"), _whole_number(row, "low_stock_at")
+    quantity, low = _whole_number(row, "quantity", 0 if row.get("condition") else None), _whole_number(row, "low_stock_at")
     category = lookup.category(row["category"])
     groups = lookup.groups(row, category)
     location = None if quantity == 0 and not row["room"] else lookup.location(
         row["room"], row.get("cabinet", ""), row.get("spot", ""))
-    extra = _extra(row.get("extra", ""), category, lookup)
     serial, about = row.get("serial_number", ""), row.get("description", "")
 
     product = _find_model(row, category, lookup)
     found = product is not None
+    if not found and quantity == 0 and location is None and _is_template(row, category):
+        return "unchanged"
     if not found:
-        product = services.create_product(actor, category=category, name=row["name"], low_stock_at=low, **{
+        product = _new_model(actor, row, lookup, category=category, name=row["name"], low_stock_at=low, **{
             f: row[f] for f in ("manufacturer", "model_number", "part_number", "unit", "description") if row.get(f)})
-    item = _find_item(row, product, groups, location, lookup) if found else None
-    before = (product.version, item.version if item else None)
+        lookup.made.add(product.pk)
+    start = product.version
+    prefetch_related_objects([product], "attributes__attribute")
+    product = _settle_model(actor, product, row, lookup)
+    extra = _extra(row.get("extra", ""), product, lookup)
+    quantity, condition = _by_label(product, row, quantity)
+    if quantity and location is None:
+        raise ValidationError("room: This field is required.")
+    variant = find_version(actor, product, row.get("version", ""), lookup.create_missing or product.pk in lookup.made)
+    wanted = Kind(variant.pk if variant else None, None if product.by_label else condition or product.first_condition(),
+                  row.get("batch", ""), _date(row))
+    item = _find_item(row, product, groups, location, lookup, wanted) if found else None
+    before = (start, item.version if item else None)
     seen = product.pk in lookup.models
     lookup.models.add(product.pk)
 
@@ -343,15 +564,20 @@ def _import_row(actor, row, lookup):
         own["extra"] = extra
     if groups is not None:
         own["groups"] = groups
+    own.update({name: value for name, value in (("batch", wanted.batch), ("expires", wanted.expires)) if value})
 
     if item is None:
-        if location is None and not serial and not row.get("piece") and not any(own.values()):
+        if location is None and not serial and not row.get("piece") and not any([*own.values(), variant, condition]):
             return "unchanged" if found and product.version == before[0] else "updated" if found else "created"
+        if variant is None and product.own_attributes(Level.VERSION) \
+                and not (lookup.create_missing or product.pk in lookup.made):
+            raise ValidationError(f"version: Say which version of “{product}” this is.")
         number = _whole_number(row, "piece")
         piece = bool(number) or bool(
             serial and quantity <= 1 and (not _taken(serial) or not _is_older(row) or category.serial_numbers == "required"))
         item = services.create_item(actor, product=product, serial_number=serial, piece=piece, number=number, **_owner(row),
-                                    stock=[(location, quantity)] if location else [], **own)
+                                    stock=[(location, quantity)] if location else [], variant=variant,
+                                    condition=condition or "", **own)
         lookup.used.add((item.pk, location.pk if location else None))
         return "created"
     if row.get("piece") and serial:
@@ -362,8 +588,27 @@ def _import_row(actor, row, lookup):
             stock = dict.fromkeys(stock, 0)  # one piece can't be in two places: this is where it is now
         stock[location] = quantity
     lookup.used.add((item.pk, location.pk if location else None))
+    if variant and item.variant_id != variant.pk:
+        item = services.set_variant(actor, item, variant)
     item = services.update_item(actor, item, stock=list(stock.items()), **own)
+    if condition and item.condition != condition and (quantity or not product.by_label):
+        item = services.set_condition(actor, item, condition)
     return "unchanged" if (Product.objects.get(pk=product.pk).version, item.version) == before else "updated"
+
+
+def _by_label(product, row, quantity):
+    """(quantity, id of the condition label). Something that only has a label is somewhere or not, and nobody counts it."""
+    condition = _condition(product, row["condition"]) if row.get("condition") else None
+    if not product.by_label:
+        if row["quantity"] == "":
+            raise ValidationError("quantity: This field is required.")
+        return quantity, condition
+    here = condition and product.condition(condition)["meaning"] != "none"
+    if row["quantity"] == "":
+        return int(bool(here)), condition
+    if quantity and condition and not here:
+        raise ValidationError(f"“{row['condition']}” means that there is nothing, so the quantity has to be 0.")
+    return min(quantity, 1), condition
 
 
 def _is_older(row):

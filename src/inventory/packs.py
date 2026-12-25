@@ -1,9 +1,12 @@
-"""Packs: logos for categories, and ready-made lists of categories, groups, models and places.
+"""Packs: logos for categories, and ready-made lists of categories, groups, templates, models and places.
 
 A pack is a JSON file, or a zip with that file as pack.json and its pictures. wiki/reference/pack-format.md
 describes the format. Reading one checks all of it, so what is stored is always usable.
 Adding a pack stores it; nothing in the inventory changes until somebody picks what to
 take over from it, and that only adds what isn't there yet. Packs hold data, never code.
+
+The models in a pack are models without a record: suggestions, that the catalogue leaves out until there
+is one. A template can't have versions, and one for each suggestion would fill the list of templates.
 """
 import io
 import json
@@ -21,17 +24,32 @@ from django.utils.text import slugify
 
 from audit.log import record
 
-from . import services
+from . import services, setups
 from .icons import CATEGORY_ICONS
-from .models import COLOURS, Category, CategoryField, Group, Location, Logo, Need, Pack, Product
+from .models import (
+    COLOURS,
+    Attribute,
+    Category,
+    CategoryField,
+    Group,
+    Location,
+    Logo,
+    Need,
+    Pack,
+    Product,
+    ProductAttribute,
+    Template,
+    Variant,
+)
 from .uploads import clean_category_logo
 
-FORMAT, FORMAT_VERSION = "whats-in-the-box-pack", 1
+FORMAT, FORMAT_VERSION = "whats-in-the-box-pack", 2  # version 1 had no templates, attributes, settings and versions
 BUILT_IN = Path(__file__).parent / "ready_packs"
 MAX_BYTES = 20 * 1024 * 1024  # of the whole file
 MAX_JSON = 2 * 1024 * 1024
 MAX_PICTURE = 5 * 1024 * 1024
 MAX_PROBLEMS = 30
+MAX_ALL_VERSIONS = 5000  # of all models together
 PICTURES = {".png", ".jpg", ".jpeg", ".webp"}
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*\Z")
 NEEDS = {"ask": Need.OPTIONAL, "must": Need.REQUIRED, "hide": Need.HIDDEN}
@@ -39,6 +57,8 @@ ASKED = {"description": "need_description", "brand": "need_manufacturer", "model
          "part_number": "need_part_number", "serial_number": "serial_numbers"}
 MODEL_FIELDS = {"brand": "manufacturer", "model_number": "model_number", "part_number": "part_number", "unit": "unit",
                 "description": "description"}
+PARTS = ("attributes", "categories", "groups", "templates", "models", "locations")
+SETTINGS = ["tracking", "comes_back", "alert", "conditions", "attributes", "batches", "expiry_days", "check_days"]
 
 
 class PackError(ValidationError):
@@ -77,6 +97,21 @@ class Checker:
         if not isinstance(value, str) or value not in choices:
             self.wrong(f"{where}.{key}", f"“{str(value)[:40]}” isn't one of: {', '.join(choices)}.")
             return default
+        return value
+
+    def flag(self, row, key, where, default=False):
+        value = row.get(key, default)
+        if value is not default and not isinstance(value, bool):
+            self.wrong(f"{where}.{key}", "must be true or false.")
+            return default
+        return value
+
+    def number(self, row, key, where, most):
+        value = row.get(key)
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= most):
+            self.wrong(f"{where}.{key}", "must be a whole number." if not isinstance(value, int) or isinstance(value, bool)
+                       else f"must be a whole number from 0 to {most}.")
+            return None
         return value
 
     def rows(self, data, key, where, most, keys):
@@ -119,22 +154,28 @@ def check(data):
     to = Checker()
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise PackError(f"This is not a pack: it must be an object with \"format\": \"{FORMAT}\".")
-    if data.get("format_version") != FORMAT_VERSION:
-        raise PackError(f"This pack has format_version {str(data.get('format_version'))[:20]}. "
-                        f"This version of the application reads {FORMAT_VERSION}.")
+    version = data.get("format_version")
+    if isinstance(version, bool) or version not in (1, FORMAT_VERSION):
+        raise PackError(f"This pack has format_version {str(version)[:20]}. "
+                        f"This version of the application reads 1 and {FORMAT_VERSION}.")
+    newer = version > 1
     to.is_object(data, "pack", ["format", "format_version", "id", "name", "version", "description", "author", "logos",
-                                "categories", "groups", "models", "locations"])
+                                *(part for part in PARTS if newer or part not in ("attributes", "templates"))])
     pack = {"id": to.text(data, "id", "", 60, needed=True), "name": to.text(data, "name", "", 80, needed=True),
             "version": to.text(data, "version", "", 20), "author": to.text(data, "author", "", 80),
             "description": to.text(data, "description", "", 400, lines=True)}
     if pack["id"] and not SLUG.match(pack["id"]):
         to.wrong("id", "can only have small letters, digits and single dashes, such as university-lab.")
     pack["logos"] = _logos(to, data)
-    pack["categories"] = _categories(to, data, {row["id"] for row in pack["logos"]})
+    library = _Library(to, data if newer else {})
+    pack["attributes"] = library.rows
+    pack["categories"] = _categories(to, data, {row["id"] for row in pack["logos"]}, newer)
     pack["groups"] = _groups(to, data)
-    pack["models"] = _models(to, data)
+    pack["templates"] = _templates(to, data, library) if newer else []
+    pack["models"] = _models(to, data, library, newer)
     pack["locations"] = _locations(to, data)
-    if not to.problems and not any(pack[part] for part in ("logos", "categories", "groups", "models", "locations")):
+    library.check_used()
+    if not to.problems and not any(pack[part] for part in ("logos", *PARTS)):
         to.wrong("pack", "there is nothing in it.")
     if to.problems:
         raise PackError(to.problems)
@@ -155,7 +196,7 @@ def _logos(to, data):
     return found
 
 
-def _categories(to, data, logos):
+def _categories(to, data, logos, newer):
     found, seen = [], set()
     keys = ["name", "icon", "logo", "colour", "tracking", "fields", "details"]
     for row, where in to.rows(data, "categories", "", 300, keys):
@@ -176,12 +217,13 @@ def _categories(to, data, logos):
         if category["tracking"] == "counted" and category["fields"].get("serial_number", "hide") != "hide":
             to.wrong(f"{where}.fields.serial_number", "needs “tracking”: “pieces”. Counted things have no serial numbers.")
         labels = set()
-        for own, place in to.rows(row, "details", where, 40, ["label", "kind", "required"]):
+        for own, place in to.rows(row, "details", where, 40, ["label", "kind", "required", *(["warn_days"] if newer else [])]):
             detail = {"label": to.text(own, "label", place, _length(CategoryField, "label"), needed=True),
                       "kind": to.choice(own, "kind", place, CategoryField.Kind.values, "text"),
-                      "required": own.get("required", False)}
-            if not isinstance(detail["required"], bool):
-                to.wrong(f"{place}.required", "must be true or false.")
+                      "required": to.flag(own, "required", place),
+                      "warn_days": to.number(own, "warn_days", place, 3650) if newer else None}
+            if detail["warn_days"] is not None and detail["kind"] != "date":
+                to.wrong(f"{place}.warn_days", "is only for a date.")
             to.once(labels, (detail["label"],), place, f"“{detail['label']}”")
             category["details"].append(detail)
         to.once(seen, (category["name"],), where, f"“{category['name']}”")
@@ -198,23 +240,216 @@ def _groups(to, data):
     return found
 
 
-def _models(to, data):
+class _Library:
+    """The attributes of a pack. Its templates and models name them, and only need to say here what kind they are."""
+
+    def __init__(self, to, data):
+        self.to, self.rows, self.kinds, self.used = to, [], {}, set()
+        seen = set()
+        for row, where in to.rows(data, "attributes", "", 300, ["label", "kind", "choices"]):
+            label = to.text(row, "label", where, _length(Attribute, "label"), needed=True)
+            kind = to.choice(row, "kind", where, Attribute.Kind.values, "text")
+            to.once(seen, (label,), where, f"“{label}”")
+            self.kinds[label.casefold()] = kind
+            self.rows.append({"label": label, "kind": kind, "choices": self.choices(row, where, kind)})
+
+    def choices(self, row, where, kind):
+        given = row.get("choices", [])
+        if not isinstance(given, list):
+            self.to.wrong(f"{where}.choices", "must be a list, in [ ].")
+            return []
+        if given and kind not in ("choice", "colour"):
+            self.to.wrong(f"{where}.choices", "is only for the kinds choice and colour.")
+        if len(given) > setups.MAX_CHOICES:
+            self.to.wrong(f"{where}.choices", f"has {len(given)} entries. The most is {setups.MAX_CHOICES}.")
+            return []
+        found, seen = [], set()
+        for number, own in enumerate(given, 1):
+            place, own = f"{where}.choices {number}", {"name": own} if isinstance(own, str) else own
+            if not self.to.is_object(own, place, ["name", "colour"]):
+                continue
+            name = self.to.text(own, "name", place, 60, needed=True)
+            colour = self.to.choice(own, "colour", place, [key for key, _ in COLOURS], "") if "colour" in own else ""
+            self.to.once(seen, (name,), place, f"“{name}”")
+            found.append({"name": name, "colour": colour})
+        return found
+
+    def attributes(self, given, where):
+        """The ones that a template or model uses, each with its kind."""
+        found = []
+        for row, place in self.to.rows(given, "attributes", where, setups.MAX_ATTRIBUTES, [
+                "label", "kind", "level", "required", "warn_days", "choices"]):
+            label = self.to.text(row, "label", place, _length(Attribute, "label"), needed=True)
+            key = label.casefold()
+            kind = self.to.choice(row, "kind", place, Attribute.Kind.values, "text") if "kind" in row \
+                else self.kinds.get(key, "text")
+            if self.kinds.setdefault(key, kind) != kind:
+                self.to.wrong(f"{place}.kind", f"“{label}” is of the kind {self.kinds[key]} elsewhere in this pack.")
+            warn = self.to.number(row, "warn_days", place, 3650)
+            if warn is not None and kind != "date":
+                self.to.wrong(f"{place}.warn_days", "is only for a date.")
+            self.used.add(key)
+            found.append({"label": label, "kind": kind, "warn_days": warn, "choices": self.choices(row, place, kind),
+                          "level": self.to.choice(row, "level", place, ProductAttribute.Level.values, "item"),
+                          "required": self.to.flag(row, "required", place)})
+        return found
+
+    def check_used(self):
+        for row in self.rows:
+            if row["label"] and row["label"].casefold() not in self.used:
+                self.to.wrong("attributes", f"“{row['label']}” isn't used by any template or model in this pack.")
+
+
+def _settings(to, row, where, library, template=False):
+    """The settings of a template or model, as setups.clean_setup gives them. Empty when there are none."""
+    given, where = row.get("settings", {}), f"{where}.settings"
+    if not to.is_object(given, where, [*SETTINGS, "locks"] if template else SETTINGS) or not given:
+        return {}
+    before, raw = len(to.problems), {}
+    if "tracking" in given:
+        raw["tracking"] = to.choice(given, "tracking", where, Product.Follow.values, "")
+    raw["comes_back"] = to.flag(given, "comes_back", where, None)
+    raw["batches"] = to.flag(given, "batches", where)
+    for key in ("expiry_days", "check_days"):
+        raw[key] = to.number(given, key, where, 3650)
+    if raw["expiry_days"] is not None and not raw["batches"]:
+        to.wrong(f"{where}.expiry_days", "needs “batches”: true.")
+    alert = given.get("alert", {})
+    if to.is_object(alert, f"{where}.alert", ["on", "scope"]):
+        # A place isn't in the pack, so only a template can say that somebody has to choose one.
+        scopes = [scope for scope in Product.Scope.values if template or scope != "place"]
+        raw["alert"] = {"on": to.flag(alert, "on", f"{where}.alert", True),
+                        "scope": to.choice(alert, "scope", f"{where}.alert", scopes, "total")}
+    raw["conditions"] = [{
+        "name": to.text(own, "name", place, 40, needed=True),
+        "meaning": to.choice(own, "meaning", place, list(setups.MEANINGS), "fine"),
+        "counts": to.flag(own, "counts", place, True), "stops": to.flag(own, "stops", place)}
+        for own, place in to.rows(given, "conditions", where, setups.MAX_CONDITIONS, ["name", "meaning", "counts", "stops"])]
+    raw["attributes"] = library.attributes(given, where)
+    locks = given.get("locks", [])
+    if not isinstance(locks, list) or any(lock not in list(setups.PARTS) for lock in locks):
+        to.wrong(f"{where}.locks", f"must be a list with any of: {', '.join(setups.PARTS)}.")
+    raw["locks"] = locks
+    if len(to.problems) > before:
+        return {}
+    try:
+        settings = setups.clean_setup(raw)
+        return settings if settings != setups.clean_setup({}) else {}
+    except ValidationError as exc:
+        for part, messages in (exc.message_dict if hasattr(exc, "error_dict") else {"": exc.messages}).items():
+            for message in messages:
+                to.wrong(f"{where}.{part}".rstrip("."), message)
+        return {}
+
+
+def _low(to, row, where, settings):
+    low = to.number(row, "low_stock_at", where, 1_000_000)
+    if low is not None and settings.get("tracking") == Product.Follow.LABEL:
+        to.wrong(f"{where}.low_stock_at", "doesn't go with “tracking”: “label”. The label says when it runs low.")
+    return low
+
+
+def _shared(to, row, where):
+    return {key: to.text(row, key, where, _length(Product, field), lines=key == "description")
+            for key, field in MODEL_FIELDS.items()}
+
+
+def _templates(to, data, library):
     found, seen = [], set()
-    for row, where in to.rows(data, "models", "", 2000, ["name", "category", *MODEL_FIELDS, "low_stock_at"]):
+    for row, where in to.rows(data, "templates", "", 300, ["name", "category", "details", "low_stock_at", "settings"]):
+        template = {"name": to.text(row, "name", where, _length(Template, "name"), needed=True),
+                    "category": to.text(row, "category", where, _length(Category, "name")), "details": {}}
+        details = row.get("details", {})
+        if to.is_object(details, f"{where}.details", ["name", *MODEL_FIELDS]):
+            place = f"{where}.details"
+            template["details"] = {key: value for key, value in {
+                "name": to.text(details, "name", place, _length(Product, "name")), **_shared(to, details, place)}.items()
+                if value}
+        template["settings"] = _settings(to, row, where, library, template=True)
+        template["low_stock_at"] = _low(to, row, where, template["settings"])
+        to.once(seen, (template["category"], template["name"]), where, f"“{template['name']}”")
+        found.append(template)
+    return found
+
+
+def _models(to, data, library, newer):
+    found, seen, versions = [], set(), 0
+    keys = ["name", "category", *MODEL_FIELDS, "low_stock_at", *(["settings", "values", "versions"] if newer else [])]
+    for row, where in to.rows(data, "models", "", 2000, keys):
         model = {"name": to.text(row, "name", where, _length(Product, "name"), needed=True),
-                 "category": to.text(row, "category", where, _length(Category, "name"), needed=True)}
-        for key, field in MODEL_FIELDS.items():
-            model[key] = to.text(row, key, where, _length(Product, field), lines=key == "description")
+                 "category": to.text(row, "category", where, _length(Category, "name"), needed=True),
+                 **_shared(to, row, where)}
         model["unit"] = model["unit"] or "pcs"
         if len(model["name"]) == 1:
             to.wrong(f"{where}.name", "must have at least 2 characters.")
-        low = model["low_stock_at"] = row.get("low_stock_at")
-        if low is not None and (not isinstance(low, int) or isinstance(low, bool) or not 0 <= low <= 1_000_000):
-            to.wrong(f"{where}.low_stock_at", "must be a whole number.")
+        before = len(to.problems)
+        model["settings"] = _settings(to, row, where, library) if newer else {}
+        model["low_stock_at"] = _low(to, row, where, model["settings"])
+        model["values"], model["versions"] = {}, []
+        if newer and len(to.problems) == before:  # otherwise each value would be a problem of its own
+            attributes = model["settings"].get("attributes", [])
+            model["values"] = _values(to, row.get("values", {}), f"{where}.values",
+                                      [own for own in attributes if own["level"] == "item"])
+            model["versions"] = _versions(to, row, where, [own for own in attributes if own["level"] == "version"])
+            versions += len(model["versions"])
         to.once(seen, [model[key] for key in ("category", "name", "brand", "model_number", "part_number", "unit")], where,
                 f"“{model['name']}”")
         found.append(model)
+    if versions > MAX_ALL_VERSIONS:
+        to.wrong("models", f"have {versions} versions together. The most is {MAX_ALL_VERSIONS}.")
     return found
+
+
+def _values(to, given, where, attributes, everything=False):
+    """{label: value} for these attributes, with the labels written as in the settings."""
+    if not to.is_object(given, where, [own["label"] for own in attributes]):
+        return {}
+    found = {}
+    for own in attributes:
+        value = to.text(given, own["label"], where, 200)
+        try:
+            value = setups.clean_value(Attribute(label=own["label"], kind=own["kind"], choices=own["choices"]), value)
+        except ValidationError as exc:
+            to.wrong(where, exc.messages[0])
+        if value:
+            found[own["label"]] = value
+        elif everything or own["required"]:
+            to.wrong(where, f"“{own['label']}” must be filled in.")
+    return found
+
+
+def _versions(to, row, where, attributes):
+    given, found, seen = row.get("versions", []), [], set()
+    if not isinstance(given, list):
+        to.wrong(f"{where}.versions", "must be a list, in [ ].")
+        return []
+    if given and not attributes:
+        to.wrong(f"{where}.versions", "needs an attribute in the settings with “level”: “version”.")
+        return []
+    if len(given) > setups.MAX_VERSIONS:
+        to.wrong(f"{where}.versions", f"has {len(given)} entries. The most is {setups.MAX_VERSIONS}.")
+        return []
+    for number, own in enumerate(given, 1):
+        place = f"{where}.versions {number}"
+        if isinstance(own, str) and len(attributes) == 1:  # the short way
+            own = {"values": {attributes[0]["label"]: own}}
+        if not to.is_object(own, place, ["values", "low_stock_at", "alert_on"]):
+            continue
+        version = {"values": _values(to, own.get("values", {}), f"{place}.values", attributes, everything=True),
+                   "low_stock_at": to.number(own, "low_stock_at", place, 1_000_000),
+                   "alert_on": to.flag(own, "alert_on", place, None)}
+        name = _version_name(version, attributes)
+        if len(name) > _length(Variant, "name"):
+            to.wrong(place, "has a name that is too long.")
+        to.once(seen, (name,), place, f"“{name[:80]}”")
+        found.append(version)
+    return found
+
+
+def _version_name(version, attributes):
+    """What setups.version_for calls it."""
+    return ", ".join(Attribute(kind=own["kind"]).show(version["values"].get(own["label"], "")) for own in attributes
+                     if own["level"] == "version")
 
 
 def _locations(to, data):
@@ -318,7 +553,17 @@ def find(slug):
     if slug in built_in():
         return built_in()[slug], None
     pack = Pack.objects.filter(slug=slug).prefetch_related("logos").first()
-    return (pack.content, pack) if pack else None
+    return (complete(pack.content), pack) if pack else None
+
+
+def complete(content):
+    """A pack that was stored before 1.7 lacks what is new since then."""
+    if "templates" in content:
+        return content
+    return {**content, "attributes": [], "templates": [],
+            "categories": [{**row, "details": [{**own, "warn_days": None} for own in row["details"]]}
+                           for row in content["categories"]],
+            "models": [{**row, "settings": {}, "values": {}, "versions": []} for row in content["models"]]}
 
 
 @transaction.atomic
@@ -378,7 +623,7 @@ def store_pictures(actor, name, uploads):
     actor.require("catalogue.manage")
     slug = _slug(name, "logos")
     existing = Pack.objects.filter(slug=slug).first()
-    content = existing.content if existing else check_empty(slug, name)
+    content = complete(existing.content) if existing else check_empty(slug, name)
     pictures = {logo.key: ContentFile(_bytes(logo)) for logo in existing.logos.all()} if existing else {}
     rows = {row["id"]: row for row in content["logos"] if row["id"] in pictures}
     problems = []
@@ -394,8 +639,7 @@ def store_pictures(actor, name, uploads):
         rows[key] = {"id": key, "name": title[:1].upper() + title[1:], "picture": f"pictures/{key}.png"}
     if problems:
         raise PackError(problems[:MAX_PROBLEMS])
-    data = {"format": FORMAT, "format_version": FORMAT_VERSION, **content, "logos": list(rows.values())}
-    return store(actor, check(data), pictures)
+    return store(actor, check({**_as_file(content), "logos": list(rows.values())}), pictures)
 
 
 def _slug(name, prefix):
@@ -405,7 +649,7 @@ def _slug(name, prefix):
 
 def check_empty(slug, name):
     return {"id": slug, "name": name.strip(), "version": "", "author": "", "description": "", "logos": [],
-            "categories": [], "groups": [], "models": [], "locations": []}
+            **{part: [] for part in PARTS}}
 
 
 @transaction.atomic
@@ -421,18 +665,24 @@ def remove(actor, pack):
 
 def plan(actor, content, pack=None):
     """What the pack has, next to what is here. Each row has a key to pick it by."""
+    content = complete(content)
     logos = {logo.key: logo for logo in pack.logos.all()} if pack else {}
     here = {c.name.casefold(): c for c in Category.objects.select_related("logo")}
-    known_models = list(Product.objects.all())
-    products = {(p.category_id, *_identity(p.name, p.manufacturer, p.model_number, p.part_number, p.unit))
+    known_models, templates = list(Product.objects.all()), list(Template.objects.all())
+    products = {(p.category_id, *_identity(p.name, p.manufacturer, p.model_number, p.part_number, p.unit)): p
                 for p in known_models}
-    names = {(p.category_id, p.name.casefold()) for p in known_models}
+    # A suggestion from a pack became a template in the update to 1.7, when nobody ever had one.
+    from_templates = {(t.category_id, *_identity(*(t.details.get(key, "pcs" if key == "unit" else "")
+                                                   for key in Product.IDENTITY))) for t in templates}
+    names = {(one.category_id, one.name.casefold()) for one in [*known_models, *templates]}
+    template_names = {(t.category_id, t.name.casefold()) for t in templates}
     numbers = {p.model_number.casefold() for p in known_models if p.model_number}
+    kinds = {label.casefold(): kind for label, kind in Attribute.objects.values_list("label", "kind")}
     groups = {name.casefold() for name in Group.objects.values_list("name", flat=True)}
     places = {tuple(part.casefold() for part in place)
               for place in Location.objects.values_list("room", "cabinet", "spot")}
     known = {row["name"].casefold() for row in content["categories"]} | set(here)
-    result = {"categories": [], "groups": [], "models": [], "locations": []}
+    result = {"categories": [], "groups": [], "templates": [], "models": [], "locations": []}
     for number, row in enumerate(content["categories"]):
         category, logo = here.get(row["name"].casefold()), logos.get(row["logo"])
         # Only for showing: the same object that a saved category would be.
@@ -445,27 +695,67 @@ def plan(actor, content, pack=None):
     for number, row in enumerate(content["groups"]):
         result["groups"].append({"key": f"group-{number}", "row": row, "here": row["name"].casefold() in groups,
                                  "note": row["description"]})
+    for number, row in enumerate(content["templates"]):
+        category = here.get(row["category"].casefold())
+        result["templates"].append({
+            "key": f"template-{number}", "row": row, "note": _settings_note(row),
+            "here": bool(category or not row["category"]) and (
+                category.pk if category else None, row["name"].casefold()) in template_names,
+            "missing": row["category"].casefold() not in known | {""}, "clash": _clash(row, kinds)})
     for number, row in enumerate(content["models"]):
         category = here.get(row["category"].casefold())
-        there = category and (category.pk, *_identity(*(row[k] for k in (
-            "name", "brand", "model_number", "part_number", "unit")))) in products
+        identity = category and (category.pk, *_identity(*(row[k] for k in (
+            "name", "brand", "model_number", "part_number", "unit"))))
+        product = products.get(identity)
+        there = product is not None or identity in from_templates
+        versions = [_version_name(version, row["settings"]["attributes"]) for version in row["versions"]]
+        # “Cable” with the version “2 m” is “Cable 2 m” for somebody who had it before there were versions.
+        alike = [row["name"], *(f"{row['name']}{between}{version}" for version in versions for between in (" ", ", ")),
+                 *(f"{version} {row['name']}" for version in versions)]
+        more = _new_versions(row, product, versions) if product is not None and versions else []
         result["models"].append({
-            "key": f"model-{number}", "row": row, "here": bool(there),
+            "key": f"model-{number}", "row": row, "here": there,
+            "versions_key": f"versions-{number}" if more and actor.can("items.edit") else "", "product": product,
+            "new_versions": more,
             # Probably the same thing, typed with more or fewer details. People decide that themselves.
-            "similar": not there and bool(category and (category.pk, row["name"].casefold()) in names
+            "similar": not there and bool(category and any((category.pk, name.casefold()) in names for name in alike)
                                           or row["model_number"] and row["model_number"].casefold() in numbers),
-            "missing": row["category"].casefold() not in known, "note": ", ".join(
-                filter(None, [row["brand"], row["model_number"], row["part_number"]]))})
+            "missing": row["category"].casefold() not in known, "clash": _clash(row, kinds), "note": "; ".join(filter(None, [
+                ", ".join(filter(None, [row["brand"], row["model_number"], row["part_number"]])),
+                f"versions: {', '.join(versions)}" if versions else ""]))})
     for number, row in enumerate(content["locations"]):
         path = (row["room"], row["cabinet"], row["spot"])
         result["locations"].append({"key": f"location-{number}", "row": row, "name": ", ".join(filter(None, path)),
                                     "here": tuple(part.casefold() for part in path) in places, "note": ""})
-    allowed = {"models": actor.can("items.add"), "locations": actor.can("locations.manage")}
+    allowed = {"models": actor.can("items.add"), "locations": actor.can("locations.manage"),
+               "templates": actor.can("templates.manage")}
     for part, rows in result.items():
         for entry in rows:
             entry.setdefault("name", entry["row"].get("name"))
-            entry["can"] = not entry["here"] and allowed.get(part, True) and not entry.get("missing")
+            entry["can"] = not (entry["here"] or entry.get("missing") or entry.get("clash")) and allowed.get(part, True)
     return result
+
+
+def _clash(row, kinds):
+    """An attribute that is here already, but as something else, such as “Size” as a number."""
+    return next((own["label"] for own in row["settings"].get("attributes", [])
+                 if kinds.get(own["label"].casefold(), own["kind"]) != own["kind"]), "")
+
+
+def _new_versions(row, product, names):
+    """The versions of a model that is here already which it doesn't have. None if it makes them in another way."""
+    splitting = [own["label"].casefold() for own in row["settings"]["attributes"] if own["level"] == "version"]
+    if splitting != [own.label.casefold() for own in product.own_attributes(ProductAttribute.Level.VERSION)]:
+        return []
+    known = {variant.name.casefold() for variant in product.variants.all()}
+    return [name for name in names if name.casefold() not in known]
+
+
+def _settings_note(row):
+    words = {Product.Follow.LABEL: "only a label", Product.Follow.COUNTED: "counted", Product.Follow.PIECES: "piece by piece"}
+    settings = row["settings"]
+    return "; ".join(filter(None, [row["category"], words.get(settings.get("tracking")), ", ".join(
+        own["label"] for own in settings.get("attributes", []))]))
 
 
 def _identity(*values):
@@ -487,10 +777,12 @@ def count_new(planned):
 def take_over(actor, content, pack, chosen):
     """Add the chosen rows that aren't here yet. Returns how many of each were added."""
     actor.require("catalogue.manage")
+    content = complete(content)
     planned, chosen = plan(actor, content, pack), set(chosen)
-    done = {"categories": 0, "groups": 0, "models": 0, "locations": 0, "looks": 0}
-    here = {}
-    wanted = {e["row"]["category"].casefold() for e in planned["models"] if e["can"] and e["key"] in chosen}
+    done = {"categories": 0, "groups": 0, "templates": 0, "models": 0, "versions": 0, "locations": 0, "looks": 0}
+    here, library = {}, {row["label"].casefold(): row["choices"] for row in content["attributes"]}
+    wanted = {e["row"]["category"].casefold() for part in ("templates", "models") for e in planned[part]
+              if e["can"] and e["key"] in chosen} - {""}
     for entry in planned["categories"]:
         row, looks, name = entry["row"], entry["looks"], entry["row"]["name"].casefold()
         if entry["here"]:
@@ -498,7 +790,7 @@ def take_over(actor, content, pack, chosen):
                 _save(row["name"], services.save_entry, actor, Category, entry["here"], icon=row["icon"],
                       colour=row["colour"], logo=looks.logo)
                 done["looks"] += 1
-        elif entry["key"] in chosen or name in wanted:  # a model brings its category along
+        elif entry["key"] in chosen or name in wanted:  # a model or template brings its category along
             here[name] = _save(row["name"], services.save_entry, actor, Category, name=row["name"], icon=row["icon"],
                                colour=row["colour"], logo=looks.logo, tracking=row["tracking"], details=row["details"],
                                **{ASKED[key]: NEEDS[need] for key, need in row["fields"].items()})
@@ -513,16 +805,51 @@ def take_over(actor, content, pack, chosen):
             done["locations"] += 1
     if wanted:
         here = {c.name.casefold(): c for c in Category.objects.all()}
+    for entry in planned["templates"]:
+        row = entry["row"]
+        if entry["can"] and entry["key"] in chosen:
+            _save(row["name"], setups.save_template, actor, name=row["name"], setup=_setup(row, library),
+                  category=here[row["category"].casefold()] if row["category"] else None,
+                  details={MODEL_FIELDS.get(key, key): value for key, value in row["details"].items()})
+            done["templates"] += 1
     for entry in planned["models"]:
         row = entry["row"]
         if entry["can"] and entry["key"] in chosen:
-            _save(row["name"], services.create_product, actor, category=here[row["category"].casefold()],
-                  name=row["name"], low_stock_at=row["low_stock_at"],
-                  **{field: row[key] for key, field in MODEL_FIELDS.items()})
+            details = {"category": here[row["category"].casefold()], "name": row["name"], "low_stock_at": row["low_stock_at"],
+                       **{field: row[key] for key, field in MODEL_FIELDS.items()}}
+            if row["settings"]:
+                product = _save(row["name"], setups.create_product, actor, setup=_setup(row, library), values=row["values"],
+                                **details)
+                _save(row["name"], _add_versions, actor, product, row["versions"])
+            else:
+                _save(row["name"], services.create_product, actor, **details)
             done["models"] += 1
+        elif entry["versions_key"] and entry["versions_key"] in chosen:
+            new = {name.casefold() for name in entry["new_versions"]}
+            _save(row["name"], _add_versions, actor, entry["product"], [
+                version for version in row["versions"]
+                if _version_name(version, row["settings"]["attributes"]).casefold() in new])
+            done["versions"] += len(new)
     if any(done.values()):
         record(actor, "pack.used", pack, {k: [None, n] for k, n in done.items() if n}, note=content["name"])
     return done
+
+
+def _setup(row, library):
+    """The settings of a template or model in full: with its number for the alert, and all choices of its attributes."""
+    setup = setups.clean_setup(row["settings"])
+    setup["alert"]["at"] = row["low_stock_at"]
+    for own in setup["attributes"]:
+        own["choices"] = setups.clean_choices([*library.get(own["label"].casefold(), []), *own["choices"]])
+    return setup
+
+
+def _add_versions(actor, product, versions):
+    keys = {own.label.casefold(): own.key for own in product.own_attributes(ProductAttribute.Level.VERSION)}
+    for version in versions:
+        variant = setups.version_for(actor, product, {keys[label.casefold()]: v for label, v in version["values"].items()})
+        if (version["low_stock_at"], version["alert_on"]) != (None, None):
+            setups.update_version(actor, variant, low_stock_at=version["low_stock_at"], alert_on=version["alert_on"])
 
 
 def _save(name, function, /, *args, **kwargs):
@@ -535,7 +862,7 @@ def _save(name, function, /, *args, **kwargs):
 
 # --- Sharing ----------------------------------------------------------------
 
-def make(actor, name, *, groups=False, models=False, locations=False):
+def make(actor, name, *, groups=False, templates=False, models=False, locations=False):
     """(file name, bytes) of a pack with this inventory's own lists. No amounts, people or serial numbers."""
     actor.require("catalogue.manage")
     actor.require("inventory.export")
@@ -559,17 +886,52 @@ def make(actor, name, *, groups=False, models=False, locations=False):
             "name": category.name, "icon": category.icon, "logo": key, "colour": category.colour,
             "tracking": category.tracking,
             "fields": {k: words[getattr(category, field)] for k, field in ASKED.items()},
-            "details": [{"label": own.label, "kind": own.kind, "required": own.required} for own in category.fields.all()]})
+            "details": [{"label": own.label, "kind": own.kind, "required": own.required, "warn_days": own.warn_days}
+                        for own in category.fields.all()]})
     if groups:
         pack["groups"] = list(Group.objects.active().values("name", "description"))
+    library = {}
+    if templates:
+        for template in Template.objects.active().exclude(category__is_archived=True).select_related("category"):
+            setup = setups.clean_setup(template.setup)
+            pack["templates"].append({
+                "name": template.name, "category": template.category.name if template.category else "",
+                "details": {key: template.details[field] for key, field in {"name": "name", **MODEL_FIELDS}.items()
+                            if template.details.get(field)}, **_share_settings(setup, library)})
     if models:
-        for product in Product.objects.current().filter(category__is_archived=False).select_related("category"):
-            pack["models"].append({"name": product.name, "category": product.category.name, **{
-                key: getattr(product, field) for key, field in MODEL_FIELDS.items()}, "low_stock_at": product.low_stock_at})
+        for product in Product.objects.current().filter(category__is_archived=False).select_related("category") \
+                .prefetch_related("attributes__attribute", "variants"):
+            pack["models"].append(_share_model(product, library))
+    pack["attributes"] = list(library.values())
     if locations:
         pack["locations"] = list(Location.objects.active().values("room", "cabinet", "spot", "kind"))
     record(actor, "pack.made", note=name)
-    return _write(pack, pictures)
+    return _write(pack, pictures, FORMAT_VERSION)
+
+
+def _share_settings(setup, library):
+    """{"settings", "low_stock_at"} of a setup. Its attributes go into the library as well, with their choices."""
+    low, setup["alert"]["at"] = setup["alert"]["at"], None
+    for own in setup["attributes"]:
+        row = library.setdefault(own["label"].casefold(), {"label": own["label"], "kind": own["kind"], "choices": []})
+        row["choices"], own["choices"] = setups.clean_choices([*row["choices"], *own["choices"]]), []
+    return {"settings": setup if setup != setups.clean_setup({}) else {}, "low_stock_at": low}
+
+
+def _share_model(product, library):
+    setup = {**setups.setup_of(product), "locks": []}
+    if setup["alert"]["scope"] == Product.Scope.PLACE:
+        setup["alert"]["scope"] = Product.Scope.TOTAL.value  # the place stays here
+    values = {own.label: own.value for own in product.own_attributes(ProductAttribute.Level.ITEM) if own.value}
+    for own in setup["attributes"]:  # one that was made required later may still be empty
+        own["required"] = own["required"] and (own["level"] != "item" or own["label"] in values)
+    splitting = product.own_attributes(ProductAttribute.Level.VERSION)
+    versions = [{"values": {own.label: variant.values[own.key] for own in splitting}, "low_stock_at": variant.low_stock_at,
+                 "alert_on": variant.alert_on} for variant in product.variants.all()
+                if not variant.is_archived and all(variant.values.get(own.key) for own in splitting)]
+    return {"name": product.name, "category": product.category.name,
+            **{key: getattr(product, field) for key, field in MODEL_FIELDS.items()},
+            **_share_settings(setups.clean_setup(setup), library), "values": values, "versions": versions}
 
 
 def download(content, pack):
@@ -578,12 +940,54 @@ def download(content, pack):
     return _write(content, pictures)
 
 
-def _write(content, pictures):
+def _as_file(content, version=None):
+    """The JSON of a pack: without what is empty or as usual. It stays in version 1 when it has nothing new."""
+    content = complete(content)
+    newer = content["attributes"] or content["templates"] or any(row["settings"] for row in content["models"]) or any(
+        own["warn_days"] is not None for row in content["categories"] for own in row["details"])
+    kinds = {row["label"].casefold() for row in content["attributes"]}
     lean = {key: value for key, value in content.items() if value not in ("", [])}
-    for part in ("categories", "groups", "models", "locations"):
+    for part in ("categories", "groups", "templates", "models", "locations"):
         if part in lean:
-            lean[part] = [{k: v for k, v in row.items() if v not in ("", None, {}, [])} for row in lean[part]]
-    text = json.dumps({"format": FORMAT, "format_version": FORMAT_VERSION, **lean}, ensure_ascii=False, indent=2) + "\n"
+            lean[part] = [_lean({**row, "settings": _lean_settings(row.get("settings"), kinds),
+                                 "versions": [_lean_version(own) for own in row.get("versions", [])]})
+                          for row in lean[part]]
+    if "attributes" in lean:
+        lean["attributes"] = [_lean({**row, "choices": _lean_choices(row["choices"])}) for row in lean["attributes"]]
+    return {"format": FORMAT, "format_version": version or (FORMAT_VERSION if newer else 1), **lean}
+
+
+def _lean(row, usual=()):
+    """Without what is empty, and without the (key, value) pairs that go without saying."""
+    return {key: [_lean(own) if isinstance(own, dict) else own for own in value] if isinstance(value, list) else value
+            for key, value in row.items() if value not in ("", None, {}, []) and (key, value) not in usual}
+
+
+def _lean_choices(choices):
+    return [own if own["colour"] else own["name"] for own in choices]
+
+
+def _lean_version(version):
+    return next(iter(version["values"].values())) if len(version["values"]) == 1 and (
+        version["low_stock_at"], version["alert_on"]) == (None, None) else _lean(version)
+
+
+def _lean_settings(settings, kinds):
+    if not settings:
+        return {}
+    return _lean({
+        **settings, "alert": _lean({"on": settings["alert"]["on"], "scope": settings["alert"]["scope"]},
+                                   [("on", True), ("scope", "total")]),
+        "conditions": [_lean({key: value for key, value in own.items() if key != "id"}, [
+            ("meaning", "fine"), ("counts", own["meaning"] != "none"), ("stops", False)]) for own in settings["conditions"]],
+        "attributes": [_lean({**own, "choices": _lean_choices(own["choices"]),
+                              "kind": "" if own["label"].casefold() in kinds else own["kind"]},
+                             [("kind", "text"), ("level", "item"), ("required", False)]) for own in settings["attributes"]],
+    }, [("batches", False)])
+
+
+def _write(content, pictures, version=None):
+    text = json.dumps(_as_file(content, version), ensure_ascii=False, indent=2) + "\n"
     if not content["logos"]:
         return f"{content['id']}.json", text.encode()
     out = io.BytesIO()

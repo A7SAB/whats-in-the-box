@@ -1,12 +1,19 @@
 {
   "format": "whats-in-the-box-pack",
-  "format_version": 1,
+  "format_version": 2,
   "id": "electronics-lab",
   "name": "Electronics lab and makerspace",
-  "version": "1",
+  "version": "2",
   "description": "Measuring instruments, boards, components, soldering and 3D printing supplies.",
+  "attributes": [
+    {"label": "Ends", "kind": "choice"},
+    {"label": "Battery type", "kind": "choice"},
+    {"label": "Material"},
+    {"label": "Diameter"},
+    {"label": "Color", "kind": "colour", "choices": [{"name": "Black", "colour": "slate"}, "White", {"name": "Gray", "colour": "slate"}, {"name": "Red", "colour": "red"}, {"name": "Orange", "colour": "orange"}, {"name": "Yellow", "colour": "amber"}, {"name": "Green", "colour": "green"}, {"name": "Blue", "colour": "blue"}, {"name": "Purple", "colour": "purple"}, {"name": "Pink", "colour": "pink"}, {"name": "Brown", "colour": "brown"}]}
+  ],
   "categories": [
-    {"name": "Measuring instruments", "icon": "gauge", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Calibration due", "kind": "date"}]},
+    {"name": "Measuring instruments", "icon": "gauge", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Calibration due", "kind": "date", "warn_days": 30}]},
     {"name": "Power supplies", "icon": "plug-zap", "colour": "red", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Output"}]},
     {"name": "Development boards", "icon": "circuit-board", "colour": "green", "tracking": "pieces", "fields": {"serial_number": "ask"}},
     {"name": "Electronic components", "icon": "cpu", "colour": "purple", "fields": {"part_number": "ask"}},
@@ -16,7 +23,7 @@
     {"name": "Batteries", "icon": "battery-full", "colour": "olive"},
     {"name": "3D printing", "icon": "boxes", "colour": "pink"},
     {"name": "Hand tools", "icon": "wrench", "colour": "slate"},
-    {"name": "Machines", "icon": "cog", "colour": "brown", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Next service", "kind": "date"}]}
+    {"name": "Machines", "icon": "cog", "colour": "brown", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Next service", "kind": "date", "warn_days": 30}]}
   ],
   "groups": [
     {"name": "Beginner kits", "description": "Ready to hand out for a first class"},
@@ -35,29 +42,24 @@
     {"name": "Small motor", "category": "Sensors and modules"},
     {"name": "Servo motor", "category": "Sensors and modules"},
     {"name": "Display module", "category": "Sensors and modules"},
-    {"name": "Solder wire", "category": "Soldering"},
+    {"name": "Solder wire", "category": "Soldering", "settings": {"conditions": [{"name": "Unopened"}, {"name": "Opened", "counts": false}, {"name": "Almost empty", "counts": false}]}},
     {"name": "Soldering tip", "category": "Soldering"},
     {"name": "Desoldering braid", "category": "Soldering"},
-    {"name": "Flux", "category": "Soldering"},
+    {"name": "Flux", "category": "Soldering", "settings": {"conditions": [{"name": "Unopened"}, {"name": "Opened", "counts": false}, {"name": "Almost empty", "counts": false}]}},
     {"name": "Tip cleaner", "category": "Soldering"},
     {"name": "Breadboard", "category": "Wires and connectors"},
-    {"name": "Jumper wires, male to male", "category": "Wires and connectors"},
-    {"name": "Jumper wires, male to female", "category": "Wires and connectors"},
+    {"name": "Jumper wires", "category": "Wires and connectors", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Ends", "level": "version", "required": true}]}, "versions": ["Male to male", "Male to female"]},
     {"name": "Crocodile clip leads", "category": "Wires and connectors"},
     {"name": "Heat-shrink tubing", "category": "Wires and connectors"},
     {"name": "Banana plug leads", "category": "Wires and connectors"},
-    {"name": "AA battery", "category": "Batteries"},
-    {"name": "AAA battery", "category": "Batteries"},
-    {"name": "9 V battery", "category": "Batteries"},
-    {"name": "CR2032 battery", "category": "Batteries"},
-    {"name": "18650 cell", "category": "Batteries"},
-    {"name": "PLA filament 1.75 mm", "category": "3D printing", "unit": "spools"},
-    {"name": "PETG filament 1.75 mm", "category": "3D printing", "unit": "spools"},
-    {"name": "Screwdriver set", "category": "Hand tools"},
-    {"name": "Precision screwdriver set", "category": "Hand tools"},
-    {"name": "Side cutters", "category": "Hand tools"},
-    {"name": "Wire stripper", "category": "Hand tools"},
-    {"name": "Pliers", "category": "Hand tools"},
-    {"name": "Tweezers", "category": "Hand tools"}
+    {"name": "Battery", "category": "Batteries", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Battery type", "level": "version", "required": true}]}, "versions": ["AA", "AAA", "9 V", "CR2032", "18650"]},
+    {"name": "PLA filament", "category": "3D printing", "unit": "spools", "settings": {"tracking": "counted", "alert": {"scope": "version"}, "conditions": [{"name": "Unused"}, {"name": "Used", "counts": false}, {"name": "Almost empty", "counts": false}, {"name": "Do not have", "meaning": "none"}], "attributes": [{"label": "Material", "required": true}, {"label": "Diameter"}, {"label": "Color", "level": "version", "required": true}]}, "values": {"Material": "PLA", "Diameter": "1.75 mm"}, "versions": ["Black", "White"]},
+    {"name": "PETG filament", "category": "3D printing", "unit": "spools", "settings": {"tracking": "counted", "alert": {"scope": "version"}, "conditions": [{"name": "Unused"}, {"name": "Used", "counts": false}, {"name": "Almost empty", "counts": false}, {"name": "Do not have", "meaning": "none"}], "attributes": [{"label": "Material", "required": true}, {"label": "Diameter"}, {"label": "Color", "level": "version", "required": true}]}, "values": {"Material": "PETG", "Diameter": "1.75 mm"}, "versions": ["Black", "White"]},
+    {"name": "Screwdriver set", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},
+    {"name": "Precision screwdriver set", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},
+    {"name": "Side cutters", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},
+    {"name": "Wire stripper", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},
+    {"name": "Pliers", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}},
+    {"name": "Tweezers", "category": "Hand tools", "settings": {"comes_back": true, "conditions": [{"name": "Good"}, {"name": "To be repaired", "stops": true}, {"name": "Broken", "stops": true}]}}
   ]
 }

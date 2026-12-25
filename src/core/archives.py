@@ -50,11 +50,15 @@ from inventory.models import (
     Pack,
     Product,
     ProductAttribute,
+    SavedFilter,
     Stock,
     Template,
     Variant,
 )
+from inventory.ready_templates import add_ready
 from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
+from inventory.upgrade_to_1_7 import mend_filter
+from inventory.upgrade_to_1_7 import upgrade as upgrade_to_1_7
 
 from .models import SiteSettings
 
@@ -64,7 +68,10 @@ FORMAT = 1
 MODELS = [Pack, Logo, Category, CategoryField, Group, Location, Attribute, Template, Product, ProductAttribute, Variant,
           Item, Stock, Attachment, Loan]
 STORED_FILE = re.compile(r"attachments/[0-9a-f]{32}\Z")
+# An archive names the migrations that its inventory had. Without these it still needs the same steps.
+READY_TEMPLATES, EMPTY_TO_TEMPLATES = "0017_ready_templates", "0018_empty_models_to_templates"
 CONTENT_TYPES = {"image/jpeg", "image/png", "application/pdf"}
+INCOMPLETE = "This archive is incomplete, so it can't be brought up to date."
 MAX_UNPACKED = 4 * 1024**3
 MAGIC = b"WITB-CONFIG-1\n"
 MIN_PASSPHRASE = 12
@@ -221,9 +228,14 @@ def restore_inventory(actor, path):
     people = {name.lower(): pk for pk, name in User.objects.values_list("pk", "username")}
     storage = Attachment._meta.get_field("file").storage
     before = {a.file.name for a in Attachment.objects.all()} | {name for _, name in _pictures()}
-    notes = []
+    notes, more, gone, done = [], [], {}, set(manifest["migrations"])
     if is_old(rows):  # made by version 1.2 or 1.3
         rows, notes = _upgrade(rows)
+    if EMPTY_TO_TEMPLATES not in done:  # made before 1.7
+        try:
+            rows, more, gone = upgrade_to_1_7(rows)
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ArchiveError(INCOMPLETE) from exc
     written = []
     try:
         with zipfile.ZipFile(path) as archive:
@@ -237,9 +249,15 @@ def restore_inventory(actor, path):
             _replace_rows(rows, people, renamed)
             SiteSettings.objects.update(unsorted_group=Group.objects.filter(pk=manifest.get("unsorted_group")).first())
             _reset_numbering()
+            if READY_TEMPLATES not in done:
+                add_ready(Attribute, Template)
+            for saved in SavedFilter.objects.filter(query__contains="model=") if gone else []:
+                query = mend_filter(saved.query, gone)
+                if query != saved.query and len(query) <= 600:
+                    SavedFilter.objects.filter(pk=saved.pk).update(query=query)
             record(actor, "backup.inventory_restored", note=describe_inventory(manifest))
-            for action, kind, pk, label, changes, text in notes:
-                about = {"category": Category, "product": Product}.get(kind)
+            for action, kind, pk, label, changes, text in [*notes, *more]:
+                about = {"category": Category, "product": Product, "template": Template}.get(kind)
                 record(actor, action, about.objects.get(pk=pk) if about else None, changes,
                        note=text if about else f"{label}: {text}")
     except Exception as exc:
@@ -260,7 +278,7 @@ def _upgrade(rows):
     try:
         return upgrade(rows, {row["pk"] for row in rows if row["model"] == "inventory.category"} - chosen)
     except (KeyError, TypeError, AttributeError) as exc:
-        raise ArchiveError("This archive is incomplete, so it can't be brought up to date.") from exc
+        raise ArchiveError(INCOMPLETE) from exc
 
 
 def _replace_rows(rows, people, renamed):

@@ -6,4 +6,5 @@
 <form method="post" enctype="multipart/form-data" class="panel" novalidate>{% csrf_token %}{% field form.file %}{% if form.create_missing %}{% field form.create_missing %}{% endif %}
 <div class="actions"><button class="btn btn-outline-primary" name="check" value="1">Check the file</button><button class="btn btn-primary">Import</button></div></form>
 <h2>Columns</h2><p>{% for c in columns %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
-<p class="quiet">Only {% for c in required %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %} must be filled in. If an item is in two places, give it two rows. If it already exists, its quantity at that location is replaced.</p></div>{% endblock %}
+<p class="quiet">Only {% for c in required %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %} must be filled in. If an item is in two places, give it two rows. If it already exists, its quantity at that location is replaced.</p>
+<p class="quiet">Write several things in one cell as <code>Material: Leather | Weight: 200 g</code>, and a version as <code>Color: Green</code>. Each version, condition and batch of a counted model has a row of its own.</p></div>{% endblock %}

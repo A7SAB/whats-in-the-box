@@ -747,7 +747,8 @@ class NumberedForm(forms.Form):
 
 class ImportForm(forms.Form):
     file = forms.FileField(label="CSV file", widget=forms.FileInput(attrs={"accept": ".csv,text/csv"}))
-    create_missing = forms.BooleanField(label="Create missing categories, groups and locations", required=False)
+    create_missing = forms.BooleanField(label="Create what is missing, such as categories, locations and versions",
+                                        required=False)
 
     def clean_file(self):
         upload = self.cleaned_data["file"]

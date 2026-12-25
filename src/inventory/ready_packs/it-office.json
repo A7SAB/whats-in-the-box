@@ -1,19 +1,24 @@
 {
   "format": "whats-in-the-box-pack",
-  "format_version": 1,
+  "format_version": 2,
   "id": "it-office",
   "name": "IT in an office or branch",
-  "version": "1",
+  "version": "2",
   "description": "Computers, network devices, cables and accessories, with what an IT team usually writes down about them.",
+  "attributes": [
+    {"label": "Length", "kind": "choice"},
+    {"label": "Connection", "kind": "choice"},
+    {"label": "Capacity", "kind": "choice"}
+  ],
   "categories": [
-    {"name": "Switches", "icon": "ethernet-port", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "MAC address"}, {"label": "Warranty until", "kind": "date"}]},
-    {"name": "Access Points", "icon": "wifi", "colour": "sky", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "MAC address"}, {"label": "Warranty until", "kind": "date"}]},
-    {"name": "Firewalls", "icon": "brick-wall-shield", "colour": "red", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Warranty until", "kind": "date"}]},
-    {"name": "Laptops", "icon": "laptop", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Asset tag"}, {"label": "Warranty until", "kind": "date"}]},
-    {"name": "Desktop computers", "icon": "cpu", "colour": "slate", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Asset tag"}, {"label": "Warranty until", "kind": "date"}]},
-    {"name": "Monitors", "icon": "monitor", "colour": "teal", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Warranty until", "kind": "date"}]},
-    {"name": "Phones and tablets", "icon": "smartphone", "colour": "purple", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "IMEI"}, {"label": "Warranty until", "kind": "date"}]},
-    {"name": "Printers", "icon": "printer", "colour": "olive", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Warranty until", "kind": "date"}]},
+    {"name": "Switches", "icon": "ethernet-port", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "MAC address"}, {"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Access Points", "icon": "wifi", "colour": "sky", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "MAC address"}, {"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Firewalls", "icon": "brick-wall-shield", "colour": "red", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Laptops", "icon": "laptop", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Asset tag"}, {"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Desktop computers", "icon": "cpu", "colour": "slate", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "Asset tag"}, {"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Monitors", "icon": "monitor", "colour": "teal", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Phones and tablets", "icon": "smartphone", "colour": "purple", "tracking": "pieces", "fields": {"serial_number": "must"}, "details": [{"label": "IMEI"}, {"label": "Warranty until", "kind": "date", "warn_days": 30}]},
+    {"name": "Printers", "icon": "printer", "colour": "olive", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Warranty until", "kind": "date", "warn_days": 30}]},
     {"name": "Cables", "icon": "cable", "colour": "orange"},
     {"name": "Adapters and chargers", "icon": "plug", "colour": "amber"},
     {"name": "Keyboards, mice and headsets", "icon": "keyboard", "colour": "green"},
@@ -26,9 +31,7 @@
     {"name": "New starter kit", "description": "What a new colleague gets"}
   ],
   "models": [
-    {"name": "Network cable 1 m", "category": "Cables"},
-    {"name": "Network cable 2 m", "category": "Cables"},
-    {"name": "Network cable 5 m", "category": "Cables"},
+    {"name": "Network cable", "category": "Cables", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Length", "level": "version", "required": true}]}, "versions": ["1 m", "2 m", "5 m"]},
     {"name": "HDMI cable 2 m", "category": "Cables"},
     {"name": "DisplayPort cable 2 m", "category": "Cables"},
     {"name": "USB-C cable 1 m", "category": "Cables"},
@@ -38,12 +41,9 @@
     {"name": "USB-C to Ethernet adapter", "category": "Adapters and chargers"},
     {"name": "Power strip", "category": "Adapters and chargers"},
     {"name": "Wired keyboard", "category": "Keyboards, mice and headsets"},
-    {"name": "Wired mouse", "category": "Keyboards, mice and headsets"},
-    {"name": "Wireless mouse", "category": "Keyboards, mice and headsets"},
+    {"name": "Mouse", "category": "Keyboards, mice and headsets", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Connection", "level": "version", "required": true}]}, "versions": ["Wired", "Wireless"]},
     {"name": "Headset", "category": "Keyboards, mice and headsets"},
-    {"name": "SSD 500 GB", "category": "Computer parts"},
-    {"name": "SSD 1 TB", "category": "Computer parts"},
-    {"name": "Laptop memory 8 GB", "category": "Computer parts"},
-    {"name": "Laptop memory 16 GB", "category": "Computer parts"}
+    {"name": "SSD", "category": "Computer parts", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Capacity", "level": "version", "required": true}]}, "versions": ["500 GB", "1 TB"]},
+    {"name": "Laptop memory", "category": "Computer parts", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Capacity", "level": "version", "required": true}]}, "versions": ["8 GB", "16 GB"]}
   ]
 }

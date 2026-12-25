@@ -12,7 +12,8 @@ from . import packs
 from .forms import PICTURES
 from .models import Pack
 
-SECTIONS = [("categories", "Categories"), ("groups", "Groups"), ("locations", "Locations"), ("models", "Models")]
+SECTIONS = [("categories", "Categories"), ("groups", "Groups"), ("locations", "Locations"), ("templates", "Templates"),
+            ("models", "Models")]
 
 
 class AddPackForm(forms.Form):
@@ -44,13 +45,15 @@ class LogosForm(forms.Form):
 class ShareForm(forms.Form):
     name = forms.CharField(label="Name of the pack", max_length=80)
     models = forms.BooleanField(label="Models, without how many there are", required=False, initial=True)
+    templates = forms.BooleanField(label="Templates", required=False, initial=True)
     groups = forms.BooleanField(label="Groups", required=False)
     locations = forms.BooleanField(label="Locations", required=False)
 
 
 def _summary(content):
     parts = [("logo", len(content["logos"])), ("category", len(content["categories"])),
-             ("group", len(content["groups"])), ("location", len(content["locations"])), ("model", len(content["models"]))]
+             ("group", len(content["groups"])), ("location", len(content["locations"])),
+             ("template", len(content.get("templates", []))), ("model", len(content["models"]))]
     return ", ".join(f"{n} {'categories' if word == 'category' and n != 1 else word if n == 1 else word + 's'}"
                      for word, n in parts if n)
 
@@ -138,6 +141,9 @@ def detail(request, slug):
             problems = exc.messages
         else:
             added = _summary({"logos": [], **{part: range(done[part]) for part, _ in SECTIONS}})
+            more = f"{done['versions']} new version{'' if done['versions'] == 1 else 's'} of models you had" \
+                if done["versions"] else ""
+            added = ", ".join(filter(None, [added, more]))
             changed = f"{done['looks']} changed their icon or logo" if done["looks"] else ""
             if added or changed:
                 messages.success(request, f"{f'Added {added}' if added else ''}{'; ' if added and changed else ''}{changed}.")
@@ -151,9 +157,10 @@ def detail(request, slug):
     return render(request, "manage/pack.html", {
         "section": "packs", "content": content, "pack": pack, "problems": problems, "new": packs.count_new(planned),
         "looks": sum(bool(entry["looks_key"]) for entry in planned["categories"]),
+        "versions": sum(bool(entry["versions_key"]) for entry in planned["models"]),
         "parts": [(name, label, planned[name]) for name, label in SECTIONS if planned[name]],
         "blocked": [label.lower() for name, label in SECTIONS
-                    if any(not e["here"] and not e["can"] and not e.get("missing") for e in planned[name])]},
+                    if any(not (e["here"] or e["can"] or e.get("missing") or e.get("clash")) for e in planned[name])]},
         status=400 if problems else 200)
 
 
