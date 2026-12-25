@@ -385,6 +385,24 @@ class Audit(AppTestCase):
             self.assertEqual(self.client.get(f"/manage/audit/{query}").status_code, 200, query)
         self.assertNotContains(self.client.get("/manage/audit/?area=user"), "Added item")
 
+    def test_a_deleted_group_does_not_break_the_page(self):
+        """Its entry has a change called "items", which a template takes for the method of the dictionary."""
+        self.make_item(groups=[self.group])
+        services.delete_entry(CLI, self.group)
+        self.sign_in(self.admin)
+        page = self.client.get("/manage/audit/")
+        self.assertContains(page, "Deleted group")
+        self.assertContains(page, '<span class="quiet">items</span> <del dir="auto">1</del>')
+
+    def test_an_entry_of_another_form_is_still_shown(self):
+        for changes, shown in (({"a": 1}, [("a", None, 1)]), ({"a": [1, 2, 3]}, [("a", None, [1, 2, 3])]),
+                               ("text", [("changes", None, "text")]), ({}, [])):
+            event = AuditEvent.objects.create(actor_name="Older version", source="system", action="gone.action",
+                                              changes=changes)
+            self.assertEqual(event.deltas, shown)
+        self.sign_in(self.admin)
+        self.assertContains(self.client.get("/manage/audit/"), "gone.action")
+
 
 class Concurrency(KeepsAuditTrigger, TransactionTestCase):
     """Real parallel transactions, each on its own connection."""

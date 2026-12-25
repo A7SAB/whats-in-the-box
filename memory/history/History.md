@@ -18,6 +18,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 | 2026-12-25 | [Adding items is simpler](2026-12-25%20Adding%20items%20is%20simpler.md) | Changed | next | “Add item” asks what, where and how many, and people can add details such as a length at any time, as many as they like. |
 | 2026-12-25 | [A wiki for people who use it](2026-12-25%20A%20wiki%20for%20people%20who%20use%20it.md) | Changed | next | The user and administrator guides became a wiki of short pages in the repository. |
 | 2026-12-25 | [A website for the wiki](2026-12-25%20A%20website%20for%20the%20wiki.md) | Changed | next | The pages of the wiki also become a website on GitHub Pages, with a menu and a search. |
+| 2026-12-25 | [A deleted group broke the audit log](2026-12-25%20A%20deleted%20group%20broke%20the%20audit%20log.md) | Solved | next | The audit log opens again after a group was deleted. |
 | 2026-12-24 | [Things on loan were counted twice](2026-12-24%20Things%20on%20loan%20were%20counted%20twice.md) | Solved | 1.6.0 | Putting something in by scanning while it is still on loan no longer counts it twice. |
 | 2026-12-24 | [The release tags were missing](2026-12-24%20The%20release%20tags%20were%20missing.md) | Solved | 1.6.1 | The repository has release tags, so going back to an earlier version and the update check work. |
 | 2026-12-24 | [Previews could stop the web server](2026-12-24%20Previews%20could%20stop%20the%20web%20server.md) | Solved | 1.6.1 | Opening a preview with several pages no longer stops the web server for a moment. |

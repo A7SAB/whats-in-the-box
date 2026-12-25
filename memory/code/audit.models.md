@@ -9,7 +9,7 @@ tags: [code/module]
 
 No description in the file. 1 functions and classes.
 
-File: `src/audit/models.py`, 36 lines.
+File: `src/audit/models.py`, 47 lines.
 
 ## What is in it
 

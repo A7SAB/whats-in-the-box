@@ -34,3 +34,4 @@ Defined in [audit.models](audit.models.md), line 5.
 ## Properties and methods
 
 - `action_label`: see the code
+- `deltas`: [(name, before, after)], for the pages.

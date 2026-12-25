@@ -9,7 +9,7 @@ tags: [code/test]
 
 No description in the file. 8 functions and classes.
 
-File: `src/tests/test_inventory.py`, 413 lines.
+File: `src/tests/test_inventory.py`, 431 lines.
 
 ## Items
 
@@ -88,6 +88,8 @@ File: `src/tests/test_inventory.py`, 413 lines.
 - the database refuses changes
 - failed change leaves no entry
 - filters
+- a deleted group does not break the page
+- an entry of another form is still shown
 
 ## Concurrency
 

@@ -34,3 +34,14 @@ class AuditEvent(models.Model):
         from .log import ACTIONS
 
         return ACTIONS.get(self.action, self.action)
+
+    @property
+    def deltas(self):
+        """[(name, before, after)], for the pages.
+
+        A template can't use `changes.items`: Django looks for a key called "items" first, and deleting a group
+        writes one. Entries can't be corrected afterwards, so a value that isn't a pair is shown as it is.
+        """
+        changes = self.changes if isinstance(self.changes, dict) else {"changes": self.changes}
+        return [(name, *value) if isinstance(value, (list, tuple)) and len(value) == 2 else (name, None, value)
+                for name, value in changes.items()]
