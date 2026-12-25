@@ -68,6 +68,7 @@ from .search import (
     sort_models,
     with_pieces,
 )
+from .setup_form import SetupForm
 
 MAX_TICKED = 1000
 
@@ -550,19 +551,31 @@ def item_new(request):
         asked_more = "fill" not in request.POST and start["model"] in ("", NEW) and start["template"] != start["filled_from"]
         data = None if asked_more or "fill" in request.POST else request.POST
     product, template = AddForm.chosen_in(start)
+    editor = None if product else _editor(request, start, template)
+    if editor and editor.action:
+        data = None
     if data is None:
         _fill_in(start, template)
         rows = _usual_place(rows, product)
-    form = AddForm(data, request.FILES or None, initial=start, actor=request.actor,
-                   unsorted=SiteSettings.load().unsorted_group_id)
+    common = {"actor": request.actor, "unsorted": SiteSettings.load().unsorted_group_id}
+    form = AddForm(data, request.FILES or None, initial=start, **common)
+    if editor and editor.is_bound and editor.is_valid() and editor.setup != editor.start:
+        asked = set(form.fields)
+        form = AddForm(data, request.FILES or None, initial=start, setup=editor.setup, **common)
+        if data is not None and set(form.fields) - asked - set(request.POST):
+            # The new settings ask for something that wasn't on the page yet.
+            asked_more, data, rows = True, None, _usual_place(rows, product)
+            form = AddForm(None, initial=start, setup=editor.setup, **common)
+    form.place = editor and editor.place
     stock = stock_formset(data, place=place, rows=rows if data is None else None, only_places=form.by_label,
                           may_create=request.actor.can("locations.manage"))
     # Both are checked, so every problem shows at once.
-    if data is not None and form.is_valid() & stock.is_valid():
+    if data is not None and form.is_valid() & stock.is_valid() & (not editor or not editor.is_bound or editor.is_valid()):
         try:
             product, items, saved = _add(request.actor, form, stock)
         except ValidationError as exc:
-            apply_errors(form, exc)
+            if rest := editor.take_errors(exc) if editor else exc:
+                apply_errors(form, rest)
         else:
             messages.success(request, _added_text(form, product, items)
                              + (f" Its settings are now the template “{saved}”." if saved else ""))
@@ -571,7 +584,17 @@ def item_new(request):
                 return redirect(f"{reverse('item_new')}?model={product.pk}{here}")
             return redirect("item", items[0].pk) if len(items) == 1 else redirect("model", product.pk)
     return render(request, "inventory/item_form.html", {
-        "form": form, "stock": stock, "nav": "catalogue", "brands": _brands(), "asked_more": asked_more, **_places()})
+        "form": form, "stock": stock, "setup_form": editor, "nav": "catalogue", "brands": _brands(), "asked_more": asked_more,
+        **_places()})
+
+
+def _editor(request, start, template):
+    """“More settings” of a new model. Another template starts it again."""
+    setup = template.setup if template else {}
+    typed = request.POST if request.method == "POST" and start["filled_from"] == start["template"] else None
+    number = _number(start.get("low_stock_at"))
+    return SetupForm(typed, setup=setup, actor=request.actor, locks=setup.get("locks", ()), with_place=True,
+                     number_elsewhere=True, number=number if number is None or number <= services.MAX_QUANTITY else None)
 
 
 def _added_text(form, product, items):
@@ -700,7 +723,7 @@ def _new_model(actor, form):
         setup = None  # as it is, so it may bring attributes that this person couldn't add
     try:
         return setups.create_product(actor, template=form.start, setup=setup, values=form.item_values(),
-                                     image=data["photo"], **values), True
+                                     image=data["photo"], place=form.place, **values), True
     except ValidationError as exc:
         if data["photo"] and not hasattr(exc, "error_dict"):
             raise ValidationError({"photo": exc.messages}) from exc

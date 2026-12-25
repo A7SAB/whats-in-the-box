@@ -687,7 +687,8 @@ def template_from(actor, product):
     """
     actor.require("items.add")
     setup = clean_setup({**setup_of(product), "locks": []})
-    if not _changed_parts(clean_setup({}), setup) or same_template(product.category, setup):
+    usual = clean_setup({"alert": {"at": setup["alert"]["at"]}})  # a number to warn at is nothing special
+    if not _changed_parts(usual, setup) or same_template(product.category, setup):
         return None
     name, n = product.name, 2
     while Template.objects.active().filter(name__iexact=name, category=product.category).exists():

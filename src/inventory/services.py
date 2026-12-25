@@ -1496,8 +1496,10 @@ def delete_entry(actor, obj):
             obj.delete()
     except ProtectedError as exc:
         # Raising here also rolls back the audit entry above.
-        raise ValidationError(f"“{obj}” is used by items, so it can't be deleted. "
-                              "Move those items first, or archive it instead.") from exc
+        only_templates = isinstance(obj, Category) and not obj.products.exists()
+        what = "templates" if only_templates else "items"
+        raise ValidationError(f"“{obj}” is used by {what}, so it can't be deleted. "
+                              f"Move those {what} first, or archive it instead.") from exc
 
 
 # --- Saved filters ----------------------------------------------------------

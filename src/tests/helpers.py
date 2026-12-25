@@ -1,3 +1,6 @@
+import tempfile
+from pathlib import Path
+
 from django.db import connection
 from django.test import TestCase, override_settings
 
@@ -17,6 +20,15 @@ CLI = Actor.cli()
                    STORAGES={"default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
                              "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
 class AppTestCase(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # A folder for uploads of its own, because tests that run side by side look at what is left in it.
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        (Path(folder.name) / "incoming").mkdir()
+        cls.enterClassContext(override_settings(MEDIA_ROOT=folder.name, FILE_UPLOAD_TEMP_DIR=f"{folder.name}/incoming"))
+
     @classmethod
     def setUpTestData(cls):
         cls.admin = cls.make_user("boss", "administrator")

@@ -149,7 +149,7 @@ class Catalogue(Stocked):
 
     def test_categories_without_anything_are_hidden(self):
         empty = services.save_entry(CLI, Category, name="Empty drawer things")
-        option = f'<option value="{empty.pk}">'
+        option = f">{empty.name}</option>"
         self.assertNotContains(self.client.get("/items/"), option)
         self.assertNotContains(self.client.get("/"), empty.name)
         self.assertContains(self.client.get(f"/items/?category={empty.pk}"), f'<option value="{empty.pk}" selected>')

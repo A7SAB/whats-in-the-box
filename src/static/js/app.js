@@ -96,9 +96,10 @@ document.querySelectorAll("[data-shown-with]").forEach((part) => {
 
 // The editor for settings: what doesn't matter for a choice is hidden, and rows are added, moved and
 // removed right here. Without this script everything is visible, and the server does it with the same buttons.
-document.querySelectorAll("[data-setup]").forEach((editor) => {
+function runEditor(editor) {
   const form = editor.closest("form");
   function showParts() {
+    if (!editor.isConnected) return; // another template brought another editor
     editor.querySelectorAll("[data-when]").forEach((part) => {
       const [, name, not, values] = part.dataset.when.match(/^(.+?)(!?)=(.*)$/);
       const control = form.elements[name];
@@ -134,7 +135,8 @@ document.querySelectorAll("[data-setup]").forEach((editor) => {
     }
   });
   showParts();
-});
+}
+document.querySelectorAll("[data-setup]").forEach(runEditor);
 
 // The item form asks for what the chosen category and model need. Without this script
 // every field is simply visible, and the server applies the same rules.
@@ -203,6 +205,7 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
       const part = document.importNode(page.querySelector("[data-asked]"), true);
       form.querySelector("[data-asked]").replaceWith(part);
       part.querySelectorAll("[data-rows]").forEach(growRows);
+      part.querySelectorAll("[data-setup]").forEach(runEditor);
       part.querySelectorAll(".needs-js").forEach((el) => { el.hidden = false; });
       // The template may fill in shared details, and decide how its warning works.
       page.querySelectorAll("fieldset[data-new-model] :is(input, textarea)[name]").forEach((from) => {

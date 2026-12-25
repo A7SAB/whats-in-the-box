@@ -157,7 +157,8 @@ class SetupForm(forms.Form):
     """`locks` are the parts that a template has locked. Who manages templates may change those all the same.
 
     `values` ({label: value}) adds a field for the value of what is the same for all, and `with_place` one for the
-    place that the alert is about. The answers are in `.values` and `.place`.
+    place that the alert is about. The answers are in `.values` and `.place`. `number_elsewhere` is for a page that asks
+    for the number of the alert itself, and gives it as `number`.
     """
 
     use_required_attribute = False
@@ -182,7 +183,7 @@ class SetupForm(forms.Form):
     ROWS = {"conditions": ConditionRow, "attributes": AttributeRow}
 
     def __init__(self, data=None, *, setup, actor, locks=(), with_locks=False, prefix="setup", values=None,
-                 with_place=False, place=None):
+                 with_place=False, place=None, number_elsewhere=False, number=None):
         self.start, self.start_values, self.start_place = setups.clean_setup(setup), values, place
         self.locks, self.with_locks = list(locks), with_locks
         self.locked = set() if with_locks or actor.can("templates.manage") else set(locks)
@@ -200,9 +201,13 @@ class SetupForm(forms.Form):
             self.fields["alert_place"].queryset = Location.objects.active() | Location.objects.filter(pk=place and place.pk)
         else:
             del self.fields["alert_place"]
+        self.number = alert["at"] if "alert" in self.locked else number
+        if number_elsewhere:
+            del self.fields["alert"]
         for part in self.locked & set(FIELDS):
             for name in FIELDS[part]:
-                self.fields[name].disabled = True
+                if name in self.fields:
+                    self.fields[name].disabled = True
         if with_locks:
             for part in setups.PARTS:
                 self.fields[f"lock_{part}"] = _must(forms.ChoiceField(
@@ -211,6 +216,7 @@ class SetupForm(forms.Form):
         if self.is_left_out:
             self.cleaned_data, self.setup = {}, {**self.start, "locks": self.start["locks"] or self.locks}
             self.place, self.values = place, {}
+        self.place = place
         self.changed_part, self.focus_add = "", ""
         self.action = self.data.get(self.add_prefix("do"), "") if self.is_bound else ""
         self.condition_rows, self.attribute_rows = self._rows("conditions"), self._rows("attributes")
@@ -327,7 +333,8 @@ class SetupForm(forms.Form):
                        row.cleaned_data.get("label")}
         locks = [part for part in setups.PARTS if data.get(f"lock_{part}")] if self.with_locks else self.locks
         raw = {**lists, "tracking": data.get("tracking", ""), "locks": locks,
-               "alert": {"on": data.get("alert_on"), "at": data.get("alert"), "scope": data.get("alert_scope")},
+               "alert": {"on": data.get("alert_on"), "at": data.get("alert") if "alert" in self.fields else self.number,
+                         "scope": data.get("alert_scope")},
                "comes_back": {"yes": True, "no": False}.get(data.get("comes_back")),
                **{name: data.get(name) for name in ("batches", "expiry_days", "check_days")}}
         try:

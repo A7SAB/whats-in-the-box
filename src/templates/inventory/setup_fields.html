@@ -6,7 +6,7 @@
 <fieldset><legend>{{ setup_form.tracking.label }}</legend>{% for choice in setup_form.tracking %}<label class="setup-choice">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}
 {% for error in setup_form.tracking.errors %}<p class="field-error">{{ error }}</p>{% endfor %}{% include "inventory/setup_lock.html" with part=parts.tracking %}</fieldset>
 <div class="setup-part">{% field setup_form.alert_on %}
-<div data-when="{{ setup_form.alert_on.html_name }}=on"><div data-when="{{ tracking }}!=label"><div class="grid-2">{% field setup_form.alert "For example 2. Leave it empty for no warning." %}{% field setup_form.alert_scope %}</div>
+<div data-when="{{ setup_form.alert_on.html_name }}=on"><div data-when="{{ tracking }}!=label"><div class="grid-2">{% if setup_form.alert %}{% field setup_form.alert "For example 2. Leave it empty for no warning." %}{% endif %}{% field setup_form.alert_scope %}</div>{% if not setup_form.alert %}<p class="field-help">The number itself is above, under “More about this model”.</p>{% endif %}
 {% if setup_form.alert_place %}<div data-when="{{ setup_form.alert_scope.html_name }}=place">{% field setup_form.alert_place "It says “refill” when there is more somewhere else, and “buy” when there isn't." %}</div>{% endif %}</div>
 <p class="field-help" data-when="{{ tracking }}=label">With only a label there is no number: choosing a label that means “running low” is enough.</p></div>
 {% include "inventory/setup_lock.html" with part=parts.alert %}</div>

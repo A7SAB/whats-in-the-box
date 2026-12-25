@@ -166,7 +166,7 @@ class Template(models.Model):
 
     name = models.CharField(max_length=160)
     # Empty for one that suits any category.
-    category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.CASCADE, related_name="templates")
+    category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.PROTECT, related_name="templates")
     # Shared details to fill in: {"name": …, "manufacturer": …}, with keys of setups.DETAILS.
     details = models.JSONField(default=dict, blank=True)
     setup = models.JSONField(default=dict, blank=True)  # as made by setups.clean_setup

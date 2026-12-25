@@ -2,7 +2,7 @@
 {% block content %}<div class="narrow">
 <h1>Add item</h1>
 {% include "partials/form_errors.html" %}
-{% if asked_more %}<p class="notice notice-info" role="alert">{% icon "circle-alert" %}<span>Nothing is added yet. The questions changed with the template, so check them and add it again.</span></p>{% endif %}
+{% if asked_more %}<p class="notice notice-info" role="alert">{% icon "circle-alert" %}<span>Nothing is added yet. There are other questions now, so check them and add it again.</span></p>{% endif %}
 {% if not has_locations and not caps|can:"locations.manage" %}<p class="notice notice-info">{% icon "map-pin" %}<span>There are no locations yet, so there is nowhere to put this item. Ask someone who manages locations to create one.</span></p>{% endif %}
 <form method="post" class="panel" enctype="multipart/form-data" novalidate data-item-form>{% csrf_token %}
   {# Enter presses the first button of a form. That should be this one. #}

@@ -1,4 +1,5 @@
 """Adding, seeing and using things that have versions, condition labels, batches, or only a label."""
+from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -99,6 +100,44 @@ class Adding(ModularPages):
         self.assertEqual(Template.objects.get(name="PETG").setup["alert"], {"on": True, "at": 5, "scope": "version"})
         self.from_template(low_stock_at=6, name="ABS", no_template="on")
         self.assertFalse(Template.objects.filter(name="ABS").exists())
+
+    def test_settings_of_its_own(self):
+        """“More settings” in the add form, without JavaScript."""
+        page = self.client.get("/items/new/")
+        self.assertContains(page, "More settings")
+        editor = {"setup-shown": "1", "setup-tracking": "counted", "setup-alert_on": "on", "setup-alert_scope": "total",
+                  "filled_from": ""}
+        page = self.add(name="Ladder", **editor, **{"setup-do": "attributes:add", "stock-0-quantity": 2})
+        self.assertContains(page, 'name="setup-attributes-0-label"')
+        self.assertContains(page, 'value="Ladder"')
+        self.assertNotContains(page, "field-error")
+        editor |= {"setup-attributes": "0", "setup-attributes-0-label": "Height", "setup-attributes-0-kind": "number",
+                   "setup-attributes-0-level": "item", "low_stock_at": 1}
+        page = self.add(name="Ladder", **editor, **{"stock-0-quantity": 2})
+        self.assertContains(page, "Nothing is added yet")
+        self.assertContains(page, value_name("Height"))
+        self.assertFalse(Product.objects.exists())
+        self.add(name="Ladder", **editor, **{"stock-0-quantity": 2, value_name("Height"): "3"})
+        product = Product.objects.get()
+        self.assertEqual((product.attribute_text, product.low_stock_at, product.tracking), ("3", 1, "counted"))
+        self.assertEqual(Item.objects.get().stock.get().quantity, 2)
+        self.assertEqual(Template.objects.get(name="Ladder").setup["attributes"][0]["label"], "Height")
+
+    def test_a_mistake_in_the_settings_adds_nothing(self):
+        page = self.add(name="Ladder", **{"setup-shown": "1", "setup-alert_on": "on", "setup-alert_scope": "place",
+                                          "low_stock_at": 2, "filled_from": ""})
+        self.assertContains(page, "Choose the place that the alert is about.")
+        self.assertFalse(Product.objects.exists())
+
+    def test_only_a_number_to_warn_at_makes_no_template(self):
+        self.add(name="Ladder", low_stock_at=2)
+        self.assertEqual(Product.objects.get().low_stock_at, 2)
+        self.assertFalse(Template.objects.filter(name="Ladder").exists())
+
+    def test_a_category_with_templates_is_not_deleted(self):
+        setups.save_template(CLI, name="Own one", category=self.counting, setup={})
+        with self.assertRaisesMessage(ValidationError, "used by templates"):
+            services.delete_entry(CLI, self.counting)
 
     def test_a_locked_number_stays(self):
         self.template = setups.save_template(CLI, self.template, setup={**self.template.setup, "locks": ["alert"]})
