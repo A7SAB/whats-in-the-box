@@ -2,7 +2,7 @@
 
 [Wiki](../README.md) › Reference
 
-All 18 permissions, the roles that have them, and what each one opens. [Accounts, roles and permissions](../concepts/permissions.md) explains how it works.
+All 19 permissions, the roles that have them, and what each one opens. [Accounts, roles and permissions](../concepts/permissions.md) explains how it works.
 
 Everybody who is signed in can search, look, use **My items** and change their own password, without any permission. The table shows the roles as they are after the installation. An administrator can change all of them except Administrator.
 
@@ -21,6 +21,7 @@ Everybody who is signed in can search, look, use **My items** and change their o
 | Send reports by email | | ✓ | ✓ | ✓ |
 | Print labels | | ✓ | ✓ | ✓ |
 | Manage categories and groups | | ✓ | ✓ | ✓ |
+| Manage templates, and change what they lock | | | ✓ | ✓ |
 | Manage locations | | ✓ | ✓ | ✓ |
 | See who has what, and what was given out | | | ✓ | ✓ |
 | Change owners, manage personal items, and close taken-out entries | | | ✓ | ✓ |
@@ -39,14 +40,15 @@ An account with at least one permission from **Administration** has *administrat
 | --- | --- | --- |
 | Put, take and check by scanning a QR label | `boxes.use` | **Put**, **Take**, **Check** and **Undo** on the page of a place. Taking, returning and passing on from the page of an item |
 | Add items | `items.add` | **Add item**, **Add more**, **Put in as new**, **Register something of mine**. Adding files to an item |
-| Edit item details, photos and files | `items.edit` | **Edit**, **Edit model**, **Fill in serial numbers**, putting things in groups, adding and removing files |
-| Change quantities and move stock | `stock.update` | **Take** and **Add** on the page of a counted item, **Move to another location**, **Split into pieces**. Also taking, returning and passing on |
+| Edit item details, photos and files | `items.edit` | **Edit**, **Edit model**, **Settings of this model**, **Add a version**, **Fill in serial numbers**, putting things in groups, adding and removing files. Together with the permission to archive and delete also **Combine similar models** |
+| Change quantities and move stock | `stock.update` | **Take** and **Add** on the page of a counted item, changing its condition, **Move to another location**, **Split into pieces**. Also taking, returning and passing on |
 | Archive and delete items | `items.delete` | **Archive**, **Restore** and **Delete** for items and models |
 | Import from CSV | `inventory.import` | **Import**. Creating missing categories and places also needs the permission for those |
-| Make reports and export to CSV | `inventory.export` | **Report** and **Export** |
+| Make reports and export to CSV | `inventory.export` | **Report**, **Export** and the **Shopping list** |
 | Send reports by email | `reports.send` | **Send with the PDF** |
 | Print labels | `labels.print` | **Label**, **Labels** |
-| Manage categories and groups | `catalogue.manage` | The pages Categories, Groups and Packs |
+| Manage categories and groups | `catalogue.manage` | The pages Categories, Groups and Packs, and making attributes that don't exist yet |
+| Manage templates, and change what they lock | `templates.manage` | The page Templates, and changing locked parts in the settings of a model. Using a template needs only “Add items” |
 | Manage locations | `locations.manage` | The page Locations, **Add numbered places**, adding a place while adding an item |
 | See who has what, and what was given out | `holders.view` | Names and reasons, **Given out**, the report on who has what |
 | Change owners, manage personal items, and close taken-out entries | `holders.manage` | **Owned by** on existing things, personal things of others, **Close** |
@@ -66,13 +68,14 @@ If somebody sees “You don't have access to this”, look at the address of the
 | --- | --- |
 | `/b/4/put`, `/b/4/take`, `/b/4/check` | Put, take and check by scanning a QR label |
 | `/items/new/` | Add items |
-| `/items/12/edit/`, `/models/3/edit/`, `/models/3/serials/`, `/items/groups/` | Edit item details, photos and files |
+| `/items/12/edit/`, `/models/3/edit/`, `/models/3/settings/`, `/models/3/versions/`, `/models/3/serials/`, `/items/groups/` | Edit item details, photos and files |
 | `/items/12/move/`, `/items/12/stock/`, `/items/12/split/` | Change quantities and move stock |
 | `/items/12/delete/`, `/items/12/archive/` | Archive and delete items |
 | `/items/import/` | Import from CSV |
-| `/items/export/`, `/report/` | Make reports and export to CSV |
+| `/items/export/`, `/report/`, `/attention/shopping/` | Make reports and export to CSV |
 | `/labels/` | Print labels |
 | `/manage/categories/`, `/manage/groups/`, `/manage/packs/` | Manage categories and groups |
+| `/manage/templates/` | Manage templates, and change what they lock |
 | `/manage/locations/` | Manage locations |
 | `/given/`, `/report/who-has-what/` | See who has what, and what was given out |
 | `/manage/users/` | Create, edit and deactivate users |

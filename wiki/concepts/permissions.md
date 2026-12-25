@@ -29,7 +29,7 @@ If one person needs a little more than their role allows, you give them an **ext
 | --- | --- | --- | --- |
 | **View Only** | People who only need to know | Search and look | Change anything at all, or register things of their own |
 | **Standard User** | Most colleagues | Run the whole inventory: add, edit, take, move, delete, labels, reports, import, categories, locations | See who has what, read the audit log, manage accounts, settings or backups |
-| **Inventory Manager** | The person responsible for the equipment | The same, and see who has what, change owners, close lost things, read the audit log | Manage accounts, roles, settings or backups |
+| **Inventory Manager** | The person responsible for the equipment | The same, and see who has what, change owners, close lost things, change templates, read the audit log | Manage accounts, roles, settings or backups |
 | **Administrator** | The person responsible for the system | Everything | Nothing. This role can't be limited |
 
 You can change the first three, and make roles of your own. [Permissions](../reference/permissions.md) has the complete table.

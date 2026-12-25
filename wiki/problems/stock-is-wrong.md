@@ -35,8 +35,10 @@ flowchart TD
 | **The total is twice as high** | Somebody carried counted things to another box, and used **Put**. That adds them a second time | **Check** both boxes |
 | A laptop is “available”, but not there | Somebody took it without recording it | Ask around. When you know who has it, take it for them: **Take**, **Somebody else** |
 | A laptop is in the box, but “in use” | It was put back without recording it | Scan the box, select **Put**, and choose it |
+| “2 left” in a warning, but there are 3 | One has a condition that [doesn't count](../concepts/versions-and-conditions.md#condition-labels-how-something-is-now), such as “Used” | Nothing |
+| One color is too high, and another too low | Somebody used the wrong line when taking or putting | **Check** the box, and correct both |
 | The total is lower than the sum of what you see | Some of it is a [personal thing](../everyday/my-items.md#things-of-your-own), or was given away for good. Neither is counted | Nothing |
-| A model is there twice | Somebody added it under another name | [Join them](../inventory/changing-and-removing.md#two-models-are-really-one) |
+| A model is there twice | Somebody added it under another name | [Join them, or combine two colors](../inventory/changing-and-removing.md#two-models-are-really-one) |
 | Numbers changed for many things at once | An import replaced them | Look for “Import” in the audit log. See below |
 
 ## An import has changed everything
@@ -54,6 +56,7 @@ Sometimes nothing is wrong, and you only see a part:
 - **Is a filter on?** The line above the list says, for example, “3 of 5”. Clear the filters.
 - **Is the place a cabinet?** What is in its boxes isn't counted for the cabinet itself. Choose **All of Cabinet A**.
 - **Is it archived?** Look under **Archived items**.
+- **Was anything of it ever added?** If not, look under the link “never added”.
 
 ## Keep it right
 

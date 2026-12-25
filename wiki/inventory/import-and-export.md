@@ -44,19 +44,20 @@ Two firewalls, and cables in two boxes:
 
 - **Each piece has its own row**, with a serial number or a piece number.
 - **An amount has one row for each place.**
+- **Each color, size and condition has a row** as well, with the columns `version` and `condition`.
 - Rows with the same name, category, brand and numbers become one model.
 
 [CSV columns](../reference/csv.md) describes each column.
 
 ### Create what doesn't exist yet
 
-Tick **Create missing categories, groups and locations** if the file has new ones. Otherwise each unknown name is a problem.
+Tick **Create what is missing, such as categories, locations and versions** if the file has new ones. Otherwise each unknown name is a problem. It also creates groups, attributes and condition labels, and lets a model keep batches if the file has some. Without the tick, an import never changes the settings of a model.
 
 > [!WARNING]
 > Check the spelling before you tick this. “Box A-02” and “Box A02” become two boxes. Import once **without** the tick and only check the file: the list of problems then shows every name that the inventory doesn't know.
 
 > [!NOTE]
-> A category that is created by an import is **only counted**, even if its rows have serial numbers. Those rows do become pieces, but a colleague who adds the next one gets an amount. So create categories for devices [before the import](../administration/categories.md), or correct **How things are followed** straight after it.
+> A category that is created by an import is **only counted**, even if its rows have serial numbers. Those rows do become pieces, but a colleague who adds the next one gets an amount. So create categories for devices [before the import](../administration/categories.md), or correct **How things are followed** straight after it. Or say it in the file: `pieces` in the column `tracking` makes the new model one that is followed piece by piece.
 
 ### What happens to things that exist already?
 

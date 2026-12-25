@@ -21,7 +21,7 @@ An entry that says “Command line” was made on the server, with `./inventoryc
 
 ## What is recorded
 
-- Each change to items, models, quantities, places, categories and groups
+- Each change to items, models, their settings and versions, conditions, quantities, places, categories, templates and groups
 - Taking, giving, returning and closing, with names and reasons
 - Signing in, failed attempts, remembered phones, and changed passwords (never the password itself)
 - Users, roles and settings

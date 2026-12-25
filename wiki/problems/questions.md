@@ -26,7 +26,15 @@ Open **My items**, and select **Put back**. If you put it in another box, select
 
 ### Why doesn't it ask who I am taking the cable for?
 
-Cables are only counted. The application thinks that you use them up. If you want to bring them back, open the cable, and select **Borrow some, or give them to somebody**. [Pieces and counted stock](../concepts/pieces-and-counts.md) explains the difference.
+Cables are only counted. The application thinks that you use them up. If you want to bring them back, open the cable, and select **Borrow some, or give them to somebody**. [Pieces, counted stock and labels](../concepts/pieces-and-counts.md) explains the difference.
+
+### Why is there no number, only “Exists”?
+
+Somebody decided that nobody should have to count these, such as cable ties. When you take some, say how it is afterwards: **Exists**, **Running low** or **None**.
+
+### There are two on the shelf, and it says “1 left”. Is that wrong?
+
+Perhaps not. One of them may be marked “Used”, and opened ones don't count for the warning. The page of the item shows both.
 
 ### Do I get an email when I have to bring something back?
 
@@ -34,9 +42,17 @@ No. The dashboard shows it when you sign in.
 
 ### Why isn't something in the catalogue?
 
-A filter may be on, it may be archived, or it was given away for good. [Why can't I find it?](../everyday/finding-things.md#why-cant-i-find-it) goes through the possibilities.
+A filter may be on, it may be archived, it was given away for good, or it is a model that nothing was ever added to. [Why can't I find it?](../everyday/finding-things.md#why-cant-i-find-it) goes through the possibilities.
 
 ## Looking after it
+
+### We have the same thing in five colors. Five models?
+
+One model with five [versions](../inventory/versions.md). Each color has its own count, and its own warning if you like. If you have five models already, you can combine them.
+
+### If I change a template, what happens to my things?
+
+Nothing. A template is copied when somebody adds something, and never read again. See [Templates](../administration/templates.md#a-template-is-copied).
 
 ### Can I undo a deletion?
 
@@ -56,7 +72,7 @@ Nothing gets the number 2 again. The next new piece is #4, if there were three. 
 
 ### Can it order things, or keep prices?
 
-No. It answers three questions: what do we have, how many, and where is it? You can write a price in the notes, or add an extra detail to the category.
+No. It answers three questions: what do we have, how many, and where is it? You can write a price in the notes, or add an attribute to the model. For ordering, there is a [shopping list](../inventory/needs-attention.md#make-a-shopping-list).
 
 ### Can I use it in Arabic?
 

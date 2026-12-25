@@ -22,7 +22,8 @@ What you see depends on who you are:
 
 | | Without signing in | Signed in |
 | --- | --- | --- |
-| Names and quantities in the box | Yes | Yes |
+| Names, versions and quantities in the box | Yes | Yes |
+| Conditions, such as “Used” | No | Yes |
 | Piece numbers and serial numbers | No | Yes |
 | **Put**, **Take**, **Check** | They ask you to sign in | Yes, unless your role is View Only |
 
@@ -42,7 +43,8 @@ The page confirms it, for example “Put in FortiGate 60F #1.”
 **What changes in the records** depends on [what kind of thing it is](../concepts/pieces-and-counts.md):
 
 - **A piece** can only be in one place. So it leaves its old place by itself, and if somebody had it, that ends too.
-- **Counted things** are added to the total. Putting in 5 cables means that you now own 5 more.
+- **Counted things** are added to the total. Putting in 5 cables means that you now own 5 more. If there are several colors or conditions, choose the right line.
+- **Things that nobody counts** get a new label, such as **Exists**.
 
 > [!WARNING]
 > Are you carrying cables from one box to another? Don't use **Put**, because it would count them twice. Open the cable and select **Move to another location**.
@@ -57,7 +59,12 @@ The thing gets a provisional place in the group **Unsorted**, and the dashboard 
 
 1. Scan the box and select **Take**.
 2. **For things that are used up**, type how many and select **Take** beside them.
-3. **For things that come back**, tick them, say who they are for and what for, and select **Take what is ticked**.
+3. **For things that nobody counts**, take what you need. Then select how it is now, such as **Running low**.
+4. **For things that come back**, tick them, say who they are for and what for, and select **Take what is ticked**.
+
+![Left: taking things from a shelf, with things to use up, things to put back, and one that can't be taken. Right: a box with cable ties, which have labels instead of a number](../../docs/images/manual-take-kinds.png)
+
+**Look at the word beside the name.** “PLA filament, Black” can be there twice: *Unused*, and *Used* (**1**). Take from the line that fits what is in your hand. Things that come back have a box to tick (**2**). What is broken is at the end, without a button (**3**). For things that nobody counts (**4**), select the label that is true afterwards.
 
 [Take and return things](taking-and-putting-back.md) explains the choices.
 
@@ -69,7 +76,7 @@ A check compares the box with the inventory. Do it when a number looks wrong, an
 
 1. Scan the box and select **Check**.
 2. Open the box and count.
-3. Correct each number that differs (**4** in the picture above). A piece has a **1** if it should be there. Change it to **0** if it isn't.
+3. Correct each number that differs (**4** in the picture above). A piece has a **1** if it should be there. Change it to **0** if it isn't. A thing with only a label has **Still here**: clear it if it is gone.
 4. Is there something that isn't on the list? Select **put it in** at the top first, add it, and then start the check again.
 5. Select **Save the check** (**5**), **also if everything was right**. The box then shows when it was last checked, and by whom.
 

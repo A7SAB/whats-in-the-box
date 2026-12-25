@@ -6,15 +6,18 @@ When you take a firewall or a laptop, the inventory remembers who has it, what f
 
 You need the permission “Put, take and check by scanning a QR label” or “Change quantities and move stock”. All roles have both, except View Only.
 
-## Two kinds of things
+## Three kinds of things
 
-| | Things that are used up | Things that come back |
-| --- | --- | --- |
-| **Examples** | Cables, pens, paper | Firewalls, laptops, tools |
-| **You say** | How many | Who it is for, and what for |
-| **Afterwards** | The total is lower | It is “in use”, and listed under **My items** |
+| | Things that are used up | Things that nobody counts | Things that come back |
+| --- | --- | --- | --- |
+| **On the page of a box** | **To use up** | **Nobody counts these** | **To use and put back** |
+| **Examples** | Cables, pens, paper | Cable ties, cleaning wipes | Firewalls, laptops, tools |
+| **You say** | How many | How it is now, such as **Running low** | Who it is for, and what for |
+| **Afterwards** | The total is lower | The label is new | It is “in use”, and listed under **My items** |
 
-The [category](../concepts/pieces-and-counts.md) of a thing decides which kind it is. You don't have to choose.
+The people who look after the inventory decided [which kind it is](../concepts/pieces-and-counts.md). You don't have to choose.
+
+**Something that can't be taken** has a list of its own, **Can't be taken now**, with the reason beside it, such as “To be repaired”. If you try it anyway, you see ““Crimping tool” is marked “To be repaired”, so it can't be taken now.”
 
 ## Take something for yourself
 

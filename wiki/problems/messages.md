@@ -57,6 +57,11 @@ This page lists the messages of the application, in the words that you see on th
 | “ThinkPad T14 #3” belongs to Tom Becker, so only they or an inventory manager can do this. | It is a [personal thing](../everyday/my-items.md#things-of-your-own) | Ask Tom |
 | Someone just changed Ethernet cable Cat6, 2 m. Count it again. | Somebody took or put something while you counted. Nothing of your check was saved | Look at the new numbers, and count again |
 | The contents changed while you were counting. Check again. | The same | The same |
+| “Crimping tool” is marked “To be repaired”, so it can't be taken now. | Its [condition label](../concepts/versions-and-conditions.md#condition-labels-how-something-is-now) stops taking | Take another one. If it is repaired, select the new label on its page |
+| There are only 3 at …, so you can't change 9. | You give another condition to more than there are | Type a smaller number |
+| Enter how many. | You selected a label under **Did some change?** without a number | Type how many changed |
+| Choose the place. | They are in several places | Say where some changed |
+| This label means that there is nothing left. Take them out instead. | A label such as “None”, for things that are counted | Use **Take** |
 | This place is archived, so nothing can go in or out. | The box isn't used any more | Use another box, or have it restored |
 
 ## Adding and editing
@@ -68,6 +73,12 @@ This page lists the messages of the application, in the words that you see on th
 | You entered 3 serial numbers for 2 pieces. | The numbers don't match | Correct one of them |
 | “Cables” is only counted, so it has no serial numbers. | Counted things have none | Clear the field |
 | Serial number is required in “Firewalls”. Enter one for each piece, each on its own line. | The [category](../administration/categories.md#what-people-are-asked-for) asks for it | Fill it in |
+| Nothing is added yet. There are other questions now, so check them and add it again. | Not an error. You chose a template or changed **More settings**, and the form has new fields | Fill them in, and select **Add item** again |
+| Material is required. | The model or template asks for it | Fill it in |
+| Choose which version this is. | The model has colors, sizes or other versions | Choose one, or **+ New version** |
+| Choose or type: Color. | You chose **+ New version**, but not which one | Fill it in |
+| This version exists already. | You gave a version the name of another one | [Move the stock](../inventory/versions.md#rename-a-version) instead |
+| There are still 2 records of this version, so it can't be deleted. | It has a history | Leave it, or delete its records first |
 | You can add up to 200 pieces at a time. | | Add them in several rounds |
 | “FortiGate 60F #1” is one piece, so there can only be 1. Add the others as pieces of their own. | A piece is always one | Use **Add more** on the page of the model |
 | Someone else changed this item while you were editing it. | Two people at the same time. Yours wasn't saved | Open it again, and redo your change |
@@ -76,6 +87,8 @@ This page lists the messages of the application, in the words that you see on th
 | Sara Haddad still has 1 of this. Record the return before archiving it. | It isn't back yet | Put it back. If it is lost, a manager can [close it](../inventory/who-has-what.md#something-is-lost-or-broken) |
 | Use a JPEG, PNG or WebP image, or a PDF. | Another kind of file | Save it as one of these |
 | This file is too large. The limit is 10 MB. | | Make it smaller |
+
+[Settings of a model](../inventory/model-settings.md#when-the-settings-are-refused) has the messages about attributes, condition labels and alerts, and [Colors, sizes and other versions](../inventory/versions.md#combine-models-into-one) those about combining.
 
 ## Places, categories, groups and users
 
@@ -87,6 +100,8 @@ This page lists the messages of the application, in the words that you see on th
 | There are boxes, drawers or shelves in this one, so it can't go inside another cabinet. | There are only [three levels](../concepts/locations.md#three-levels) | Move its boxes first |
 | There is already a category with this name. | Capitals make no difference | Use another name |
 | Some items in this category have no serial number, or share one. Correct them first. | You want to require serial numbers | Filter by **Serial number: Missing**, and fill them in |
+| “Drones” is used by templates, so it can't be deleted. Move those templates first, or archive it instead. | You delete a category with [templates](../administration/templates.md) | Give them another category, or delete them |
+| There is already a template with this name in this category. | Capitals make no difference | Use another name |
 | This is the last active administrator. | Nobody could manage the system any more | Make another administrator first |
 | You can't change your own role or permissions. | Nobody can promote themselves | Ask another administrator |
 

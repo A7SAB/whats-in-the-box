@@ -17,7 +17,12 @@ People often use the word “item” for all of these. The inventory keeps them 
 | **Stock record** | How many are in this place? | 20 of those cables in Box A-02 |
 | **Location** | Where is it? | Equipment room, Cabinet A, Box A-02 |
 
-There is one more, the **group**. It collects things for a purpose, such as “Spares”, and has no influence on anything else.
+Two more come into play only when you need them:
+
+- A **version** answers “Which color or size?”. PLA filament exists in Black, Green, Red and White, and each has its own count.
+- A **condition label** answers “How is it now?”. It is a word of your own, such as “Used” or “To be repaired”.
+
+[Versions, attributes and condition labels](versions-and-conditions.md) explains both. And there is the **group**. It collects things for a purpose, such as “Spares”, and has no influence on anything else.
 
 ## From category to shelf
 
@@ -39,11 +44,13 @@ Read it from the top. The arrows into the boxes are the **stock records**. Every
 
 ### Category: the kind of thing
 
-A category holds models that belong together. It also makes a decision for all of them: are they followed piece by piece, or only counted? And it decides what people are asked for when they add something, such as a serial number.
+A category holds models that belong together. It also makes a decision for all of them: are they followed piece by piece, or only counted? A model can have its own answer, if it is an exception. And the category decides what people are asked for when they add something, such as a serial number.
 
 ### Model: what is the same for all of them
 
 You own two FortiGate 60F firewalls. They have the same brand, the same model number and the same photo. The inventory keeps these details once, in the **model**. When you correct the brand, it is correct for both.
+
+A model also has [settings](../inventory/model-settings.md): how it is followed, when it runs low, and what else is worth knowing about it.
 
 In the database this table is called `product`. On the screen it is always “model”.
 
@@ -55,7 +62,9 @@ The inventory hands out these numbers and never uses one twice, not even after a
 
 ### Counted item: only the amount matters
 
-Nobody needs to know where cable number 14 is. For cables, the inventory keeps no pieces, only an amount for each place.
+Nobody needs to know where cable number 14 is. For cables, the inventory keeps no pieces, only an amount for each place. If a model has versions, condition labels or batches, there is one counted item for each combination. The screen calls these *records*.
+
+For some things even the amount is too much. Then the inventory keeps only a word, such as “Running low”: see [Only a label](pieces-and-counts.md#only-a-label).
 
 ### Stock record: this many, in this place
 
@@ -112,10 +121,12 @@ So a spare firewall in Cabinet A is in the category Firewalls, in the location C
 | --- | --- | --- |
 | Create the models “FortiGate 60F office” and “FortiGate 60F spare” | The total is split over two models, and nobody knows how many there are | One model with two pieces, and the group “Spares” |
 | Type “Laptop #3” as a name | The next one gets the wrong number, and the inventory adds its own #1 behind it | Name the model. The inventory numbers the pieces |
+| Create the models “Filament red” and “Filament blue” | Two lines, two photos and two descriptions for the same thing | One model with [versions](versions-and-conditions.md) |
 | Type the place in the name | The name is wrong as soon as somebody moves it | Choose the location |
 
 ## Related subjects
 
-- [Pieces and counted stock](pieces-and-counts.md) helps you choose between the two.
+- [Pieces, counted stock and labels](pieces-and-counts.md) helps you choose how to follow something.
+- [Versions, attributes and condition labels](versions-and-conditions.md) continues where this page ends.
 - [What happens when stock moves](stock-and-loans.md) shows how these records change.
 - [Database](../reference/database.md) has the same picture for developers, with every table.

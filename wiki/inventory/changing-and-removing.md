@@ -13,6 +13,9 @@ Some details belong to the model, and others to one piece. If you change the mod
 | What you want to change | Where | Affects |
 | --- | --- | --- |
 | Name, brand, numbers, description, category, photo, low-stock warning | On the page of the model, **Edit model** | All pieces |
+| How it is followed, what it warns about, attributes, condition labels | On the page of the model, [**Settings of this model**](model-settings.md) | All of them |
+| A color or a size | On the page of the model, [**Edit** beside the version](versions.md#rename-a-version) | This version |
+| How it is now, such as “To be repaired” | On the page of the item, by [selecting the label](quantities-and-moving.md#change-the-condition) | This piece, or some of an amount |
 | Serial number, notes, extra details, groups, owner | On the page of the piece, **Edit** | This piece |
 | The place | [**Move to another location**](quantities-and-moving.md#move-something-to-another-place) | This piece, or an amount |
 | Groups of many things | [Tick them in the catalogue](groups.md#put-many-things-in-a-group) | What you ticked |
@@ -28,6 +31,8 @@ Somebody added “Fortigate 60 F”, although “FortiGate 60F” exists. To joi
 1. Open the piece that is under the wrong name, and select **Edit**.
 2. Under **Model**, choose the right one, and save.
 3. Do this for each piece. Then open the wrong model, and delete it if it still exists.
+
+If they are really two colors or lengths of the same thing, [combine them](versions.md#combine-models-into-one) instead. Each then keeps its own count.
 
 ### Two people edit at the same time
 
@@ -80,7 +85,9 @@ Do this once a week. A name like “black adapter” is easy to explain today, a
 > [!CAUTION]
 > Deleting can't be undone. The photos and files of the item are deleted with it. The only way back is to restore a [backup](../administration/backups.md) from before, and that also takes back everything else that people did since.
 
-When you delete the last record of something that is only counted, its model goes too. A model of pieces stays, so that you can add new pieces to it.
+When you delete the last record of something that is only counted, its model goes too, with its settings and versions. A model of pieces stays, so that you can add new pieces to it.
+
+**You ran out, and will buy it again?** Then don't delete it. With an amount of 0, it stays in the catalogue as **We don't have this**, with its place and settings, and it is on the [shopping list](needs-attention.md#make-a-shopping-list).
 
 ### Somebody still has it
 

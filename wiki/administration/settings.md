@@ -41,7 +41,7 @@ The address (**1**) is the name that people type, such as `inventory.example.com
 | Setting | Default | When to change it |
 | --- | --- | --- |
 | **Scanning a label shows what is there without signing in** | On | Turn it off if visitors shouldn't see the contents of a box. Everybody then has to sign in, also just to look. [What a stranger can see](../concepts/qr-labels.md#what-a-stranger-can-see) |
-| **Show low-stock warnings** | On | Turn it off if nobody uses the warnings |
+| **Show low-stock warnings** | On | Turn it off if nobody uses the warnings. Then **Buy**, **Refill** and **We don't have this** aren't shown under [Needs attention](../inventory/needs-attention.md). For a single model, use its own [settings](../inventory/model-settings.md#say-when-it-runs-low) instead |
 | **Items per page** | 25 | From 10 to 200. A higher number makes pages slower on phones |
 | **Reports can only be emailed to these domains** | Empty | Type `example.com`, and reports can't be sent to anybody outside. Empty allows every address |
 

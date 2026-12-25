@@ -73,6 +73,27 @@ git checkout main
 ./scripts/update.sh
 ```
 
+## After updating to version 1.7
+
+Everything that you own stays as it was, with its numbers, places and printed labels. One thing looks different:
+
+**Models that nothing was ever added to are now templates.** Perhaps you typed in ten cables that you might buy one day, or took them over from a pack. They filled the catalogue with zeros. The update turns each of them into a [template](../administration/templates.md), so you can still choose them when you add something. The audit log lists each one as “Turned an empty model into a template”, with all details, also its usual place.
+
+| | Before | After |
+| --- | --- | --- |
+| A model with stock, or that ran out | In the catalogue | In the catalogue |
+| A model that nobody ever had | In the catalogue, with 0 | Under **Templates** |
+
+What to look at afterwards:
+
+- **Who may change templates?** Administrators and Inventory Managers can. For other people, give the new permission “Manage templates, and change what they lock”.
+- **Running low** on the dashboard is now [Needs attention](../inventory/needs-attention.md). Your numbers to warn at still apply.
+- **Scripts that read the CSV export** see six new columns at the end: `tracking`, `attributes`, `version`, `condition`, `batch` and `expires`.
+- **Inventory backups** from version 1.2 to 1.6 can still be restored. They take the same step. Older versions refuse a backup from 1.7.
+
+> [!CAUTION]
+> Update with `./scripts/update.sh`, not with `docker compose up` by hand. Both change the database, but only the script makes a backup first.
+
 ## From version 1.3 or older
 
 Version 1.4 sorted all items into models. The update does this by itself. Nothing is added up or lost, and all printed labels keep working.

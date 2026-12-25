@@ -67,8 +67,9 @@ An item is known by its ID. It is in the list, and in the address of its page: `
 | Command | What it does |
 | --- | --- |
 | `item list [WORDS]` | Searches, as in the browser. `--limit` sets how many you see |
-| `item show ID` | Shows everything about one |
-| `item add --name … --category … --room …` | Adds to a model, or makes a new one. With `--cabinet`, `--spot`, `--quantity`, `--serial-number`, `--group` and more |
+| `item show ID` | Shows everything about one, also its version, condition and attributes |
+| `item add --name … --category … --room …` | Adds to a model, or makes a new one. With `--cabinet`, `--spot`, `--quantity`, `--serial-number`, `--group` and more. For models with versions, labels or batches: `--variant "Color: Green"`, `--condition Used`, `--batch`, `--expires 2027-03-31` |
+| `item condition ID LABEL` | Gives another condition label. `--quantity 2` for only two of them. If they are in several places, say which with `--room`, `--cabinet` and `--spot` |
 | `item edit ID` | Changes details. `--group ""` takes it out of all groups |
 | `item stock ID --change N` | Adds or takes. `--change -2` takes two. If it is in several places, say which with `--room`, `--cabinet` and `--spot`. `--note` goes in the history |
 | `item archive ID`, `item restore ID` | Hides it, and brings it back |
@@ -88,6 +89,17 @@ ID  ITEM              CATEGORY   SERIAL             QTY    WHERE
   --room "Equipment room" --cabinet "Cabinet A" --spot "Box A-02"
 ```
 
+Two black spools of filament, and one of the five that you have was opened:
+
+```
+./inventoryctl item add --name "PLA filament" --category "3D printing" \
+  --manufacturer "Example Plastics" --unit spools --variant Black \
+  --quantity 2 --room "Equipment room" --spot "Tall shelf"
+./inventoryctl item condition 14 Used --quantity 1
+```
+
+Give the brand and the unit as well, exactly as the model has them. Otherwise the command looks for another model with this name, and says “version: “PLA filament” has no versions.”
+
 ## Import and export
 
 The command works inside a container, which can't see the files on your server. So send files through it with `-`, `<` and `>`:
@@ -98,7 +110,7 @@ The command works inside a container, which can't see the files on your server. 
 ./inventoryctl export-csv > stock.csv
 ```
 
-`--check` only looks for problems. `--create-missing` makes categories, groups and places that don't exist. [CSV columns](csv.md) describes the file.
+`--check` only looks for problems. `--create-missing` makes categories, groups, places, versions, attributes and condition labels that don't exist. [CSV columns](csv.md) describes the file.
 
 ## Backups and restores
 
@@ -141,5 +153,6 @@ Each command ends with 0 if it worked, and with another number if it didn't. It 
 | “Can't reach the database. Is the db service running?” | The database is stopped, or still starting | `docker compose ps` |
 | “service "scheduler" is not running” | The application is stopped | `docker compose up -d` |
 | “There is no role called boss. Choose from: …” | A typing mistake | Use one of the names that it lists |
+| “PLA filament has no condition label Dusty. It has: Unused, Used, Almost empty, Do not have” | A spelling mistake, or the model doesn't have this label | Use one of those, or add it in the [settings of the model](../inventory/model-settings.md#condition-labels) |
 | “Say which location with --room, --cabinet and --spot.” | The item is in more than one place | Add them |
 | “Use a passphrase of at least 12 characters.” | Too short | Use a few words |

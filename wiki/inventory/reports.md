@@ -22,6 +22,7 @@ A report can have 1,000 items. If you ticked nothing, you see “Tick at least o
 | Choice | What it does |
 | --- | --- |
 | **Details to include** | The columns. A column in which everything would be empty is left out by itself |
+| **Version**, **Condition**, **Batch and expiry date** | Columns for things that have them. Other attributes are under **Other details and attributes** |
 | **Group by** | A heading for each category, model, group or location |
 | **Layout** | **Table** is compact. **One block per item** has room for photos |
 | **Paper** | Upright or sideways. **Best fit** decides from the number of columns |
@@ -42,7 +43,9 @@ With a phone in your hand, you can skip the paper and check each box straight aw
 
 ## Example: a shopping list
 
-On the dashboard, under **Running low**, select **Make a report of these**. The report has the quantity, and the number at which the warning starts.
+There is a ready one. On the dashboard, under **Needs attention**, select **See everything**, and then **Shopping list**. It has everything that ran out or runs low, and leaves out what you can refill from another box. [What needs attention](needs-attention.md#make-a-shopping-list) has more.
+
+For other columns, such as the brand or a photo, set the filter **Stock** in the catalogue to **Running low**, and select **Report on all of these**.
 
 ## Send a report by email
 

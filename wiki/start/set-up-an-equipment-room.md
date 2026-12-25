@@ -78,7 +78,7 @@ Open **Categories**. A new installation has six. A category decides one importan
 3. Leave **How things are followed** on **Only counted, such as cables and pens**.
 4. Choose a colour and an icon, and select **Save category**.
 
-If you are unsure about something, ask yourself: do people bring it back? Then follow it piece by piece. [Pieces and counted stock](../concepts/pieces-and-counts.md) has more examples.
+If you are unsure about something, ask yourself: do people bring it back? Then follow it piece by piece. A single model can be an exception later, so you can't go wrong here. [Pieces, counted stock and labels](../concepts/pieces-and-counts.md) has more examples.
 
 ## Step 4: Print the labels
 
@@ -125,6 +125,7 @@ Your equipment room works.
 
 - Give everybody [an account of their own](../administration/users-and-roles.md#add-a-user). The history is only useful when every person has one.
 - Make sure that [backups go to another disk](../administration/backups.md#before-you-need-one), and [secure the server](../server/security.md).
+- Do some things come in colors or sizes, or would nobody ever count them? [Templates](../inventory/adding-items.md#start-from-a-template) make them quick to add.
 - Do you have a long list in Excel? [Import it](../inventory/import-and-export.md) instead of typing.
 
 > [!NOTE]

@@ -11,11 +11,27 @@ All sizes, numbers and times in one place. “Settings” means that an administ
 | Quantity in one place | 1,000,000,000 |
 | Pieces that you can add or split at once | 200 |
 | Name of a model | 2 to 160 characters |
+| Name of a batch | 80 characters |
 | Brand, model number, part number, serial number | 120 characters |
 | Description, notes | 4,000 characters |
 | Unit | 20 characters |
 | Time to undo a take | 10 minutes |
 | Things without a date count as late after | 30 days |
+
+## Models and their settings
+
+| What | Limit |
+| --- | --- |
+| Attributes of a model | 40 |
+| Attributes that make versions | 2 |
+| Versions of a model | 300 |
+| Condition labels of a model | 20 |
+| Choices of an attribute | 200, each up to 60 characters |
+| Name of an attribute or condition label | 40 characters |
+| Answer to an attribute | 200 characters |
+| Name of a template | 160 characters |
+| Days for warnings and checks | 0 to 3,650 |
+| Different answers of an attribute in the filter of the catalogue | 100. With more, use the search |
 
 ## Places, categories and groups
 

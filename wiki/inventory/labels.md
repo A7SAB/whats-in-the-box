@@ -43,10 +43,12 @@ The buttons fill in usual sizes, such as Drawer, Box and Large box.
 
 ## Choose what is printed
 
-The name is always on the label. You can add the number of the box, the serial number, brand and model, room or location, owner, category, and the name of your site.
+The name is always on the label. You can add the number of the box, the serial number, brand and model, room or location, owner, batch and expiry date, condition, category, and the name of your site. The version, such as the color, is always there, because it is a part of the name.
 
 - **For boxes,** keep the number. Somebody without a camera can then search for `#4`.
 - **For devices,** the serial number helps when you call the manufacturer.
+- **Leave the condition off.** The label stays on the thing when the condition changes.
+- **For chemicals and medicine,** keep the batch and the expiry date. People then see it without a phone.
 - **Think twice about the owner.** The public page never shows a name, but the paper does.
 
 ## Where to put labels

@@ -8,11 +8,11 @@ What's in the Box is an inventory that you run on your own server. It answers th
 
 People use it from a browser. The boxes and shelves carry printed labels with a QR code. When you point a phone at one, you see what is inside without opening it.
 
-This manual covers the whole application, from the first installation to the last error message. You don't need to know the application, or read its code, to follow it. It describes version 1.6.1.
+This manual covers the whole application, from the first installation to the last error message. You don't need to know the application, or read its code, to follow it. It describes version 1.7. If you have an older one, [Changes](../CHANGELOG.md) says what is new.
 
-![The dashboard, with a search box, the shelves for each category, what is running low, and what was added recently](../docs/images/manual-dashboard.png)
+![The dashboard, with a search box, the shelves for each category, what needs attention, and what was added recently](../docs/images/manual-dashboard.png)
 
-The first page after you sign in: search for something (**1**), see what is on the shelves for each category (**2**), what is running low (**3**) and what is new (**4**). The menu (**5**) leads to everything else.
+The first page after you sign in: search for something (**1**), see what is on the shelves for each category (**2**), what needs attention (**3**), such as things to buy and what is new (**4**). The menu (**5**) leads to everything else.
 
 ## Where should you start?
 
@@ -66,9 +66,10 @@ There are four kinds of pages, because there are four different reasons to open 
 
 ## Understand the inventory
 
-- [How the inventory is organised](concepts/how-it-fits-together.md): models, pieces, counted stock, stock records, locations and groups
+- [How the inventory is organised](concepts/how-it-fits-together.md): models, versions, pieces, counted stock, stock records, locations and groups
 - [How locations work](concepts/locations.md): rooms, cabinets, shelves and boxes, and the numbers on them
-- [Pieces and counted stock](concepts/pieces-and-counts.md): when to follow each thing, and when to count
+- [Pieces, counted stock and labels](concepts/pieces-and-counts.md): when to follow each thing, when to count, and when a word is enough
+- [Versions, attributes and condition labels](concepts/versions-and-conditions.md): colors and sizes, facts worth knowing, and “opened” or “to be repaired”
 - [What happens when stock moves](concepts/stock-and-loans.md): moving, using up, borrowing, giving away and returning
 - [Accounts, roles and permissions](concepts/permissions.md): who may do what, and how the application decides
 - [How QR labels work](concepts/qr-labels.md): what is in the code, and what a stranger can see
@@ -85,7 +86,10 @@ There are four kinds of pages, because there are four different reasons to open 
 ## Manage the inventory
 
 - [Add items](inventory/adding-items.md): new models, more of the same, and serial numbers
-- [Change quantities and move stock](inventory/quantities-and-moving.md): add, take, move, count, and low-stock warnings
+- [Change quantities and move stock](inventory/quantities-and-moving.md): add, take, move, and mark some as used or broken
+- [Settings of a model](inventory/model-settings.md): how to keep track, low alerts, attributes and condition labels
+- [Colors, sizes and other versions](inventory/versions.md): add them, and combine models that belong together
+- [What needs attention](inventory/needs-attention.md): what to buy, refill, repair or check, and a shopping list
 - [Edit, archive and delete](inventory/changing-and-removing.md): corrections, photos, and what to do with old things
 - [Manage locations](inventory/locations.md): add, rename, move and remove rooms, cabinets and boxes
 - [Manage groups](inventory/groups.md): sets such as “Spares”
@@ -98,6 +102,7 @@ There are four kinds of pages, because there are four different reasons to open 
 
 - [Users and roles](administration/users-and-roles.md): accounts, passwords and people who leave
 - [Categories](administration/categories.md): what people are asked for
+- [Templates](administration/templates.md): settings that fill themselves in for new things
 - [Packs and logos](administration/packs.md): ready-made lists to start from
 - [Settings](administration/settings.md): every setting, and when to change it
 - [Backups](administration/backups.md): make them, check them, restore one from a file
@@ -115,7 +120,7 @@ There are four kinds of pages, because there are four different reasons to open 
 
 ## Reference
 
-- [Permissions](reference/permissions.md): all 18, and what each one opens
+- [Permissions](reference/permissions.md): all 19, and what each one opens
 - [Configuration file](reference/configuration.md): every line in `.env`, and the secret files
 - [Command line](reference/command-line.md): every `./inventoryctl` command
 - [CSV columns](reference/csv.md): the exact format of imports and exports

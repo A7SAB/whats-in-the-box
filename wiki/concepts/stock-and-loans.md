@@ -2,14 +2,15 @@
 
 [Wiki](../README.md) › Understand the inventory
 
-There are five ways in which something can leave its place. They look alike on a shelf, but the inventory records each of them differently. This page follows them one by one, so that you can choose the right button and explain the numbers afterwards.
+There are five ways in which something can leave its place, and one in which it stays and still changes. They look alike on a shelf, but the inventory records each of them differently. This page follows them one by one, so that you can choose the right button and explain the numbers afterwards.
 
-## Five ways to leave a place
+## Which one is it?
 
 | What really happens | What you select | Total | Is somebody expected to bring it back? |
 | --- | --- | --- | --- |
 | It goes to another place | **Move to another location** | Stays the same | No. It isn't gone |
 | It is used up, like a cable | **Take**, for counted things | Goes down | No |
+| It is still there, but opened or broken | A [condition label](versions-and-conditions.md#condition-labels-how-something-is-now) | Stays the same | No. It isn't gone |
 | Somebody uses it and returns it | **Take**, for pieces | Goes down, and “in use” goes up | Yes |
 | Somebody keeps it for good | **Take**, for somebody else, and it isn't coming back | Goes down | No |
 | It is lost or broken | **Close**, by a manager | Doesn't change again | No |
@@ -63,6 +64,22 @@ For a **piece**, there is a shorter way. Put it in the new box, scan that box, s
 ## Using something up
 
 Taking 2 cables from Box A-02 lowers the stock record from 20 to 18. Nobody is asked who or why. The audit log does record who did it, but the page of the cable doesn't show that to colleagues.
+
+**Counted things can also come back.** For tools of which nobody asks *which one*, somebody can choose **It comes back, such as a hammer** in the [settings of the model](../inventory/model-settings.md#coming-back-expiry-dates-and-checks). Taking one then works as in the next part, only without a number.
+
+**Things with only a label** have no number to lower. Whoever takes some says how it is now, such as **Running low**.
+
+## Changing the condition
+
+Two of three unused spools are opened, and stay on the shelf. Nothing left, so nobody should use **Take**. Omar says that 2 changed to **Used**:
+
+| Record | Before | After |
+| --- | ---: | ---: |
+| PLA filament, Black, Unused | 3 | 1 |
+| PLA filament, Black, Used | 1 | 3 |
+| **Total** | **4** | **4** |
+
+The low alert may still appear, because opened spools [don't count for it](versions-and-conditions.md#condition-labels-how-something-is-now) here.
 
 ## Borrowing and returning
 

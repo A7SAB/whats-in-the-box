@@ -16,7 +16,7 @@ It explains everything step by step, with pictures. You don't need to know the a
 
 **On this page:** [How it looks](#how-it-looks) · [Install](#install) · [Everyday commands](#everyday-commands) · [Development](#development)
 
-<img src="docs/images/dashboard.png" alt="The dashboard: a search box, a shelf for each category with what is on it, and what is running low" width="900">
+<img src="docs/images/dashboard.png" alt="The dashboard: a search box, a shelf for each category with what is on it, and what needs attention" width="900">
 
 It runs on one Linux server with Docker, works without internet access once installed, and needs no outside services.
 
@@ -48,7 +48,7 @@ The people, brands, serial numbers and addresses in these pictures are made up.
 
 **Find anything in the catalogue.** One line per model, which opens to show every piece, where it is or who has it.
 
-<img src="docs/images/catalogue.png" alt="The catalogue with filters on top; the Notebook 14 is open and shows five pieces with serial numbers" width="900">
+<img src="docs/images/catalogue.png" alt="The catalogue with filters on top; the PLA filament is open and shows each color, with its count and condition" width="900">
 
 **Print QR labels** at any size, with a preview of the real A4 pages.
 

@@ -13,6 +13,11 @@ The tables of the inventory, how they are related, and the rules that the databa
 erDiagram
   CATEGORY ||--o{ PRODUCT : "contains"
   CATEGORY ||--o{ CATEGORYFIELD : "asks for"
+  TEMPLATE |o--o{ PRODUCT : "was copied into"
+  ATTRIBUTE ||--o{ PRODUCTATTRIBUTE : "is used as"
+  PRODUCT ||--o{ PRODUCTATTRIBUTE : "has"
+  PRODUCT ||--o{ VARIANT : "comes in"
+  VARIANT |o--o{ ITEM : "is kept as"
   PRODUCT ||--o{ ITEM : "exists as"
   ITEM ||--o{ STOCK : "is kept as"
   LOCATION ||--o{ STOCK : "holds"
@@ -28,9 +33,22 @@ erDiagram
     string name "FortiGate 60F"
     int low_stock_at
     int next_number "for the next piece"
+    json conditions "its condition labels"
+  }
+  VARIANT {
+    string name "Black"
+    int low_stock_at "empty: as the model"
+  }
+  ATTRIBUTE {
+    string label "Color"
+    string kind
+    json choices
   }
   ITEM {
     int number "1, or empty when counted"
+    string condition "a label of its model"
+    string batch
+    date expires
     string serial_number
     string owner_name "for personal things"
   }
@@ -58,6 +76,9 @@ The names in the database differ a little from those on the screen:
 | Model | `inventory_product` | In Django, “model” already means something else |
 | Piece, or counted item | `inventory_item` | One table for both. A piece has a `number`, and a counted item doesn't |
 | In use, Given out | `inventory_loan` | `for_good` tells the two apart |
+| Version | `inventory_variant` | `version` is already the number that goes up with each change |
+| Record | `inventory_item` | One row for each version, condition and batch |
+| Setting “How do you want to keep track?” | `inventory_product.tracking` | Empty means: as the category |
 | Brand | `manufacturer` | |
 
 ### The example in the tables
@@ -83,6 +104,8 @@ FortiGate 60F #1 is in Box A-02, and 35 cables are in three boxes:
 | | 8 | 4 (Box A-02) | 20 |
 | | 8 | 9 (Box B-03) | 12 |
 
+For filament in four colors, `inventory_product` has one row, `inventory_variant` four, and `inventory_item` one for each version and condition that exists. The attribute “Color” is one row in `inventory_attribute`, and `inventory_productattribute` says that it makes versions here.
+
 There is no column for a total. The application adds up the stock records each time.
 
 ### All tables of the inventory
@@ -90,9 +113,13 @@ There is no column for a total. The application adds up the stock records each t
 | Table | Important columns | Rules that the database enforces |
 | --- | --- | --- |
 | `inventory_category` | name, icon, colour, tracking, what is asked for, is_archived | The name is unique, without looking at capitals |
-| `inventory_categoryfield` | category, label, kind, required | The label is unique within its category |
-| `inventory_product` | category, name, manufacturer, model_number, part_number, unit, description, image, usual_location, low_stock_at, next_number, version | Category, name, brand, numbers and unit together are unique. A category that is used can't be deleted |
-| `inventory_item` | product, number, serial_number, description, notes, extra, owner, owner_name, code, is_archived, version | The number is unique within its model |
+| `inventory_categoryfield` | category, label, kind, required, warn_days | The label is unique within its category |
+| `inventory_product` | category, name, manufacturer, model_number, part_number, unit, description, image, usual_location, low_stock_at, next_number, version. The settings: tracking, comes_back, alert_on, alert_scope, alert_place, conditions, batches, expiry_days, check_days, locks, template | Category, name, brand, numbers and unit together are unique. A category that is used can't be deleted |
+| `inventory_attribute` | label, kind, choices | The label is unique, without looking at capitals |
+| `inventory_productattribute` | product, attribute, level, value, required, warn_days, is_off | Each attribute once for a model. `level` is item, version or piece |
+| `inventory_variant` | product, name, values, low_stock_at, alert_on, is_archived | The name is unique within its model |
+| `inventory_template` | name, category, details, setup, image, is_archived | The name is unique within its category. A category that is used can't be deleted |
+| `inventory_item` | product, number, variant, condition, batch, expires, checked_at, serial_number, description, notes, extra, owner, owner_name, code, is_archived, version | The number is unique within its model |
 | `inventory_stock` | item, location, quantity | One row for each pair. The quantity is never below 0 |
 | `inventory_location` | kind, room, cabinet, spot, code, checked_at, checked_by, is_archived | Room, cabinet and spot together are unique. The `id` is never used again |
 | `inventory_group` | name, description, is_archived | The name is unique |
@@ -143,6 +170,8 @@ The database alone can't know these. They are in the services, with a lock on th
 - A serial number is used only once, without looking at capitals.
 - If two people change the same item, the second one is told. Each change raises `version`, and a form that was opened with an older version is refused.
 - What somebody still has can't be archived or deleted.
+- `condition` is the short name of a label in `inventory_product.conditions`. The database doesn't check that it exists.
+- Something with only a label has a stock record with 1 or 0. Don't add those up: the 1 only means that it is there.
 
 ## Read the data with your own tools
 
@@ -152,7 +181,7 @@ The database isn't reachable from the network, on purpose. On the server, you ca
 docker compose exec -e PGOPTIONS="-c default_transaction_read_only=on" db psql -U postgres inventory
 ```
 
-This example shows how many of each model there are:
+This example shows how many of each counted model there are:
 
 ```sql
 SELECT p.name, sum(s.quantity) AS total

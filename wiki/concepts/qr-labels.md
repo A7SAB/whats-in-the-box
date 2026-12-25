@@ -44,7 +44,7 @@ By default, scanning a label shows something without an account. That is what ma
 
 | Label on | Visible without an account | Never visible without an account |
 | --- | --- | --- |
-| **A box, shelf or room** | Its number, name and place. What is inside, with quantities | Piece numbers, serial numbers, notes, people, personal things, who checked it |
+| **A box, shelf or room** | Its number, name and place. What is inside, with versions and quantities. For things that nobody counts, only the name | Conditions, piece numbers, serial numbers, notes, people, personal things, who checked it |
 | **A thing** | Its name, brand, model number, category, where it belongs, whether it is in use | Who has it, who owns it, its serial number, notes and files |
 
 This is what somebody without an account sees after scanning the label of the firewall, on the right:

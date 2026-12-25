@@ -23,7 +23,10 @@ What was solved is in [History](../history/History.md).
 - Locations have three levels. A room, cabinet, shelf and box is four, so two have to be combined.
 
 **Settings of models and templates**
-- The [wiki](../../wiki/README.md) doesn't describe versions, condition labels, templates, “Needs attention” and pack format 2 yet.
+- Those that people can notice are also in [Behaviour that may surprise you](../../wiki/problems/surprises.md).
+- Adding a version that is there already says “Added the version “Black”.”, although nothing was added.
+- `item add` on the command line finds a model only with the same brand and unit. Without them it says that the model “has no versions”, although it means another, new one.
+- The import still calls its box “create missing” in the messages, while the box now says “Create what is missing, such as categories, locations and versions”.
 - There is no page to tidy the shared list of attributes and their choices.
 - A number to warn at on a version does nothing while the alert of the model counts everything together, and the page doesn't say so.
 - A date attribute that makes versions gives no warning.
