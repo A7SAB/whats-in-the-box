@@ -12,7 +12,7 @@ only for what is always asked about that, where it is and how many. Everything e
 
 Nothing here is needed twice: the address or the form always says what was chosen, so it works without JavaScript.
 
-File: `src/inventory/adding.py`, 542 lines.
+File: `src/inventory/adding.py`, 577 lines.
 
 ## What is in it
 
@@ -27,9 +27,9 @@ File: `src/inventory/adding.py`, 542 lines.
 | `detail_rows(data=None, **kwargs)` |  | [inventory.editing](inventory.editing.md) | 203 |
 | `detail_names()` |  | [inventory.editing](inventory.editing.md) | 208 |
 | `class AddForm(ItemForm)` |  |  | 212 |
-| `item_new(request)` |  |  | 416 |
+| `item_new(request)` |  |  | 446 |
 
-Only used inside: `_number`, `_has_identity`, `_choose`, `_quiet`, `_likely_place`, `_add`, `_with_answers`, `_settle`, `_start`, `_added`.
+Only used inside: `_number`, `_has_identity`, `_choose`, `_quiet`, `_carry_over`, `_likely_place`, `_add`, `_with_answers`, `_settle`, `_start`, `_added`.
 
 
 ## Connections

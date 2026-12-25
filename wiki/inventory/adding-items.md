@@ -144,6 +144,7 @@ Nothing is added until the whole form is right. What you typed stays, except tha
 | “Choose a category.” | Select one of the pictures |
 | “Type what it is, or choose one below.” | Type a name |
 | “You have more than one with this name. Choose one below.” | Two things have this name, with another brand or number. Select the right one |
+| ““Ethernet cable Cat6” is in your list already, without serial numbers. Give this one another name.” | The name is taken by something that is followed in another way. The message can also be about batches, or about a detail that you may not change. Use another name, or ask somebody who may change the first one |
 | “Choose where they are.” | Choose a location |
 | “Say how many.” | Type a quantity |
 | “Say the length.” | This detail is always asked. Select an answer, or **Another** |

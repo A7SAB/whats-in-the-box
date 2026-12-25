@@ -9,7 +9,7 @@ tags: [code/test]
 
 Details that people add along the way: as many as they like, always asked or not, and never mixed up.
 
-File: `src/tests/test_details.py`, 236 lines.
+File: `src/tests/test_details.py`, 267 lines.
 
 ## Details
 
@@ -19,6 +19,8 @@ File: `src/tests/test_details.py`, 236 lines.
 - what is there may stay unknown
 - any number and not all are asked
 - the same name with another detail is not mixed up
+- a template with a name that is there already
+- a template when the account may only add
 - a length of 12m when length was a number
 - somebody can choose text in the settings
 - mistakes in a detail
@@ -36,4 +38,4 @@ File: `src/tests/test_details.py`, 236 lines.
 
 ## Connections
 
-- **Uses:** [inventory.alerts](inventory.alerts.md), [inventory.always_asked](inventory.always_asked.md), [inventory.csv_io](inventory.csv_io.md), [inventory.forms](inventory.forms.md), [inventory.models](inventory.models.md), [inventory.packs](inventory.packs.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [tests.helpers](tests.helpers.md)
+- **Uses:** [accounts.models](accounts.models.md), [inventory.alerts](inventory.alerts.md), [inventory.always_asked](inventory.always_asked.md), [inventory.csv_io](inventory.csv_io.md), [inventory.forms](inventory.forms.md), [inventory.models](inventory.models.md), [inventory.packs](inventory.packs.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [tests.helpers](tests.helpers.md)

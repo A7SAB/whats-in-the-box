@@ -6,6 +6,7 @@
 - **Details at any time, as many as you like.** Some cables are 2m and others 12m? Select “Add a detail”, and say what the ones you have already are. Each length gets its own count, and you decide if it is always asked. “12m” works, also if Length was a number before.
 - **The catalogue says what is different:** a line for each length or color, with its count and place.
 - **Edit everything on one page:** the name, the details, and the place and quantity of each line.
+- **Fixed:** a 12m cable added with the same name as a 2m one was counted with the 2m ones, and the 12m was lost. Now each has its own count.
 - **Fixed:** a forgotten quantity or place left the page without adding anything. Now it says what is missing, and keeps what you typed.
 - **Models you can shape yourself.** Give a model your own attributes, and versions such as colors or sizes, each with its own count. Add your own condition labels, such as “New” or “To be repaired”. Follow a thing by count, piece by piece, or with only a label: there, running low, none.
 - **Better low alerts:** for everything, for each version or for one place. It says “Refill” when there is more somewhere else, and “Buy” when there isn't. Or switch the alert off.

@@ -1,6 +1,7 @@
 """Details that people add along the way: as many as they like, always asked or not, and never mixed up."""
 from django.core.exceptions import ValidationError
 
+from accounts.models import Capability
 from inventory import csv_io, packs, services, setups
 from inventory.alerts import find_alerts
 from inventory.always_asked import ask_always
@@ -75,6 +76,36 @@ class Details(AppTestCase):
         self.assertContains(self.client.get("/items/"), "Reach 2m")
         self.add(detail("Reach", "12m"), product=product)
         self.assertEqual(self.amounts(), {"Patch lead, 2m": 3, "Patch lead, 12m": 3})
+
+    def test_a_template_with_a_name_that_is_there_already(self):
+        """12m was once counted with the 2m of the same name, and nobody could see it any more."""
+        setup = {"attributes": [{"label": "Reach", "kind": "text", "level": "item"}]}
+        product = setups.create_product(CLI, name="Patch lead", category=self.cables, setup=setup, values={"Reach": "2m"})
+        services.add_items(CLI, product, stock=[(self.shelf, 3)])
+        template = setups.save_template(CLI, name="Lead", setup=setup)
+        what = {"template": template.pk, "name": "patch lead", value_name("Reach"): "12m"}
+        page = self.add(**what, **{"stock-0-quantity": ""})  # another mistake doesn't lose it either
+        self.assertContains(page, "Say how many.")
+        self.assertContains(page, 'value="12m"')
+        self.assertContains(self.add(**what, serials="A1"), "without serial numbers")
+        self.assertContains(self.add(**what, batch="7"), "without batches")
+        self.assertEqual(self.amounts(), {"Patch lead": 3})
+        self.add(**what)
+        self.assertEqual(self.amounts(), {"Patch lead, 2m": 3, "Patch lead, 12m": 3})
+        self.add(**what)
+        self.add(**{**what, value_name("Reach"): "+", "o" + value_name("Reach")[1:]: "2M"})
+        self.assertEqual(self.amounts(), {"Patch lead, 2m": 6, "Patch lead, 12m": 6})
+
+    def test_a_template_when_the_account_may_only_add(self):
+        setup = {"attributes": [{"label": "Reach", "kind": "text", "level": "item"}]}
+        product = setups.create_product(CLI, name="Patch lead", category=self.cables, setup=setup, values={"Reach": "2m"})
+        services.add_items(CLI, product, stock=[(self.shelf, 3)])
+        template = setups.save_template(CLI, name="Lead", setup=setup)
+        self.standard.role.capabilities.remove(*Capability.objects.filter(code="items.edit"))
+        what = {"template": template.pk, "name": "Patch lead"}
+        self.assertContains(self.add(**what, **{value_name("Reach"): "12m"}), "its reach isn&#x27;t 12m")
+        self.add(**what, **{value_name("Reach"): "2m"})
+        self.assertEqual(self.amounts(), {"Patch lead": 6})
 
     def test_a_length_of_12m_when_length_was_a_number(self):
         Attribute.objects.create(label="Length", kind="number")

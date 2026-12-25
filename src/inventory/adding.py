@@ -80,7 +80,7 @@ def what_is_it(request):
         return what
     if same:
         return What(category, Product.objects.select_related("category", "usual_location").prefetch_related(
-            "attributes__attribute").get(pk=same[0].pk), name=same[0].name, is_ready=True)
+            "attributes__attribute").get(pk=same[0].pk), template, name=same[0].name, is_ready=True)
     what.is_ready = True
     return what
 
@@ -401,6 +401,36 @@ def _quiet(form, *sets):
         rows._errors, rows._non_form_errors = [ErrorDict() for _ in rows.forms], rows.error_class()
 
 
+def _carry_over(data, what, actor):
+    """Answers to the questions of a template, for something that turns out to be in the list already.
+
+    What it doesn't ask itself becomes a detail of its own, so that nothing that was typed is lost and a 12m cable
+    is never counted with the 2m ones. Returns why that isn't possible, or "".
+    """
+    product = what.product
+    here = f"“{product}” is in your list already"
+    if product.serial_rule == Need.HIDDEN and data.get("serials", "").strip():
+        return f"{here}, without serial numbers. Give this one another name."
+    if not product.batches and (data.get("batch", "").strip() or data.get("expires")):
+        return f"{here}, without batches and expiry dates. Give this one another name."
+    own = {a.label.casefold(): a for a in product.own_attributes()}
+    n = _number(data.get("more-TOTAL_FORMS"))
+    for row in setups.start_from(what.template)["attributes"]:
+        name = value_name(row["label"])
+        value = data.get(name, "").strip()
+        value = data.get(f"o{name[1:]}", "").strip() if value in ("", ANOTHER) else value
+        data[name], mine = value, own.get(row["label"].casefold())
+        if not value or mine and (mine.level != "item" or value.casefold() in (mine.value.casefold(), mine.shown.casefold())):
+            continue
+        if not actor.can("items.edit") or "attributes" in product.locks and not actor.can("templates.manage"):
+            return f"{here}, and its {setups.in_sentence(row['label'])} isn't {value}. Give this one another name."
+        data.update({f"more-{n}-label": row["label"], f"more-{n}-value": value, f"more-{n}-always": "on"})
+        n += 1
+    data["more-TOTAL_FORMS"] = str(n)
+    data.setdefault("more-INITIAL_FORMS", "0")
+    return ""
+
+
 def _likely_place(product):
     """Where more of it probably goes: its usual place, or where most of it is."""
     if product is None:
@@ -423,6 +453,11 @@ def item_new(request):
     if not what.is_ready:
         return _choose(request, what, keep)
     data = request.POST if request.method == "POST" else None
+    if data is not None and what.product and what.template:
+        data = data.copy()
+        what.problem = _carry_over(data, what, request.actor)
+        if what.problem:
+            return _choose(request, what, keep)
     adding_row = data is not None and "detail" in data
     if adding_row:
         data = data.copy()
