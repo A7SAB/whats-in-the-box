@@ -10,6 +10,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 
 | Date | What | Kind | Version | In short |
 | --- | --- | --- | --- | --- |
+| 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |
 | 2026-12-25 | [A wiki for people who use it](2026-12-25%20A%20wiki%20for%20people%20who%20use%20it.md) | Changed | next | The user and administrator guides became a wiki of short pages in the repository. |
 | 2026-12-25 | [A website for the wiki](2026-12-25%20A%20website%20for%20the%20wiki.md) | Changed | next | The pages of the wiki also become a website on GitHub Pages, with a menu and a search. |
 | 2026-12-24 | [Things on loan were counted twice](2026-12-24%20Things%20on%20loan%20were%20counted%20twice.md) | Solved | 1.6.0 | Putting something in by scanning while it is still on loan no longer counts it twice. |

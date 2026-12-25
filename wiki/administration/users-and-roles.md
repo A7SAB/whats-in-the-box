@@ -2,76 +2,107 @@
 
 [Wiki](../README.md) › Administration
 
-**Who can do this:** “Create, edit and deactivate users” for accounts, and “Manage roles and grant extra permissions” for roles. Administrators have both.
+Everybody who changes something in the inventory needs an account of their own. This page shows how to add people, how to help them when they can't get in, and what to do when somebody leaves.
 
-## The four roles
+[Accounts, roles and permissions](../concepts/permissions.md) explains how the parts fit together. Read it first if you want to change what people may do.
 
-| Role | For |
-| --- | --- |
-| View Only | People who only look things up |
-| Standard User | People who run the inventory: items, stock, places, categories, labels, reports, import and export |
-| Inventory Manager | The same, and they see who has what, change owners, and read the audit log |
-| Administrator | Everything, including accounts, roles, backups and settings |
+**You need** “Create, edit and deactivate users” for accounts, and “Manage roles and grant extra permissions” for roles. Administrators have both.
 
-## Add somebody
+## Add a user
 
 1. Open **Administration**, **Users**, and select **Add user**.
-2. Type a username and a temporary password. With an email address, they can sign in with that too.
-3. Choose the role, and select **Add user**.
-4. Tell them the address and the password. They choose their own password when they first sign in.
+
+    ![The form for a new user: username, temporary password, role, what each role can do, and extra permissions](../../docs/images/manual-user-form.png)
+
+2. Type a username (**1**). Short and simple works best, such as `nina`. An email address is optional. With one, the person can sign in with that too.
+3. Type a temporary password of at least 12 characters (**2**).
+4. Choose the role (**3**). Open **What each role can do** (**4**) if you aren't sure. For most colleagues, Standard User is right.
+5. Leave **Extra permissions** (**5**) empty. You can always add one later.
+6. Select **Add user**.
+
+    **What you see:** “Created nina. They choose their own password when they first sign in.”
+
+7. Give the person the address of the inventory, the username and the temporary password. The application doesn't send an email. Tell them the password in person or by phone, not in the same message as the username.
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| “This username is already taken.” | Somebody has it, perhaps in capitals, perhaps a deactivated account | Look in the list. If the person has come back, activate the old account instead |
+| “This password is too short. It must contain at least 12 characters.” | Temporary passwords follow the same rules | Use a few words |
+| “The password is mostly your username. Choose something else.” | Such as `nina` with `nina12345678` | Choose something unrelated |
+
+> [!WARNING]
+> Don't share one account between several people. The history then can't say who took the firewall, and one person who leaves means a new password for everybody.
+
+## Choose a role
+
+| Role | Give it to |
+| --- | --- |
+| **View Only** | People who only look things up |
+| **Standard User** | Everybody who uses, adds or moves equipment |
+| **Inventory Manager** | The person who is responsible for the equipment, and has to know who has what |
+| **Administrator** | The one or two people who look after accounts, settings and backups |
+
+Have at least **two** administrators. If one is on holiday or loses their phone, the other can help. With one, you need access to the server itself.
 
 ## Let one person do more
 
-Open the person and tick it under **Extra permissions**. Their role stays the same.
+Sara also has to follow who has what, but should otherwise stay a Standard User:
 
-## Change what a role can do
+1. Open Sara's page under **Users**.
+2. Under **Extra permissions**, tick **See who has what, and what was given out**.
+3. Select **Save user**.
 
-Open **Roles** and choose the role. This changes it for everyone who has it. For example, clear “Archive and delete items” for Standard User, and they can't delete any more.
+It works from her next click. Her role, and everybody else with it, stays the same.
 
-**Add role** makes a new one with any mix of permissions.
+You can't take away a permission from one person. Give them another role, or make a role for this case.
 
-## All permissions
+## Change what a role may do
 
-Everybody who is signed in can look and search. The rest needs a permission. View Only has none of these, and Administrator has all of them.
+Open **Administration**, **Roles**, and select the role. Tick or clear permissions, and save. This changes it **for everybody with this role**, at once.
 
-| Permission | Standard | Manager |
-| --- | :-: | :-: |
-| Put, take and check by scanning a QR label | ✓ | ✓ |
-| Add items | ✓ | ✓ |
-| Edit item details, photos and files | ✓ | ✓ |
-| Change quantities and move stock | ✓ | ✓ |
-| Archive and delete items | ✓ | ✓ |
-| Import from CSV | ✓ | ✓ |
-| Make reports and export to CSV | ✓ | ✓ |
-| Send reports by email | ✓ | ✓ |
-| Print labels | ✓ | ✓ |
-| Manage categories and groups | ✓ | ✓ |
-| Manage locations | ✓ | ✓ |
-| See who has what, and what was given out | | ✓ |
-| Change owners, manage personal items, and close taken-out entries | | ✓ |
-| View the audit log | | ✓ |
-| Create, edit and deactivate users | | |
-| Manage roles and grant extra permissions | | |
-| Create and download backups | | |
-| Change settings | | |
+**Example:** Standard Users shouldn't delete things. Open Standard User, clear **Archive and delete items**, and save. The buttons disappear for all of them.
 
-This is how it is after the installation. You can change every role except Administrator, which always has everything.
+**Add role** makes a new one with any mix. A useful one is “Warehouse”, with only *Put, take and check by scanning a QR label* and *Print labels*.
 
-## Somebody can't get in
-
-Open their page under **Users**:
-
-| Problem | What to do |
+| Message | Meaning |
 | --- | --- |
-| Forgot their password | Type a new one and select **Set temporary password**. It signs them out everywhere |
-| Lost the phone with the authenticator app | **Turn off two-step sign-in**. They turn it on again with the new phone |
-| Lost a phone that stays signed in | **Remove** it from the list of devices |
-| Too many wrong passwords | Wait 15 minutes. It passes by itself |
+| “Built-in roles can't be deleted.” | The four roles from the installation stay. You can change the first three |
+| “People still have this role. Give them another role first.” | You can only delete a role that nobody has |
+| The Administrator role can't be changed | It always has everything. Otherwise you could take away your own access for good |
+
+## Help somebody who can't get in
+
+Open the person's page under **Users**, and look under **Sign-in**:
+
+| What happened | What to do | What it does |
+| --- | --- | --- |
+| They forgot their password | Type a temporary one, and select **Set temporary password** | It signs them out everywhere. They choose a new one when they sign in |
+| They lost the phone with the authenticator app | **Turn off two-step sign-in** | Their password is enough, until they turn it on again with the new phone |
+| They lost a phone that stays signed in | **Remove** it from the list of devices | It is signed out at once |
+| “Too many attempts” | Wait 15 minutes | It passes by itself. A new password doesn't shorten it |
+
+> [!CAUTION]
+> Make sure that you are talking to the right person before you set a password or turn off two-step sign-in. A stranger who calls and says “I'm Sara, I lost my phone” is a common trick. Call back on a number that you know.
 
 ## Somebody leaves
 
-1. Open their page. It says how many things they still have to put back, and how many personal things are registered under their name.
-2. Get those back first, or hand them to somebody else.
-3. Select **Deactivate account**. They are signed out at once.
+1. Open their page. It says how much they still have to put back, and how many personal things are under their name.
+2. Get everything back. Put it back in the inventory, or hand it to somebody else.
+3. For personal things that they take along, archive them, or change the owner if the thing stays.
+4. Select **Deactivate account**.
 
-Accounts are deactivated, not deleted, so that the history stays readable. You can activate one again.
+**What you see:** “sara can no longer sign in.”
+
+**What changed:** they are signed out on all devices. The account stays in the list, and their name stays in the history. You can activate it again.
+
+Accounts can't be deleted. If they could, the audit log would have entries from nobody.
+
+## When you can't change an account
+
+| Message | Why | What to do |
+| --- | --- | --- |
+| “You can't deactivate your own account.” | You could lock yourself out by accident | Ask another administrator |
+| “You can't change your own role or permissions. Ask another administrator.” | Nobody should be able to promote themselves | Ask another administrator |
+| “This is the last active administrator. Make someone else an administrator first.” | Without one, nobody could manage the system | Add another administrator first |
+
+If nobody can sign in as an administrator any more, somebody with access to the server can help: see [An administrator is locked out](../problems/cannot-sign-in.md#an-administrator-is-locked-out).

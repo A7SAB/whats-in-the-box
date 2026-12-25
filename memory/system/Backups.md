@@ -15,4 +15,4 @@ One `.tar` a day, with the whole database, every file and a list of checksums. C
 - A backup from an older version works. One from a newer version is refused.
 - `scripts/backup-server-files.sh` saves `.env`, secrets and certificates, encrypted. They aren't in the daily backup on purpose.
 
-How to use them: [Backup and recovery](../../docs/backup-and-recovery.md). Smaller ones: [Partial backups and restores](Partial%20backups%20and%20restores.md).
+How to use them: [Backup and recovery](../../wiki/server/recovery.md). Smaller ones: [Partial backups and restores](Partial%20backups%20and%20restores.md).

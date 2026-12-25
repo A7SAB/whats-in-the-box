@@ -2,7 +2,7 @@
 [project]
 site_name = "What's in the Box"
 site_url = "https://a7sab.github.io/whats-in-the-box/"
-site_description = "The guide for everyone who uses the What's in the Box inventory or looks after it."
+site_description = "The manual of the What's in the Box inventory: how to use it, look after it, and run it."
 docs_dir = "pages"
 site_dir = "site"
 nav = []
@@ -17,7 +17,7 @@ font = false
 features = [
   "navigation.footer",
   "navigation.path",
-  "navigation.sections",
+  "navigation.tabs",
   "navigation.top",
   "search.highlight",
 ]
@@ -46,8 +46,11 @@ link = "https://github.com/A7SAB/whats-in-the-box"
 name = "The project on GitHub"
 
 [project.markdown_extensions]
+admonition = {}
 attr_list = {}
 tables = {}
 toc.permalink = true
 pymdownx.highlight.pygments_lang_class = true
-pymdownx.superfences = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

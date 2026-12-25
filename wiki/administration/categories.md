@@ -2,36 +2,78 @@
 
 [Wiki](../README.md) › Administration
 
-A category says how things are followed and what people are asked for.
+A category is more than a heading in a list. It decides how its things are followed, and what people are asked for when they add one. A few minutes here save a lot of cleaning up later.
 
-**Who can do this:** accounts with the permission “Manage categories and groups”. Standard Users have it, and find the page under **Manage**.
+**You need** the permission “Manage categories and groups”. Standard Users have it too, and find the page under **Manage** instead of **Administration**.
+
+A new installation has six categories to start with. Change or remove them as you like, or add a [pack](packs.md) for your kind of organisation.
 
 ## Add or change a category
 
-Open **Categories** and select **Add category**, or select the name of one. Give it a name and choose an icon and colour, a picture of your own, or a logo from a [pack](packs.md).
+Open **Categories**, and select **Add category**, or the name of one that exists.
+
+![The form for a category, with its name, how things are followed, what people are asked for, and extra details](../../docs/images/manual-category-form.png)
+
+1. Give it a name (**1**), such as *Firewalls*. Use the plural, because it holds many.
+2. Choose an icon and a colour. A picture of your own, or a logo from a pack, replaces the icon.
+3. Choose how things are followed (**2**).
+4. Choose what people are asked for (**3**).
+5. Add details of your own, if you need them (**4**).
+6. Select **Save category**.
 
 ## How things are followed
 
-| Choice | For | Taking one |
+| Choice | Use it for | When somebody takes one |
 | --- | --- | --- |
-| **Piece by piece** | Switches, laptops, tools | Asks who it is for. It is expected back |
-| **Only counted** | Cables, pens | Only lowers the number. It is treated as used up |
+| **Piece by piece** | Firewalls, laptops, tools | The inventory asks who and what for, and expects it back |
+| **Only counted** | Cables, pens, screws | The number goes down, and that is all |
 
-**This is the choice that matters most.** If people bring it back, choose piece by piece.
+**This choice matters more than all the others.** If it comes back, choose piece by piece. [Pieces and counted stock](../concepts/pieces-and-counts.md) has a decision tree and examples.
 
-When you change this later, what is already there stays as it is. Open each item and use [Split into pieces](../inventory/quantities-and-moving.md#split-an-amount-into-pieces) to follow it one by one from then on.
+> [!WARNING]
+> If you change this later, things that exist already **stay as they are**. Laptops that were counted don't turn into pieces by themselves. Open each one, and use [**Split into pieces**](../inventory/quantities-and-moving.md#split-an-amount-into-pieces).
 
 ## What people are asked for
 
-Only the name is always needed. For the description, brand, model number, part number and serial number you choose one of three: don't ask, optional, or must be filled in. Only things that are followed piece by piece can have serial numbers.
+Only the name is always needed. For the description, brand, model number, part number and serial number, choose one of three:
 
-**Require as little as you can.** People who don't know a number type something to get past the form, and then nobody can trust the numbers.
+| Choice | What people see |
+| --- | --- |
+| **Don't ask** | Nothing. The form is shorter |
+| **Optional** | The field is there, and can stay empty |
+| **Must be filled in** | They can't save without it |
+
+**Require as little as you can.** Imagine a colleague with a firewall in one hand and a phone in the other. If the form insists on a part number that they can't find, they type `x`. An empty field is honest, and you can find it with a filter. An `x` looks like an answer.
+
+Only things that are followed piece by piece can have serial numbers.
 
 ## Extra details
 
-Add your own questions about each piece, such as “MAC address”, “Size” or “Warranty until”. Each is a text, a number or a date, and can be required. Search finds them too.
+Add questions that only make sense for this category:
+
+| Category | Useful details |
+| --- | --- |
+| Firewalls, Switches | MAC address (text), Support until (date) |
+| Laptops | Warranty until (date), Memory in GB (number) |
+| Workwear | Size (text) |
+
+Each detail is a text, a number or a date, and belongs to one piece. The search finds them too.
+
+If you remove a detail from the category, the answers that people typed are no longer shown.
 
 ## Remove a category
 
-- **Delete** works when nothing has ever used it.
-- **Archive** works when it has no items left. Move or archive those first. It then leaves the lists, and the history stays correct.
+- **Delete** works if nothing has ever used it.
+- **Archive** works if no items are left in it. It leaves the lists, and the history stays correct.
+
+If there are still items in it, you see “… still has items in it. Move or archive them first.” Filter the catalogue by this category to find them. Then change their category under **Edit model**, or archive them.
+
+## Messages
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| “There is already a category with this name.” | Capitals make no difference. It may be archived | Use that one, or choose another name |
+| “Only things followed piece by piece can have serial numbers.” | You required serial numbers in a category that is only counted | Change one of the two |
+| “Some items in this category have no serial number, or share one. Correct them first.” | You want to require serial numbers, but existing pieces don't have one | In the catalogue, choose the category, and set **Serial number** to **Missing**. Fill them in, and try again |
+
+In all of these cases the category stays as it was.

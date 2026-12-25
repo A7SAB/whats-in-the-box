@@ -1,3 +1,3 @@
 # Administrator guide
 
-This guide is now the [wiki](../wiki/README.md), with a short page for each subject. Start with [First steps](../wiki/administration/first-steps.md) or the list under [Administration](../wiki/README.md#administration).
+This guide is now the [manual](../wiki/README.md). Start with [Set up an equipment room](../wiki/start/set-up-an-equipment-room.md), or the list under [Administration](../wiki/README.md#administration).

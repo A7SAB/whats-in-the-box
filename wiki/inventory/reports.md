@@ -1,44 +1,66 @@
-# Reports
+# Make reports
 
-[Wiki](../README.md) › Running the inventory
+[Wiki](../README.md) › Manage the inventory
 
-A report is a list on A4 that you can print, save as PDF, share or email.
+A report is a list on A4 paper. Use one for a meeting, for an insurance company, or to walk along the shelves with a pen. If you want to calculate with the numbers, [export a file for Excel](import-and-export.md#export) instead.
 
-**Who can do this:** accounts with the permission “Make reports and export to CSV”, such as Standard Users.
+**You need** the permission “Make reports and export to CSV”. All roles have it, except View Only. To send a report from the server, you also need “Send reports by email”.
 
 ## Make a report
 
-1. In the catalogue, tick what you want in it. Your ticks stay while you search and filter. Or filter first, and select **Report on all of these**.
-2. Select **Report**.
-3. Choose the details and the layout, and select **Update the preview**.
+1. Choose what is in it. There are two ways:
+    - Tick things in the catalogue. Your ticks stay while you search and filter. Then select **Report**.
+    - Or filter the catalogue until it shows what you want, and select **Report on all of these**.
+2. Choose the details, and how to group them.
+3. Select **Update the preview**. You see the pages as they will be.
 4. Select **Open to print**, **Save PDF** or **Share**.
 
-![Making a report: tick the details on the left, and see the A4 pages on the right](../../docs/images/report.png)
-
-A report can have up to 1,000 items.
+A report can have 1,000 items. If you ticked nothing, you see “Tick at least one item first.”
 
 ## Choices
 
-- **Details to include:** a column that would be empty is left out by itself.
-- **Group by:** category, model, group, location, or not at all.
-- **Layout:** a table, or one block for each item. Blocks suit reports with photos.
-- **Site name, totals, who made it and when:** tick this if it should be on the first page.
-- **Text under the title:** for a short message to the reader.
+| Choice | What it does |
+| --- | --- |
+| **Details to include** | The columns. A column in which everything would be empty is left out by itself |
+| **Group by** | A heading for each category, model, group or location |
+| **Layout** | **Table** is compact. **One block per item** has room for photos |
+| **Paper** | Upright or sideways. **Best fit** decides from the number of columns |
+| **Site name, totals, who made it and when** | For a report that leaves the building |
+| **Text under the title** | A sentence for the reader |
+| **Empty tick box beside every item** | To check by hand |
+| **Lines for name, signature and date** | At the end |
 
-## For a stock count
+## Example: count everything once a year
 
-1. Group by **Location**.
-2. Tick **Empty tick box beside every item** and **Lines for name, signature and date**.
-3. Print it, and walk along the shelves.
-4. Correct differences by scanning each shelf and selecting [Check](../everyday/scanning.md#check).
+1. In the catalogue, clear all filters, and select **Report on all of these**.
+2. Group by **Location**. The order on paper then matches your walk.
+3. Tick **Empty tick box beside every item** and the lines for a signature.
+4. Print it, and walk along the shelves. Write down what differs.
+5. For each box with a difference, scan the label and [check it](../everyday/scanning.md#check-what-is-really-there).
 
-If you have a phone with you, you can skip the paper and use Check straight away.
+With a phone in your hand, you can skip the paper and check each box straight away. The paper is useful when a signature is needed.
 
-## Send it by email
+## Example: a shopping list
 
-- **If the server can send email**, fill in the address under the choices and select **Send with the PDF**. You can send to 10 addresses at once. Your administrator may limit which domains are allowed.
-- **If it can't**, select **Share** on a phone and choose your mail app. On a computer, save the PDF and attach it yourself.
+On the dashboard, under **Running low**, select **Make a report of these**. The report has the quantity, and the number at which the warning starts.
 
-## A report on who has what
+## Send a report by email
 
-This is a separate report, for people who may see names. See [Who has what](../administration/who-has-what.md).
+What you can do depends on whether an administrator has [set up email](../server/email.md) on the server.
+
+**The server can send email.** Below the choices, type the address, up to 10 with commas between them. Change the text if you like, and select **Send with the PDF**. The report is sent within a minute.
+
+**It can't.** On a phone, select **Share**, and choose your mail app. On a computer, save the PDF, and attach it to an email yourself.
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| “Reports can only go to: example.com” | An administrator allows only some domains, so that lists don't leave the organisation | Use an address in that domain, or ask for the [setting](../administration/settings.md) to be changed |
+| “Email isn't set up on this server.” | The settings for email are missing | Save the PDF, and attach it yourself |
+
+You can send 20 emails in an hour. If the mail server doesn't answer, the application tries again for about five hours.
+
+## A report with names
+
+A normal report can have the detail **In use by**. If you may not see names, it says “someone” there.
+
+For managers there is a separate report that lists only what people have, with lines for signatures: see [Follow who has what](who-has-what.md#make-a-report).

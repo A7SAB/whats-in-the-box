@@ -244,7 +244,7 @@ class Using(AppTestCase):
 class Guides(AppTestCase):
     def test_guide_and_skill_match_the_code(self):
         root = settings.BASE_DIR.parent
-        for path in ("docs/packs.md", "skills/inventory-packs/SKILL.md"):
+        for path in ("wiki/reference/pack-format.md", "skills/inventory-packs/SKILL.md"):
             if not (root / path).exists():
                 self.skipTest("The container only has the application itself")
             text = (root / path).read_text()

@@ -1,47 +1,97 @@
-# Changing and removing
+# Edit, archive and delete
 
-[Wiki](../README.md) › Running the inventory
+[Wiki](../README.md) › Manage the inventory
 
-**Who can do this:** “Edit item details, photos and files” for changes, and “Archive and delete items” for removing. Standard Users have both, unless your administrator changed that.
+Names get corrected, serial numbers are found, and old devices leave. This page explains where to change what, and how to remove something without losing its history.
 
-## Change the details
+**You need** “Edit item details, photos and files” to change things, and “Archive and delete items” to remove them. Standard Users have both, unless your administrator changed that.
 
-| What | Where |
-| --- | --- |
-| Name, brand, numbers, photo, category | Open the model, **Edit model**. It changes for all its pieces |
-| Serial number, notes, extra details of one piece | Open the piece, **Edit** |
-| Its place | [Move it](quantities-and-moving.md#move-something) |
-| Its groups | **Edit**, or for many at once [from the catalogue](groups.md) |
+## Where do you change it?
 
-If there is only one of a model, you find everything together under **Edit** on its page.
+Some details belong to the model, and others to one piece. If you change the model, you change all of its pieces.
 
-**Did somebody make the same model twice?** Open the piece that is in the wrong one, select **Edit**, and choose the right one under **Model**.
+| What you want to change | Where | Affects |
+| --- | --- | --- |
+| Name, brand, numbers, description, category, photo, low-stock warning | On the page of the model, **Edit model** | All pieces |
+| Serial number, notes, extra details, groups, owner | On the page of the piece, **Edit** | This piece |
+| The place | [**Move to another location**](quantities-and-moving.md#move-something-to-another-place) | This piece, or an amount |
+| Groups of many things | [Tick them in the catalogue](groups.md#put-many-things-in-a-group) | What you ticked |
 
-If a colleague changed the same thing while you were editing, you are told, and nothing is overwritten.
+If there is only one piece of a model, or if it is only counted, everything is together under **Edit**.
+
+![The page of a piece, with its details and its history](../../docs/images/manual-piece.png)
+
+### Two models are really one
+
+Somebody added “Fortigate 60 F”, although “FortiGate 60F” exists. To join them:
+
+1. Open the piece that is under the wrong name, and select **Edit**.
+2. Under **Model**, choose the right one, and save.
+3. Do this for each piece. Then open the wrong model, and delete it if it still exists.
+
+### Two people edit at the same time
+
+**What you try:** you save your changes, but a colleague saved theirs while your form was open.
+
+**What you see:** “Someone else changed this item while you were editing it. Open it again to see their changes, then redo yours.”
+
+**What changed:** nothing of yours. The changes of your colleague are saved. Without this check, yours would erase theirs, and nobody would notice.
+
+**What to do:** copy any long text out of your form, open the item again, and redo what is still needed.
 
 ## Photos and files
 
-- **A photo of the model** is set under **Edit model**, and used for all pieces.
-- **Files of one item**, such as an invoice, a manual or a photo of damage, are on its own page under **Photos and files**. JPEG, PNG, WebP and PDF work, up to 10 MB each unless your administrator changed the limit, and up to 12 for each item.
+- **A photo of the model** belongs under **Edit model**. It shows people what to look for.
+- **A file of one item** belongs on the page of the item, under **Photos and files**: an invoice, a manual, a photo of damage.
 
-The place where a photo was taken is removed from it.
+JPEG, PNG, WebP and PDF work. A file can be 10 MB, unless your administrator changed the limit, and an item can have 12. The application removes the place where a photo was taken from the photo.
+
+| Message | What to do |
+| --- | --- |
+| “Use a JPEG, PNG or WebP image, or a PDF.” | Save it in one of these formats. The application looks at the content of the file, so changing its name doesn't help. iPhones make HEIC photos: choose **Most Compatible** in the settings of the camera |
+| “This file is too large. The limit is 10 MB.” | Make the photo smaller, or the PDF |
+| “This image has too many pixels. Resize it and try again.” | Images can have 40 million pixels, such as 8000 × 5000 |
 
 ## Sort new things
 
-Things that were put in by scanning, with only a name, wait in the group “Unsorted”. The dashboard says how many there are.
+When a colleague scans a box and puts in something that isn't in the inventory yet, it only has a name. It waits in the group **Unsorted**, and the dashboard says how many there are.
 
-1. Select them on the dashboard, and open one.
-2. Select **Edit**. Give it a proper name and category, or choose the model that it belongs to.
-3. Save. It leaves “Unsorted”.
+1. On the dashboard, select the message about unsorted things, and open one.
+2. Select **Edit**. Give it a proper name and category. If the model exists already, choose it under **Model**.
+3. Save. It leaves **Unsorted** by itself.
+
+Do this once a week. A name like “black adapter” is easy to explain today, and impossible in three months.
 
 ## Archive or delete?
 
-**Archive** hides it, and you can undo that. **Delete** removes it with its files for good. If in doubt, archive.
+| | Archive | Delete |
+| --- | --- | --- |
+| **Use it for** | A device that you no longer have or use | Something that was added by mistake |
+| **It leaves the lists** | Yes | Yes |
+| **Its page, photos and files** | Stay | Are gone |
+| **The history** | Stays, on its page and in the audit log | The audit log keeps that it existed, and who deleted it |
+| **Can you undo it?** | Yes, with **Restore** | No |
 
-- To see archived things, open the catalogue and select **Archived items** under the filters. Open one and select **Restore** to bring it back.
-- While somebody still has it, you can do neither. Put it back first. For something that is lost or broken, a manager uses [Close](../administration/who-has-what.md#lost-or-broken).
-- The audit log keeps a note of everything that was deleted.
+**When you aren't sure, archive.** In two years somebody asks what happened to that firewall, and you can answer.
 
-## See also
+- To archive or delete, open the item and select the button.
+- To see archived things, open the catalogue and select **Archived items** below the filters. Open one, and select **Restore**.
 
-[Locations](locations.md#rename-archive-or-delete) and [Categories](../administration/categories.md#remove-a-category) have rules of their own for removing.
+> [!CAUTION]
+> Deleting can't be undone. The photos and files of the item are deleted with it. The only way back is to restore a [backup](../administration/backups.md) from before, and that also takes back everything else that people did since.
+
+When you delete the last record of something that is only counted, its model goes too. A model of pieces stays, so that you can add new pieces to it.
+
+### Somebody still has it
+
+**What you try:** you archive a laptop that Sara has.
+
+**What you see:** “Sara Haddad still has 1 of this. Record the return before archiving it.” If you may not see names, it says “Someone”.
+
+**Why:** otherwise Sara would have something that no longer exists, and could never return it.
+
+**What to do:** put it back first. If it is lost or broken, a manager uses [**Close**](who-has-what.md#something-is-lost-or-broken), which ends the entry and archives the laptop in one step.
+
+## Related subjects
+
+- [Manage locations](locations.md#archive-or-delete-a-place) and [Categories](../administration/categories.md#remove-a-category) have rules of their own for removing.

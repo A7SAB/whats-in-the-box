@@ -59,7 +59,7 @@ flowchart TD
 
 **From the code itself:** [Code index](code/Code%20index.md) lists every module and table. [Addresses](code/Addresses.md), [Capabilities](code/Capabilities.md), [Audit actions](code/Audit%20actions.md), [Templates](code/Templates.md), [Migrations](code/Migrations.md) and [Ready-made packs](code/Ready-made%20packs.md) are complete lists.
 
-**The guides for people:** [README](../README.md) · [Wiki](../wiki/README.md) · [Architecture](../docs/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../docs/security.md) · [Backup and recovery](../docs/backup-and-recovery.md) · [Command line](../docs/cli.md) · [Names instead of IP addresses](../docs/network.md) · [Proxmox](../docs/proxmox.md) · [Packs](../docs/packs.md) · [Contributing](../CONTRIBUTING.md) · [Instructions for agents](../AGENTS.md) · [Changes](../CHANGELOG.md)
+**The guides for people:** [README](../README.md) · [Wiki](../wiki/README.md) · [Architecture](../wiki/reference/architecture.md) · [Decisions behind the code](../docs/decisions.md) · [Security](../wiki/server/security.md) · [Backup and recovery](../wiki/server/recovery.md) · [Command line](../wiki/reference/command-line.md) · [Names instead of IP addresses](../wiki/server/address-and-certificate.md) · [Proxmox](../wiki/server/install.md) · [Packs](../wiki/reference/pack-format.md) · [Contributing](../CONTRIBUTING.md) · [Instructions for agents](../AGENTS.md) · [Changes](../CHANGELOG.md)
 
 ## Colors in the graph
 

@@ -5,7 +5,7 @@ tags: [topic/people]
 
 # Security in layers
 
-Made for a private network or a VPN, not for the open internet. The table of risks is in [Architecture](../../docs/architecture.md), the checklist in [Security configuration](../../docs/security.md).
+Made for a private network or a VPN, not for the open internet. The table of risks is in [Security architecture](../../wiki/reference/security.md), the checklist in [Secure the server](../../wiki/server/security.md).
 
 | Layer | What it does |
 | --- | --- |

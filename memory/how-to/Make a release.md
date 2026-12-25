@@ -13,4 +13,4 @@ tags: [how-to]
 6. Try the update on a filled database of the last release. Compare the records before and after.
 7. Merge to `main`, which is what people deploy, and tag it, such as `v1.6.1`. The [Checks on GitHub](Checks%20on%20GitHub.md) and going back to an earlier version need the tags.
 
-On a server: `git pull`, then `./scripts/update.sh`. It makes a backup first. Going back means restoring that backup, because the database changed: [see the guide](../../docs/proxmox.md).
+On a server: `git pull`, then `./scripts/update.sh`. It makes a backup first. Going back means restoring that backup, because the database changed: [see the guide](../../wiki/server/update.md).
