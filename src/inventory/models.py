@@ -116,6 +116,78 @@ class Category(models.Model):
                 for name in self.RULES}
 
 
+def show_value(kind, value):
+    """Dates are stored as 2027-03-31 and shown as 31 Mar 2027."""
+    if kind == "date" and value:
+        try:
+            return f"{date.fromisoformat(value):%d %b %Y}"
+        except ValueError:  # typed before the detail became a date
+            return value
+    if kind == "yesno" and value:
+        return "Yes" if value == "yes" else "No"
+    return value
+
+
+class Attribute(models.Model):
+    """A fact that people can add to any model, such as “Color”. It exists once, and everybody uses the same one."""
+
+    class Kind(models.TextChoices):
+        TEXT = "text", "Text"
+        NUMBER = "number", "Number"
+        DATE = "date", "Date"
+        CHOICE = "choice", "List to choose from"
+        COLOUR = "colour", "Color"
+        YESNO = "yesno", "Yes or no"
+
+    label = models.CharField("Name", max_length=40)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEXT)
+    # For a list and a color: [{"name": "Green", "colour": "green"}]. The second is a key of COLOURS, or empty.
+    choices = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = [Lower("label")]
+        constraints = [models.UniqueConstraint(Lower("label"), name="attribute_label_unique",
+                                               violation_error_message="There is already an attribute with this name.")]
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def key(self):
+        """Where its values are kept in Item.extra and Variant.values. The details of a category have a bare number."""
+        return f"a{self.pk}"
+
+    def show(self, value):
+        return show_value(self.kind, value)
+
+
+class Template(models.Model):
+    """Settings to start a new model from. They are copied, so changing a template leaves what was made with it alone."""
+
+    name = models.CharField(max_length=160)
+    # Empty for one that suits any category.
+    category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.CASCADE, related_name="templates")
+    # Shared details to fill in: {"name": …, "manufacturer": …}, with keys of setups.DETAILS.
+    details = models.JSONField(default=dict, blank=True)
+    setup = models.JSONField(default=dict, blank=True)  # as made by setups.clean_setup
+    image = models.FileField(upload_to=attachment_path, blank=True)
+    is_archived = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name="+", editable=False)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name="+", editable=False)
+    version = models.PositiveIntegerField(default=1)
+    objects = ArchivableQuerySet.as_manager()
+
+    class Meta:
+        ordering = [Lower("name"), "id"]
+
+    def __str__(self):
+        return self.name
+
+
 class CategoryField(models.Model):
     """An extra detail of every piece in one category, such as “MAC address” or “Warranty until”."""
 
@@ -128,7 +200,9 @@ class CategoryField(models.Model):
     label = models.CharField(max_length=40)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEXT)
     required = models.BooleanField(default=False)
+    warn_days = models.PositiveSmallIntegerField("Warn this many days before", null=True, blank=True)  # for dates
     order = models.PositiveSmallIntegerField(default=0)
+    choices = ()  # as an Attribute has; a category only asks for texts, numbers and dates
 
     class Meta:
         ordering = ["order", "id"]
@@ -144,13 +218,7 @@ class CategoryField(models.Model):
         return str(self.pk)
 
     def show(self, value):
-        """Dates are stored as 2027-03-31 and shown as 31 Mar 2027."""
-        if self.kind == self.Kind.DATE and value:
-            try:
-                return f"{date.fromisoformat(value):%d %b %Y}"
-            except ValueError:  # typed before the detail became a date
-                return value
-        return value
+        return show_value(self.kind, value)
 
 
 class Group(models.Model):
@@ -260,7 +328,9 @@ class ProductQuerySet(models.QuerySet):
         return self.filter(Exists(items.listed()) | ~Exists(items))
 
     def low_stock(self):
-        return self.current().with_totals().filter(low_stock_at__isnull=False, total__lte=F("low_stock_at"))
+        """The ones with something that runs low: all of it, one version, or one place. See alerts.py."""
+        from .alerts import find_alerts
+        return self.with_totals().filter(pk__in={alert.product.pk for alert in find_alerts()})
 
 
 class Product(models.Model):
@@ -274,6 +344,16 @@ class Product(models.Model):
     # because boxes and single sheets can't be added up.
     IDENTITY = ["name", "manufacturer", "model_number", "part_number", "unit"]
 
+    class Follow(models.TextChoices):
+        LABEL = "label", "Only a label, such as exists, running low or none"
+        COUNTED = "counted", "A count, such as cables and pens"
+        PIECES = "pieces", "Each piece, such as switches and laptops"
+
+    class Scope(models.TextChoices):
+        TOTAL = "total", "Everything together"
+        VERSION = "version", "Each version"
+        PLACE = "place", "One place"
+
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     name = models.CharField(max_length=160, validators=[MinLengthValidator(2)])
     manufacturer = models.CharField("Brand", max_length=120, blank=True)
@@ -285,6 +365,22 @@ class Product(models.Model):
     usual_location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                        verbose_name="Usual location")
     low_stock_at = models.PositiveIntegerField("Warn when the total is at or below", null=True, blank=True)
+    # The settings below are the model's own copy. A template fills them in once. `setups` reads and changes them.
+    template = models.ForeignKey(Template, null=True, blank=True, on_delete=models.SET_NULL, related_name="products",
+                                 editable=False)
+    locks = models.JSONField(default=list, blank=True, editable=False)  # keys of setups.PARTS
+    tracking = models.CharField(max_length=10, blank=True, choices=Follow.choices, editable=False)  # empty: as the category
+    comes_back = models.BooleanField(null=True, blank=True, editable=False)  # empty: only pieces do
+    alert_on = models.BooleanField(default=True, editable=False)
+    alert_scope = models.CharField(max_length=10, choices=Scope.choices, default=Scope.TOTAL, editable=False)
+    alert_place = models.ForeignKey(Location, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                    editable=False)
+    # [{"id": "used", "name": "Used", "meaning": "fine", "counts": false, "stops": false}]
+    conditions = models.JSONField(default=list, blank=True, editable=False)
+    batches = models.BooleanField(default=False, editable=False)
+    expiry_days = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)  # warn before a batch expires
+    check_days = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)  # ask for a check this often
+    attribute_text = models.TextField(blank=True, editable=False)  # the values of its attributes, for searching
     # The number that the next piece gets. It only goes up, so #2 never becomes another piece.
     next_number = models.PositiveIntegerField(default=1, editable=False)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
@@ -302,8 +398,103 @@ class Product(models.Model):
         constraints = [models.UniqueConstraint(
             "category", Lower("name"), Lower("manufacturer"), Lower("model_number"), Lower("part_number"), Lower("unit"),
             name="product_once", violation_error_message="There is already a model with exactly these details.")]
-        indexes = [*(trigram("product", f) for f in ("name", "manufacturer", "model_number", "part_number")),
+        indexes = [*(trigram("product", f)
+                     for f in ("name", "manufacturer", "model_number", "part_number", "attribute_text")),
                    models.Index(Lower("name"), name="product_name_sort")]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def follow(self):
+        """One of Follow: its own setting, or else what the category says."""
+        return self.tracking or (self.Follow.PIECES if self.category.by_piece else self.Follow.COUNTED)
+
+    @property
+    def by_piece(self):
+        return self.follow == self.Follow.PIECES
+
+    @property
+    def by_label(self):
+        return self.follow == self.Follow.LABEL
+
+    @property
+    def serial_rule(self):
+        """Whether pieces are asked for a serial number. A category that only counts has no opinion."""
+        if not self.by_piece:
+            return Need.HIDDEN
+        return self.category.serial_numbers if self.category.by_piece else Need.OPTIONAL
+
+    def own_attributes(self, level=None):
+        """The ProductAttributes that are switched on."""
+        return [a for a in self.attributes.all() if not a.is_off and level in (None, a.level)]
+
+    def piece_fields(self):
+        """What every piece or amount can say about itself: the details of the category, and its own attributes."""
+        return [*self.category.fields.all(), *self.own_attributes(ProductAttribute.Level.PIECE)]
+
+    def condition(self, key):
+        return next((c for c in self.conditions if c["id"] == key), None)
+
+    def first_condition(self, meaning="fine"):
+        """The key of the first condition with this meaning, or nothing."""
+        return next((c["id"] for c in self.conditions if c["meaning"] == meaning), "")
+
+
+class ProductAttribute(models.Model):
+    """An attribute that one model uses."""
+
+    class Level(models.TextChoices):
+        ITEM = "item", "The same for all of them"
+        VERSION = "version", "Makes versions, each with its own count"
+        PIECE = "piece", "Different for each piece or amount"
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="attributes")
+    attribute = models.ForeignKey(Attribute, on_delete=models.PROTECT, related_name="uses")
+    level = models.CharField(max_length=10, choices=Level.choices, default=Level.ITEM)
+    value = models.CharField(max_length=200, blank=True)  # only with Level.ITEM
+    required = models.BooleanField(default=False)
+    warn_days = models.PositiveSmallIntegerField(null=True, blank=True)  # for dates
+    is_off = models.BooleanField(default=False)  # switched off; what was filled in stays
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["product", "attribute"], name="product_attribute_once")]
+
+    def __str__(self):
+        return f"{self.attribute} of {self.product}"
+
+    # The same names as a CategoryField has, so that both can be asked for in one list.
+    label = property(lambda self: self.attribute.label)
+    kind = property(lambda self: self.attribute.kind)
+    key = property(lambda self: self.attribute.key)
+    choices = property(lambda self: self.attribute.choices)
+
+    def show(self, value):
+        return self.attribute.show(value)
+
+    @property
+    def shown(self):
+        return self.show(self.value)
+
+
+class Variant(models.Model):
+    """A version of a model, such as the green one. It is called “version” on screen."""
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
+    name = models.CharField(max_length=200)  # made from the values: “Green, M”
+    values = models.JSONField(default=dict)  # {Attribute.key: value}
+    # Its own warning. Empty follows the model.
+    low_stock_at = models.PositiveIntegerField("Warn at or below", null=True, blank=True)
+    alert_on = models.BooleanField("Show an alert", null=True, blank=True)
+    is_archived = models.BooleanField(default=False)
+    objects = ArchivableQuerySet.as_manager()
+
+    class Meta:
+        ordering = [Lower("name"), "id"]
+        constraints = [models.UniqueConstraint("product", Lower("name"), name="variant_once",
+                                               violation_error_message="This version exists already.")]
 
     def __str__(self):
         return self.name
@@ -323,7 +514,7 @@ class ItemQuerySet(ArchivableQuerySet):
         return self.active().exclude(pk__in=Item.objects.given_out().order_by().values("pk"))
 
     def with_product(self):
-        return self.select_related("product__category", "owner")
+        return self.select_related("product__category", "owner", "variant")
 
     def with_totals(self):
         return self.annotate(total=Coalesce(Sum("stock__quantity"), Value(0)))
@@ -342,6 +533,13 @@ class Item(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="items", verbose_name="Model")
     # #1, #2 and so on within the model. Empty for a counted amount.
     number = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    # A counted model has a separate amount for each version, condition and batch.
+    variant = models.ForeignKey(Variant, null=True, blank=True, on_delete=models.PROTECT, related_name="items",
+                                verbose_name="Version", editable=False)
+    condition = models.CharField(max_length=40, blank=True, editable=False)  # an id in product.conditions
+    batch = models.CharField(max_length=80, blank=True)
+    expires = models.DateField("Expires on", null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True, editable=False)
     serial_number = models.CharField(max_length=120, blank=True)
     groups = models.ManyToManyField(Group, blank=True, related_name="items")
     description = models.TextField("About this one", blank=True, max_length=4000)
@@ -376,7 +574,8 @@ class Item(models.Model):
     part_number, low_stock_at = _from_product("part_number"), _from_product("low_stock_at")
 
     def __str__(self):
-        return f"{self.product.name} #{self.number}" if self.is_piece else self.product.name
+        name = f"{self.product.name}, {self.variant.name}" if self.variant_id else self.product.name
+        return f"{name} #{self.number}" if self.is_piece else name
 
     @property
     def is_piece(self):
@@ -385,7 +584,13 @@ class Item(models.Model):
     @property
     def is_consumable(self):
         """Used up when taken, such as cables and pens. Anything else is expected back, and so is what is somebody's own."""
-        return not self.is_piece and not self.category.by_piece and not self.is_personal
+        back = self.product.by_piece if self.product.comes_back is None else self.product.comes_back
+        return not self.is_piece and not back and not self.is_personal
+
+    @property
+    def condition_label(self):
+        """The dict in product.conditions, or nothing."""
+        return self.product.condition(self.condition)
 
     @property
     def is_personal(self):
@@ -396,8 +601,8 @@ class Item(models.Model):
         return self.owner.display_name if self.owner_id else self.owner_name
 
     def extra_details(self):
-        """[(CategoryField, value)] for the details that are filled in."""
-        return [(f, self.extra[f.key]) for f in self.category.fields.all() if self.extra.get(f.key)]
+        """[(CategoryField or ProductAttribute, value)] for the details that are filled in."""
+        return [(f, self.extra[f.key]) for f in self.product.piece_fields() if self.extra.get(f.key)]
 
     def shown_details(self):
         return [(f, f.show(value)) for f, value in self.extra_details()]

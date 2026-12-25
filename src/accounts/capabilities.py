@@ -16,6 +16,7 @@ CAPABILITIES = [
     ("reports.send", "Inventory", "Send reports by email"),
     ("labels.print", "Inventory", "Print labels"),
     ("catalogue.manage", "Inventory", "Manage categories and groups"),
+    ("templates.manage", "Inventory", "Manage templates, and change what they lock"),
     ("locations.manage", "Inventory", "Manage locations"),
     ("holders.view", "Inventory", "See who has what, and what was given out"),
     ("holders.manage", "Inventory", "Change owners, manage personal items, and close taken-out entries"),
@@ -32,13 +33,14 @@ ADMINISTRATIVE = frozenset(code for code, area, _ in CAPABILITIES if area == "Ad
 REMEMBERED = frozenset({"boxes.use", "stock.update", "items.add", "labels.print", "holders.view"})
 
 ADMINISTRATOR, MANAGER, STANDARD, VIEWER = "administrator", "inventory-manager", "standard-user", "view-only"
-# Standard Users run the whole inventory. They lack the "Administration" area, and what is about other people.
+# Standard Users run the whole inventory. They lack the "Administration" area, templates, and what is about other people.
 ABOUT_PEOPLE = frozenset({"holders.view", "holders.manage"})
-EVERYDAY = ALL - ADMINISTRATIVE - ABOUT_PEOPLE
+TEMPLATES = frozenset({"templates.manage"})  # a lock is only useful if not everybody can open it
+EVERYDAY = ALL - ADMINISTRATIVE - ABOUT_PEOPLE - TEMPLATES
 DEFAULT_ROLES = [
     (ADMINISTRATOR, "Administrator", "Full access to everything, including accounts and roles.", ALL),
-    (MANAGER, "Inventory Manager", "Like a Standard User, and sees who has what and the audit log.",
-     EVERYDAY | ABOUT_PEOPLE | {"audit.view"}),
+    (MANAGER, "Inventory Manager", "Like a Standard User, and manages templates, sees who has what and the audit log.",
+     EVERYDAY | ABOUT_PEOPLE | TEMPLATES | {"audit.view"}),
     (STANDARD, "Standard User", "Runs the inventory. No access to accounts, roles or system settings.", EVERYDAY),
     (VIEWER, "View Only", "Searches and looks. Can't change anything.", frozenset()),
 ]

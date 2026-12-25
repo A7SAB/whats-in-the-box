@@ -3,9 +3,7 @@
 The browser, the CLI and the CSV import all go through these functions, so
 permissions, validation and the audit log work the same everywhere.
 """
-import re
 import uuid
-from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
@@ -21,7 +19,7 @@ from .uploads import clean_picture, clean_upload
 # What all pieces of a model share, and what each piece or counted amount has for itself.
 PRODUCT_FIELDS = ["category", "name", "manufacturer", "model_number", "part_number", "unit", "description",
                   "usual_location", "low_stock_at"]
-ITEM_FIELDS = ["serial_number", "description", "notes"]
+ITEM_FIELDS = ["serial_number", "batch", "expires", "description", "notes"]
 MAX_QUANTITY = 1_000_000_000
 MAX_PIECES = 200  # added or split off at one time
 MAX_ATTACHMENTS = 12
@@ -67,24 +65,22 @@ def _stock_changes(before, after):
 
 # --- What the category asks for ----------------------------------------------
 
-def _clean_extra(category, given):
-    """Check the extra details of this category, and drop those it doesn't have."""
-    values, errors = {}, {}
-    for field in category.fields.all():
-        raw = given.get(field.key, "")
-        value = str(raw).strip() if raw is not None else ""
-        if not value:
-            continue
-        if field.kind == CategoryField.Kind.NUMBER and not re.fullmatch(r"-?[0-9]{1,15}([.][0-9]{1,6})?", value):
-            errors[f"x_{field.key}"] = f"{field.label} must be a number."
-        elif field.kind == CategoryField.Kind.DATE:
-            try:
-                value = date.fromisoformat(value).isoformat()
-            except ValueError:
-                errors[f"x_{field.key}"] = f"{field.label} must be a date such as 2027-03-31."
-        elif len(value) > 200:
-            errors[f"x_{field.key}"] = f"{field.label} can have up to 200 characters."
-        values[field.key] = value
+def _clean_extra(product, given):
+    """Check the details that a piece of this model can have, and drop the others.
+
+    Those that belong to an attribute that is switched off stay as they are.
+    """
+    from .setups import clean_value
+    off = {a.key for a in product.attributes.all() if a.is_off}
+    values, errors = {key: given[key] for key in off if given.get(key)}, {}
+    for field in product.piece_fields():
+        try:
+            value = clean_value(field, given.get(field.key, ""))
+        except ValidationError as exc:
+            errors[f"x_{field.key}"] = exc.messages[0]
+            value = str(given[field.key]).strip()
+        if value:
+            values[field.key] = value
     return values, errors
 
 
@@ -110,9 +106,9 @@ def _serial_number_lock():
 def _check_details(item, extra_before=None, serial_before=None, moved=False):
     """Everything about one item that its category decides."""
     category, fresh = item.category, item.pk is None or moved
-    item.extra, errors = _clean_extra(category, item.extra or {})
-    item.extra_text = " ".join(item.extra.values())
-    for field in category.fields.all():
+    item.extra, errors = _clean_extra(item.product, item.extra or {})
+    item.extra_text = _extra_text(item)
+    for field in item.product.piece_fields():
         if field.required and not item.extra.get(field.key) and (fresh or (extra_before or {}).get(field.key)):
             errors.setdefault(f"x_{field.key}", f"{field.label} is required in “{category}”.")
     errors.update(_missing(category, ["serial_number"], {"serial_number": item.serial_number},
@@ -128,6 +124,12 @@ def _check_details(item, extra_before=None, serial_before=None, moved=False):
         raise ValidationError(errors)
 
 
+def _extra_text(item):
+    """What the search looks in, next to the shared details."""
+    parts = [*(value for _, value in item.extra_details()), item.batch, item.variant.name if item.variant else ""]
+    return " ".join(filter(None, parts))
+
+
 def _held(item):
     """In stock and on loan together."""
     return sum(item.stock.values_list("quantity", flat=True)) + \
@@ -136,12 +138,26 @@ def _held(item):
 
 def _check_single(item):
     """A piece exists once: in one place, or with one person."""
+    if item.product.by_label and not item.is_piece:
+        if item.stock.filter(quantity__gt=1).exists():
+            raise ValidationError(f"“{item}” is followed by a label, not by a number.")
+        _settle_label(item)
     if item.is_piece and _held(item) > 1:
         raise ValidationError(f"“{item}” is one piece, so there can only be 1. Add the others as pieces of their own.")
 
 
+def _settle_label(item):
+    """Something that is only followed by a label: the label and the place must tell the same story."""
+    here = item.stock.filter(quantity__gt=0).exists()
+    meaning = (item.condition_label or {}).get("meaning")
+    if here == (meaning in ("fine", "low")):
+        return
+    item.condition = item.product.first_condition("fine" if here else "none")
+    Item.objects.filter(pk=item.pk).update(condition=item.condition)
+
+
 def _extra_labels(item):
-    return {f.label: item.extra.get(f.key, "") for f in item.category.fields.all() if item.extra.get(f.key)}
+    return {f.label: value for f, value in item.extra_details()}
 
 
 def _check_can_be_single(items, which):
@@ -227,6 +243,8 @@ def _update_product(actor, product, expected_version, image, remove_image, value
             raise ValueError(name)
         setattr(product, name, _clean(value))
     product.unit = product.unit or "pcs"
+    if "alert" in product.locks and product.low_stock_at != before["low_stock_at"] and not actor.can("templates.manage"):
+        raise ValidationError({"low_stock_at": "The low alert is locked by the template."})
     changes = diff(before, snapshot(product, PRODUCT_FIELDS))
     if changes:
         _clean_product(product, None if product.category != category else before)
@@ -252,35 +270,40 @@ def _update_product(actor, product, expected_version, image, remove_image, value
 def _change_category(product, old):
     """The model moves to another category, with everything in it."""
     items = product.items.all()
-    if product.category.serial_numbers == Need.REQUIRED:
+    if product.serial_rule == Need.REQUIRED:
         _check_can_be_single(items, "of this model")
     for item in items:
         item.product = product
-        _carry_details(item, old)
-        if product.category.serial_numbers == Need.REQUIRED and not item.is_piece:
+        _carry_details(item, old.fields.all())
+        if product.serial_rule == Need.REQUIRED and not item.is_piece:
             _give_number(item)
         item.save()
     product.save()
 
 
 def _carry_details(item, old):
-    """Extra details keep their value where the new category has one of the same name; the rest goes to the notes."""
-    if old == item.category:
-        return
-    new = {field.label.lower(): field.key for field in item.category.fields.all()}
+    """Details keep their value where the new model has one of the same name; the rest goes to the notes.
+
+    `old` is the list of what the item could have before.
+    """
+    fields = item.product.piece_fields()
+    new = {field.label.lower(): field.key for field in fields}
     extra = {key: item.extra[key] for key in new.values() if item.extra.get(key)}  # just filled in for the new one
     leftover = []
-    for field in old.fields.all():
+    for field in old:
+        if field.key in new.values():
+            continue
         if value := item.extra.get(field.key):
             if field.label.lower() in new:
                 extra.setdefault(new[field.label.lower()], value)
             else:
                 leftover.append(f"{field.label}: {value}")
-    kept, errors = _clean_extra(item.category, extra)
-    for field in item.category.fields.all():
+    kept, errors = _clean_extra(item.product, extra)
+    for field in fields:
         if f"x_{field.key}" in errors:  # a text that isn't the date or number the new category wants
             leftover.append(f"{field.label}: {kept.pop(field.key)}")
-    item.extra, item.extra_text = kept, " ".join(kept.values())
+    item.extra = kept
+    item.extra_text = _extra_text(item)
     if leftover:
         item.notes = "\n".join(filter(None, [item.notes, *leftover]))
         item.full_clean(exclude=["product"])
@@ -378,8 +401,13 @@ def _create_item(actor, stock, values, piece=None, number=None):
                 **{k: _clean(v) for k, v in values.items()})
     amount = sum(quantity for _, quantity in stock if isinstance(quantity, int))
     if piece is None:
-        piece = category.serial_numbers == Need.REQUIRED or (
-            amount <= 1 and (category.by_piece or bool(item.serial_number)))
+        product = values["product"]
+        piece = product.serial_rule == Need.REQUIRED or (
+            amount <= 1 and (product.by_piece or bool(item.serial_number and not product.by_label)))
+    _check_variant(item)
+    if item.condition and not item.condition_label:
+        raise ValidationError({"condition": "Choose one of the condition labels."})
+    item.condition = item.condition or item.product.first_condition()
     if piece:
         _give_number(item, number)
     item.full_clean()
@@ -398,6 +426,11 @@ def _create_item(actor, stock, values, piece=None, number=None):
     return item
 
 
+def _check_variant(item):
+    if item.variant and item.variant.product_id != item.product_id:
+        raise ValidationError({"variant": "This version belongs to another model."})
+
+
 @transaction.atomic
 def add_items(actor, product, *, stock=(), serials=(), **values):
     """Add several of one model at once. Returns the records that were added or topped up.
@@ -410,7 +443,9 @@ def add_items(actor, product, *, stock=(), serials=(), **values):
     serials = [s.strip() for s in serials if s.strip()]
     stock = [(place, _quantity(quantity)) for place, quantity in stock]
     amount = sum(quantity for _, quantity in stock)
-    if not product.category.by_piece:
+    if values.get("variant") is None and product.own_attributes("version"):
+        raise ValidationError({"variant": f"Choose which version of “{product}” this is."})
+    if not product.by_piece:
         if serials:
             raise ValidationError({"serials": f"“{product.category}” is only counted, so it has no serial numbers."})
         return [_top_up(actor, product, stock, values)] if stock else []
@@ -419,7 +454,7 @@ def add_items(actor, product, *, stock=(), serials=(), **values):
                                           f"piece{'' if amount == 1 else 's'}."})
     if amount > MAX_PIECES:
         raise ValidationError(f"You can add up to {MAX_PIECES} pieces at a time.")
-    if product.category.serial_numbers == Need.REQUIRED and len(serials) < amount:
+    if product.serial_rule == Need.REQUIRED and len(serials) < amount:
         raise ValidationError({"serials": f"Serial number is required in “{product.category}”. Enter one for each "
                                           "piece, each on its own line."})
     if len({s.lower() for s in serials}) != len(serials):
@@ -442,8 +477,13 @@ def _top_up(actor, product, stock, values):
     groups = set(values.get("groups", ()))
     special = values.get("notes") or values.get("description") or any((values.get("extra") or {}).values())
     owner = values.get("owner")
+    if product.by_label:
+        return _show_up(actor, product, stock, values)
+    condition = values.get("condition") or product.first_condition()
     if not special and actor.can("stock.update") and (owner == actor.user if owner else not values.get("owner_name")):
         for item in product.items.active().filter(number=None, serial_number="", notes="", description="", extra={},
+                                                  variant=values.get("variant"), condition=condition,
+                                                  batch=values.get("batch") or "", expires=values.get("expires"),
                                                   owner=owner, **({} if owner else {"owner_name": ""})):
             if set(item.groups.all()) == groups:
                 for place, quantity in stock:
@@ -451,6 +491,122 @@ def _top_up(actor, product, stock, values):
                         _adjust(actor, item, place, quantity, "", "item.quantity")
                 return item
     return _create_item(actor, stock, {**values, "product": product}, piece=False)
+
+
+def _show_up(actor, product, stock, values):
+    """Something with only a label: it is in these places, and nobody counts how many."""
+    places = [(place, 1 if quantity else 0) for place, quantity in stock]
+    item = product.items.active().filter(number=None, variant=values.get("variant"), owner_name="").first()
+    if item is None or values.get("owner_name") or values.get("owner"):
+        return _create_item(actor, places, {**values, "product": product}, piece=False)
+    actor.require("stock.update")
+    item = _lock(item)
+    before = _stock_of(item)
+    _write_stock(item, places)
+    if values.get("condition"):
+        _choose_condition(item, values["condition"])
+    _check_single(item)
+    _touch(actor, item)
+    record(actor, "item.quantity", item, _stock_changes(before, _stock_of(item)))
+    return item
+
+
+def _choose_condition(item, key):
+    if not item.product.condition(key):
+        raise ValidationError({"condition": "Choose one of the condition labels."})
+    item.condition = key
+    Item.objects.filter(pk=item.pk).update(condition=key)
+
+
+@transaction.atomic
+def set_condition(actor, item, key, quantity=None, location=None):
+    """Say how something is now, such as “Used”. Returns the record that has this label.
+
+    For a counted amount, `quantity` of those at `location` get the label. They move to the
+    record with the same version and batch that has it, which is made when it doesn't exist.
+    """
+    actor.require("boxes.use", "stock.update")
+    item = _lock(item)
+    if item.is_archived:
+        raise ValidationError("This item is archived. Restore it first.")
+    _check_owner(actor, item)
+    old, new = item.condition_label, item.product.condition(key)
+    if new is None:
+        raise ValidationError("Choose one of the condition labels.")
+    if new == old:
+        return item
+    names = [old["name"] if old else None, new["name"]]
+    if item.product.by_label:
+        before = _stock_of(item)
+        if new["meaning"] == "none":
+            item.stock.update(quantity=0)
+        elif not any(before.values()):
+            place = location or next(iter(before), None)
+            if place is None:
+                raise ValidationError("Say where it is.")
+            _write_stock(item, [(place, 1)])
+        _choose_condition(item, key)
+        _touch(None, item)
+        record(actor, "item.condition", item, {"condition": names, **_stock_changes(before, _stock_of(item))})
+        return item
+    if item.is_piece or quantity is None:
+        _choose_condition(item, key)
+        _touch(None, item)
+        record(actor, "item.condition", item, {"condition": names})
+        return item
+    if new["meaning"] == "none":
+        raise ValidationError("This label means that there is nothing left. Take them out instead.")
+    if _quantity(quantity) == 0:
+        raise ValidationError("Enter how many.")
+    before = _stock_of(item)
+    if location is None:
+        filled = [place for place, amount in before.items() if amount]
+        if len(filled) != 1:
+            raise ValidationError("Choose the place.")
+        location = filled[0]
+    here = before.get(location, 0)
+    if quantity > here:
+        raise ValidationError(f"There are only {here} at {location}, so you can't change {quantity}.")
+    twin = Item.objects.select_for_update(of=("self",)).filter(
+        product=item.product, number=None, variant=item.variant, condition=key, batch=item.batch, expires=item.expires,
+        owner=item.owner, owner_name=item.owner_name, extra=item.extra, is_archived=False).exclude(pk=item.pk).first()
+    if twin is None and quantity == _held(item):  # all of them, so the record and its printed label stay the same
+        _choose_condition(item, key)
+        _touch(None, item)
+        record(actor, "item.condition", item, {"condition": names})
+        return item
+    if twin is None:
+        twin = Item(product=item.product, variant=item.variant, condition=key, batch=item.batch, expires=item.expires,
+                    extra=item.extra, extra_text=item.extra_text, owner=item.owner, owner_name=item.owner_name,
+                    created_by=actor.user, updated_by=actor.user)
+        twin.save()
+        twin.groups.set(item.groups.all())
+    twin = _lock(twin)
+    there = _stock_of(twin).get(location, 0)
+    _write_stock(item, [(location, here - quantity)])
+    _write_stock(twin, [(location, there + quantity)])
+    for one in (item, twin):
+        _touch(None, one)
+    record(actor, "item.condition", item, {"condition": names, str(location): [here, here - quantity]},
+           note=f"{quantity} of them")
+    record(actor, "item.condition", twin, {str(location): [there, there + quantity]}, note=f"{quantity} that were {names[0]}")
+    return twin
+
+
+@transaction.atomic
+def set_variant(actor, item, variant):
+    """Say which version a record is, for example for what was there before the model had versions."""
+    actor.require("items.edit")
+    item = _lock(item)
+    _check_owner(actor, item)
+    before, item.variant = item.variant, variant
+    if before == variant:
+        return item
+    _check_variant(item)
+    item.extra_text = _extra_text(item)
+    _touch(actor, item)
+    record(actor, "item.updated", item, {"version": [str(before) if before else None, str(variant) if variant else None]})
+    return item
 
 
 @transaction.atomic
@@ -516,13 +672,16 @@ def update_item(actor, item, *, stock=None, expected_version=None, extra=None, g
 
 
 def _move_to(item, product, stock):
-    old = item.product.category
+    old, condition, variant = item.product.piece_fields(), item.condition_label, item.variant
     _check_category(product.category)
     item.product = product
+    item.condition = next((c["id"] for c in product.conditions if condition and c["name"].lower() == condition["name"].lower()),
+                          product.first_condition())
+    item.variant = product.variants.filter(name__iexact=variant.name).first() if variant else None
     _carry_details(item, old)
     held = sum(q for _, q in stock) + sum(item.loans.open().values_list("quantity", flat=True)) \
         if stock is not None else _held(item)
-    if item.is_piece or product.category.serial_numbers == Need.REQUIRED or (product.category.by_piece and held <= 1):
+    if item.is_piece or product.serial_rule == Need.REQUIRED or (product.by_piece and held <= 1):
         item.number = None
         _give_number(item)
 
@@ -596,7 +755,9 @@ def split_item(actor, item):
         raise ValidationError("None are in stock, so there is nothing to split.")
     if len(places) > MAX_PIECES:
         raise ValidationError(f"You can split up to {MAX_PIECES} at a time.")
-    if item.category.serial_numbers == Need.REQUIRED and not (len(places) == 1 and item.serial_number):
+    if item.product.by_label:
+        raise ValidationError("This is only followed by a label, so nobody knows how many there are.")
+    if item.product.serial_rule == Need.REQUIRED and not (len(places) == 1 and item.serial_number):
         raise ValidationError(f"“{item.category}” requires serial numbers. Make them optional before splitting.")
     lent = item.loans.open().exists()
     first = [] if lent else [places.pop(0)]
@@ -607,7 +768,8 @@ def split_item(actor, item):
     groups, made = list(item.groups.all()), []
     for place in places:
         piece = Item(product=item.product, description=item.description, notes=item.notes, extra=item.extra,
-                     extra_text=item.extra_text, owner=item.owner,
+                     extra_text=item.extra_text, owner=item.owner, variant=item.variant, condition=item.condition,
+                     batch=item.batch, expires=item.expires,
                      owner_name=item.owner_name, created_by=actor.user, updated_by=actor.user)
         _give_number(piece)
         piece.save()
@@ -655,6 +817,8 @@ def _adjust(actor, item, location, delta, note, action):
     if not isinstance(delta, int) or delta == 0:
         raise ValidationError("Enter how many to add or take.")
     item = _lock(item)
+    if item.product.by_label and not item.is_piece:
+        raise ValidationError(f"“{item}” is followed by a label, not by a number. Choose how it is now.")
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it before changing its stock.")
     row = Stock.objects.filter(item=item, location=location).first()
@@ -782,6 +946,12 @@ def set_owner(actor, item, owner=None, owner_name=""):
 
 # --- Who has what -------------------------------------------------------------
 
+def _may_go(item):
+    """Some conditions stop people from taking a thing, such as “To be repaired”."""
+    if (item.condition_label or {}).get("stops"):
+        raise ValidationError(f"“{item}” is marked “{item.condition_label['name']}”, so it can't be taken now.")
+
+
 def _nothing_lent(actor, item, doing):
     loan = item.loans.open().select_related("holder", "item").first()
     if loan:
@@ -832,7 +1002,10 @@ def take(actor, item, location, quantity, *, holder=None, person="", reason="", 
     item = _lock(item)
     if item.is_archived:
         raise ValidationError("This item is archived. Restore it first.")
+    if item.product.by_label and not item.is_piece:
+        raise ValidationError(f"“{item}” is followed by a label, not by a number. Choose how it is now.")
     _check_owner(actor, item)
+    _may_go(item)
     here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
     if quantity > here:
         raise ValidationError(f"There are only {here} of “{item}” at {location}, so you can't take {quantity}.")
@@ -1012,6 +1185,15 @@ def put_in(actor, location, item, quantity):
         raise ValidationError("Enter how many you are putting in.")
     if item.is_piece:
         return _bring(actor, location, item)
+    if item.product.by_label:
+        item = _lock(item)
+        before = _stock_of(item)
+        _write_stock(item, [(location, 1)])
+        if (item.condition_label or {}).get("meaning") != "fine":  # there is new
+            _choose_condition(item, item.product.first_condition())
+        _touch(None, item)
+        record(actor, "item.put", item, _stock_changes(before, _stock_of(item)))
+        return 1
     for loan in item.loans.in_use().filter(holder=actor.user) if actor.user else []:
         if quantity:  # first what this person took; only the rest is new
             back = min(quantity, loan.quantity)
@@ -1046,6 +1228,7 @@ def take_out(actor, location, item, quantity):
     if not item.is_consumable:
         raise ValidationError(f"Say who “{item}” is for.")
     _check_owner(actor, item)
+    _may_go(item)
     return _adjust(actor, item, location, -quantity, "", "item.taken")
 
 
@@ -1107,6 +1290,7 @@ def check_contents(actor, location, counts):
             record(actor, "item.quantity", item, {str(location): [expected, counted]}, note="Found while checking")
             changes[str(item)] = [expected, counted]
     location.checked_at, location.checked_by = timezone.now(), actor.user
+    Item.objects.filter(pk__in=[pk for pk in counts if pk in rows]).update(checked_at=location.checked_at)
     location.save(update_fields=["checked_at", "checked_by"])
     record(actor, "location.checked", location, changes, note="" if changes else "Everything was right")
     return len(changes)
@@ -1158,6 +1342,7 @@ def _save_details(category, fields):
         field = field or CategoryField(category=category)
         field.label, field.kind, field.required, field.order = (
             data["label"].strip(), data["kind"], bool(data.get("required")), order)
+        field.warn_days = data.get("warn_days") if field.kind == CategoryField.Kind.DATE else None
         field.full_clean()
         field.save()
         keep.append(field.pk)

@@ -37,7 +37,23 @@ from accounts.models import Capability, RecoveryCode, Role, User
 from audit.log import record
 from audit.models import AuditEvent
 from inventory import csv_io
-from inventory.models import Attachment, Category, CategoryField, Group, Item, Loan, Location, Logo, Pack, Product, Stock
+from inventory.models import (
+    Attachment,
+    Attribute,
+    Category,
+    CategoryField,
+    Group,
+    Item,
+    Loan,
+    Location,
+    Logo,
+    Pack,
+    Product,
+    ProductAttribute,
+    Stock,
+    Template,
+    Variant,
+)
 from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
 
 from .models import SiteSettings
@@ -45,7 +61,8 @@ from .models import SiteSettings
 INVENTORY, CONFIG = "inventory", "config"
 FORMAT = 1
 # Parents before children; deleting goes the other way round.
-MODELS = [Pack, Logo, Category, CategoryField, Group, Location, Product, Item, Stock, Attachment, Loan]
+MODELS = [Pack, Logo, Category, CategoryField, Group, Location, Attribute, Template, Product, ProductAttribute, Variant,
+          Item, Stock, Attachment, Loan]
 STORED_FILE = re.compile(r"attachments/[0-9a-f]{32}\Z")
 CONTENT_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 MAX_UNPACKED = 4 * 1024**3
@@ -119,7 +136,7 @@ def export_inventory(actor):
 
 
 def _pictures():
-    return [(owner.image.storage, owner.image.name) for model in (Logo, Category, Product)
+    return [(owner.image.storage, owner.image.name) for model in (Logo, Category, Product, Template)
             for owner in model.objects.exclude(image="")]
 
 

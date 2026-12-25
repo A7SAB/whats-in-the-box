@@ -93,7 +93,7 @@ class EveryAddress(AppTestCase):
     def test_standard_users_lack_exactly_the_administrative_permissions(self):
         self.assertEqual(ALL - self.standard.capabilities,
                          {"users.manage", "roles.manage", "audit.view", "backups.manage", "settings.manage",
-                          "holders.view", "holders.manage"})
+                          "holders.view", "holders.manage", "templates.manage"})
         self.assertFalse(self.standard.has_administrative_access)
         self.sign_in(self.standard)
         page = self.client.get("/manage/", follow=True)

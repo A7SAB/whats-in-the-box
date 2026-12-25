@@ -18,7 +18,7 @@ from django.db.models.functions import Coalesce, Lower
 
 from .models import Item, Loan, Need, Product, Stock
 
-MODEL_TEXT = ["name", "manufacturer", "model_number", "part_number", "description", "category__name"]
+MODEL_TEXT = ["name", "manufacturer", "model_number", "part_number", "description", "attribute_text", "category__name"]
 ITEM_TEXT = ["serial_number", "extra_text", "notes", "owner_name"]
 SORTS = {
     "name": [Lower("name")],
