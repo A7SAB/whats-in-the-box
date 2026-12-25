@@ -2,9 +2,9 @@
 
 [Wiki](../README.md) › Administration
 
-Someday a disk will fail, or somebody will import the wrong file over the right one. This page shows how backups work, how to make and check one, and how to bring back a part of the system in the browser. For restoring everything after a disaster, see [Recover from a disaster](../server/recovery.md).
+Someday a disk will fail, or somebody will import the wrong file over the right one. This page shows how backups work, how to make and check one, and how to restore one in the browser. If the server itself is gone, or nobody can sign in, see [Recover from a disaster](../server/recovery.md).
 
-**You need** the permission “Create and download backups”. Only a full Administrator can save or restore the configuration of the server, because it holds all accounts.
+**You need** the permission “Create and download backups”. Only a full Administrator can save or restore the configuration of the server, or restore a full backup, because both hold all accounts.
 
 ## Before you need one
 
@@ -20,7 +20,7 @@ The server makes a full backup every night at 02:00, by itself. Two things it ca
 
 | Backup | What is in it | Made | Restored |
 | --- | --- | --- | --- |
-| **Everything** (`.tar`) | The whole database, all photos and files | Every night, or with **Back up now** | On the server, by command |
+| **Everything** (`.tar`) | The whole database, all photos and files | Every night, or with **Back up now** | In the browser, or on the server by command |
 | **Inventory only** (`.zip`) | Items, models, categories, groups, places, who has what, photos and files. Also a list for Excel | **Download inventory** | In the browser |
 | **Server configuration** (`.config`) | Accounts with their passwords, roles, settings, logo. Locked with a passphrase | **Download configuration** | In the browser |
 | **Server files** (`.tar.enc`) | The configuration file, keys and certificates | By command on the server | By command on the server |
@@ -29,7 +29,7 @@ The server makes a full backup every night at 02:00, by itself. Two things it ca
 
 ## Make a backup now
 
-![The Backups page, with buttons for the three kinds, a form to restore a part, and the list of full backups](../../docs/images/manual-backups.png)
+![The Backups page, with buttons for the three kinds, a form to restore from a file, and the list of full backups](../../docs/images/manual-backups.png)
 
 Open **Administration**, and then **Backups**.
 
@@ -40,7 +40,11 @@ Open **Administration**, and then **Backups**.
 > [!CAUTION]
 > Write the passphrase down, and keep it somewhere else than the file. Without it, nobody can open the configuration backup: not you, and not the people who made the application.
 
-## Restore a part
+## Restore from a file
+
+You can upload a full backup (`.tar`), an inventory (`.zip`) or a configuration (`.config`). It may come from an older version, or from another server.
+
+### Restore a part
 
 Omar imported an old spreadsheet, and all quantities are wrong. Lina made an *inventory only* backup an hour before.
 
@@ -56,7 +60,7 @@ flowchart TD
   F -- "No" --> H["Everything stays<br/>as it was"]
 ```
 
-1. Under **Restore one part**, choose the file, and the passphrase if it is a configuration.
+1. Under **Restore from a file**, choose the file, and the passphrase if it is a configuration.
 2. Select **Check the file** (**4** in the picture above). Nothing changes yet.
 3. Read what is in the file, and when it was made:
 
@@ -68,9 +72,30 @@ flowchart TD
 > [!CAUTION]
 > **A part is replaced completely, not combined.** Everything that anybody entered after the backup was made is gone from the inventory. Tell your colleagues to stop for five minutes before you start.
 
-**Did you choose the wrong file?** The state from just before is saved. The list names that file under “State before it”. It is a full backup, so somebody with access to the server has to [restore it](../server/recovery.md#restore-everything).
+**Did you choose the wrong file?** The state from just before is saved. The list names that file under “State before it”. It is a full backup: download it from the list **Full backups on the server**, and [restore it](#restore-everything).
+
+### Restore everything
+
+A full backup replaces **the whole system**: the inventory, all accounts, roles and settings, and also the audit log. Use a part instead, if that is enough.
+
+1. If the backup is still on the server, download it from the list **Full backups on the server** (**5**).
+2. Under **Restore from a file**, choose the `.tar` file, and select **Check the file**. A large one takes a while.
+3. Read when it was made, how many items and users are in it, and which version saved it.
+4. Look for a red line. “Your account … isn't active in this backup” means that you can't sign in with your own account afterwards. Continue only if you know another account that is in the backup, with its password from that time.
+5. Type your password, and select **Replace everything**.
+6. The site closes for a moment. Everybody sees “A backup is being restored”, and the page tries again by itself.
+7. Sign in, **with the password that you had when the backup was made**. The restore is in the list **Latest restores**.
+
+A backup from an older version is brought to the present version. If that doesn't work, everything is put back as it was, and the list says “Failed:”.
+
+> [!CAUTION]
+> Everything that anybody entered after the backup was made is gone, and so are the entries in the audit log from that time. The state from just before is saved first, as a full backup. Its name is under “State before it”, so you can return to it in the same way.
+
+**Is the backup from another server?** Accounts and passwords work. Two-step sign-in doesn't, because that server had another key. If all administrators in the backup use it, somebody with access to the server has to [turn it off](../server/recovery.md#without-the-server-files) for one of them. Restore the *inventory only* backup instead, if you don't need the accounts.
 
 ### What changes, and what stays
+
+This is about the two parts. A full backup replaces all of it.
 
 | | After restoring the inventory | After restoring the configuration |
 | --- | --- | --- |
@@ -88,9 +113,10 @@ In all of these cases, nothing changes.
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| “This is not an inventory backup, or it is damaged.” | Another file, a download that was cut off, or a full backup (`.tar`) | Compare the size with the original, and download it again. A `.tar` can only be restored on the server |
+| “This is not an inventory backup, or it is damaged.” | Another file, or a download that was cut off | Compare the size with the original, and download it again |
+| “This file is not a valid backup, or it is damaged.” or “The backup is damaged: …” | The same, for a full backup | The same |
 | “The passphrase is wrong, or the file is damaged.” | A typing mistake, or you left the passphrase empty | Try again. Look for Caps Lock |
-| “Only an administrator can restore a configuration.” | Your account doesn't have all administrative permissions | Ask an administrator |
+| “Only an administrator can restore a configuration.” or “… a full backup.” | Your account doesn't have all administrative permissions | Ask an administrator |
 | “This backup has no active administrator, so restoring it would lock everyone out.” | The application protects you | Use another file |
 | “This backup comes from a newer version of the application. Update first, then restore.” | An old version can't know what is new | [Update the server](../server/update.md) |
 | “That isn't your password.” | It asks for the password of **your account**, not for the passphrase | Type the password that you sign in with |

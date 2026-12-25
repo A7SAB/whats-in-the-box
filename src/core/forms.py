@@ -44,8 +44,8 @@ class PassphraseForm(forms.Form):
 
 
 class RestoreForm(forms.Form):
-    file = forms.FileField(label="Inventory or configuration backup",
-                           widget=forms.FileInput(attrs={"accept": ".zip,.config"}))
+    file = forms.FileField(label="Backup file",
+                           widget=forms.FileInput(attrs={"accept": ".tar,.zip,.config"}))
     passphrase = forms.CharField(label="Passphrase", max_length=200, strip=False, required=False, help_text=(
         "Only for a configuration backup."), widget=forms.PasswordInput(attrs={"autocomplete": "off"}))
 

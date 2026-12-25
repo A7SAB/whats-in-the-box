@@ -7,7 +7,7 @@ tags: [code/table]
 
 # Table RestoreJob
 
-A partial backup that someone uploaded, checked and perhaps confirmed.
+A backup that someone uploaded, checked and perhaps confirmed.
 
 The scheduler carries it out, because only it can save a safety backup first.
 

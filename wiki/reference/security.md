@@ -71,7 +71,7 @@ Nobody can give away more than they have, or take over an account that has more.
 | Known holes in libraries | Fixed versions with checksums, and a check each week on GitHub | You have to install updates |
 | Reports leave the organisation | A permission of its own, a list of allowed domains, 20 emails an hour, all in the log | Somebody can still print, or take a photo of the screen |
 | A stolen backup | The configuration is always encrypted. The secret keys aren't in any other backup | **Full backups and inventory backups aren't encrypted.** Protect the place where they are |
-| A damaged or forged backup | Checksums for each part, a strict list of what may be in it, and your password before anything changes | |
+| A damaged or forged backup | Checksums for each part, and your password before anything changes. An inventory may only hold what is on a strict list. A full backup can only be uploaded by an administrator, and can't start programs on the server | A full backup replaces everything in the database, also the accounts and the audit log. Upload only files that you trust |
 | The server is lost, or somebody encrypts it | A backup each night, tested after it is written | Only helps if it is on another disk, and one copy isn't connected |
 | Two people change the same thing | The second one is told | |
 

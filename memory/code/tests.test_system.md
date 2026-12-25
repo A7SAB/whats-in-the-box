@@ -9,7 +9,7 @@ tags: [code/test]
 
 Appearance, headers, command line, scheduler, backup and restore.
 
-File: `src/tests/test_system.py`, 355 lines.
+File: `src/tests/test_system.py`, 537 lines.
 
 ## Themes
 
@@ -66,7 +66,15 @@ The real tools against the real test database.
 - partial restores by the scheduler
 - partial backups on the command line
 - browser request is carried out by the scheduler
+- full backup through the browser
+- somebody who is not in the backup is warned
+- bad uploads change nothing
+- only administrators restore a full backup
+- a backup that cannot be brought up to date is undone
+- an uploaded backup cannot start programs
+- closed meanwhile
+- old emails are not sent again
 
 ## Connections
 
-- **Uses:** [accounts.models](accounts.models.md), [accounts.services](accounts.services.md), [accounts.twofactor](accounts.twofactor.md), [audit.models](audit.models.md), [core.appearance](core.appearance.md), [core.archives](core.archives.md), [core.backups](core.backups.md), [core.management.commands.build_assets](core.management.commands.build_assets.md), [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md), [core.models](core.models.md), [inventory.icons](inventory.icons.md), [inventory.models](inventory.models.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
+- **Uses:** [accounts.models](accounts.models.md), [accounts.services](accounts.services.md), [accounts.twofactor](accounts.twofactor.md), [audit.models](audit.models.md), [core.appearance](core.appearance.md), [core.archives](core.archives.md), [core.backups](core.backups.md), [core.management.commands.build_assets](core.management.commands.build_assets.md), [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md), [core.models](core.models.md), [documents.models](documents.models.md), [inventory.icons](inventory.icons.md), [inventory.models](inventory.models.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)

@@ -4,7 +4,7 @@
 
 The disk is broken, the server is gone, or the data is damaged. This page shows how to bring everything back. Read it once **before** you need it.
 
-To bring back only the inventory, or only the accounts, the browser is enough: see [Restore a part](../administration/backups.md#restore-a-part).
+As long as you can sign in as an administrator, the browser is enough, also for a full backup: see [Restore from a file](../administration/backups.md#restore-from-a-file).
 
 ## Which way do you need?
 
@@ -22,7 +22,7 @@ Always start with the smallest step that helps. A restore takes back **everythin
 
 ## Restore everything
 
-This replaces the whole database and all files with a full backup. You need a terminal on the server.
+This replaces the whole database and all files with a full backup. You need a terminal on the server. Without one, [upload the backup in the browser](../administration/backups.md#restore-everything). Use the terminal when nobody can sign in, or when the file is larger than 1 GB.
 
 > [!CAUTION]
 > Everything that was entered after the backup is lost, and everybody has to sign in again. The state from just before is saved first, so you can return to it.

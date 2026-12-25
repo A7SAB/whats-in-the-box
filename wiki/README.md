@@ -100,7 +100,7 @@ There are four kinds of pages, because there are four different reasons to open 
 - [Categories](administration/categories.md): what people are asked for
 - [Packs and logos](administration/packs.md): ready-made lists to start from
 - [Settings](administration/settings.md): every setting, and when to change it
-- [Backups](administration/backups.md): make them, check them, restore a part
+- [Backups](administration/backups.md): make them, check them, restore one from a file
 - [Audit log](administration/audit-log.md): who did what, and when
 
 ## Run the server

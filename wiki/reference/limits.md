@@ -73,6 +73,7 @@ All sizes, numbers and times in one place. “Settings” means that an administ
 | Largest file to restore in the browser | 1 GB. Use the command line for more | |
 | Content of an inventory backup, unpacked | 4 GB | |
 | Passphrase | At least 12 characters | |
+| Time to upload a file | 10 minutes | |
 | An uploaded file that nobody confirmed is deleted | After 6 hours | |
 
 ## Packs

@@ -5,7 +5,7 @@ tags: [how-to]
 
 # Tests
 
-320 tests, on a real PostgreSQL. They need no internet.
+328 tests, on a real PostgreSQL. They need no internet.
 
 | File | About |
 | --- | --- |

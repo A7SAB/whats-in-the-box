@@ -23,6 +23,7 @@ Choices that would be easy to undo by accident. Each note says what, why, and wh
 - [Rules live in services](Rules%20live%20in%20services.md)
 - [No outside services](No%20outside%20services.md)
 - [The web container has no way out](The%20web%20container%20has%20no%20way%20out.md)
+- [Full restores in the browser](Full%20restores%20in%20the%20browser.md)
 - [Nothing inline in the pages](Nothing%20inline%20in%20the%20pages.md)
 - [No default administrator](No%20default%20administrator.md)
 - [The old name stays inside](The%20old%20name%20stays%20inside.md)

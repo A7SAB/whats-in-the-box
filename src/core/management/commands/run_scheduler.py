@@ -1,6 +1,7 @@
 """A small loop that runs backups and housekeeping. Runs in its own container."""
 import json
 import logging
+import shutil
 import signal
 import time
 from datetime import timedelta
@@ -13,6 +14,7 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from accounts import twofactor
+from accounts.models import User
 from accounts.throttle import purge
 from audit.log import record
 from core import archives, backups
@@ -44,6 +46,9 @@ def tick(now=None):
         by = Actor(name=job.requested_by.username, source="web", user=job.requested_by) if job.requested_by else actor
         _attempt(backups.run_job, job, by)
     for job in RestoreJob.objects.filter(status=RestoreJob.Status.REQUESTED).order_by("created_at"):
+        if job.kind == "full":
+            restore_everything(job)
+            return  # the other jobs were in the database that is gone
         restore_part(job)
     if backup_due(SiteSettings.load(), now or timezone.localtime()):
         _attempt(backups.create_backup, actor, BackupJob.Trigger.SCHEDULE)
@@ -75,13 +80,40 @@ def restore_part(job):
             upload.unlink(missing_ok=True)
 
 
+def restore_everything(job):
+    """Restore an uploaded full backup. It also replaces the table that this job is in."""
+    by = Actor(name=job.requested_by.username, source="web", user=job.requested_by)
+    upload, name = archives.incoming() / job.upload, json.loads(job.payload)["name"]
+    job.status = RestoreJob.Status.RUNNING
+    job.save()
+    done = {"kind": job.kind, "summary": job.summary, "made_at": job.made_at, "status": RestoreJob.Status.DONE}
+    try:
+        with backups.closed():
+            safety = backups.restore(by, upload, uploaded_as=name)
+        log.info("Restored everything from an uploaded backup")
+        person = User.objects.filter(username__iexact=by.name).first()
+        if person:  # otherwise only the audit log tells
+            RestoreJob.objects.create(**done, requested_by=person, finished_at=timezone.now(), safety=safety.name)
+    except (PermissionDenied, backups.BackupError, OSError) as exc:
+        job.status, job.error, job.finished_at = RestoreJob.Status.FAILED, str(exc), timezone.now()
+        job.payload = job.upload = ""
+        job.save()
+        record(by, "backup.restore_failed", note=job.error)
+        log.error("Restore failed: %s", job.error)
+    finally:
+        upload.unlink(missing_ok=True)
+
+
 def tidy_restores():
     """Forget uploads nobody confirmed, and files left behind by an interruption."""
     old = timezone.now() - timedelta(hours=6)
     RestoreJob.objects.filter(status=RestoreJob.Status.CHECKED, created_at__lt=old).delete()
     for path in archives.incoming().iterdir():
-        if path.is_file() and path.stat().st_mtime < old.timestamp():
-            path.unlink(missing_ok=True)
+        if path.stat().st_mtime < old.timestamp():
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
 
 
 def _attempt(function, *args):
@@ -103,6 +135,7 @@ class Command(BaseCommand):
 
         signal.signal(signal.SIGTERM, stop)
         signal.signal(signal.SIGINT, stop)
+        backups.reopen()
         BackupJob.objects.filter(status=BackupJob.Status.RUNNING).update(
             status=BackupJob.Status.FAILED, error="Interrupted by a restart")
         RestoreJob.objects.filter(status=RestoreJob.Status.RUNNING).update(
