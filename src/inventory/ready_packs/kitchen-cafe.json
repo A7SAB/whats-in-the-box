@@ -1,12 +1,15 @@
 {
   "format": "whats-in-the-box-pack",
-  "format_version": 1,
+  "format_version": 2,
   "id": "kitchen-cafe",
   "name": "Kitchen and café",
-  "version": "1",
+  "version": "2",
   "description": "Appliances, cookware, tableware and dry goods for a canteen, café or shared kitchen.",
+  "attributes": [
+    {"label": "Pot size", "kind": "choice"}
+  ],
   "categories": [
-    {"name": "Kitchen appliances", "icon": "microwave", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Next service", "kind": "date"}]},
+    {"name": "Kitchen appliances", "icon": "microwave", "colour": "blue", "tracking": "pieces", "fields": {"serial_number": "ask"}, "details": [{"label": "Next service", "kind": "date", "warn_days": 30}]},
     {"name": "Cookware", "icon": "cooking-pot", "colour": "slate"},
     {"name": "Kitchen tools", "icon": "chef-hat", "colour": "orange"},
     {"name": "Tableware", "icon": "utensils", "colour": "teal"},
@@ -21,8 +24,7 @@
     {"name": "Catering", "description": "Taken along to events"}
   ],
   "models": [
-    {"name": "Pot, large", "category": "Cookware"},
-    {"name": "Pot, small", "category": "Cookware"},
+    {"name": "Pot", "category": "Cookware", "settings": {"alert": {"scope": "version"}, "attributes": [{"label": "Pot size", "level": "version", "required": true}]}, "versions": ["Large", "Small"]},
     {"name": "Frying pan", "category": "Cookware"},
     {"name": "Baking tray", "category": "Cookware"},
     {"name": "Oven dish", "category": "Cookware"},
@@ -52,10 +54,10 @@
     {"name": "Pasta", "category": "Dry goods", "unit": "kg"},
     {"name": "Coffee beans", "category": "Dry goods", "unit": "kg"},
     {"name": "Tea", "category": "Dry goods", "unit": "kg"},
-    {"name": "Dish soap", "category": "Cleaning"},
-    {"name": "Dishwasher tablets", "category": "Cleaning"},
-    {"name": "Bin bags", "category": "Cleaning"},
-    {"name": "Cleaning cloths", "category": "Cleaning"},
+    {"name": "Dish soap", "category": "Cleaning", "settings": {"tracking": "label"}},
+    {"name": "Dishwasher tablets", "category": "Cleaning", "settings": {"tracking": "label"}},
+    {"name": "Bin bags", "category": "Cleaning", "settings": {"tracking": "label"}},
+    {"name": "Cleaning cloths", "category": "Cleaning", "settings": {"tracking": "label"}},
     {"name": "Paper cups", "category": "Packaging"},
     {"name": "Lids", "category": "Packaging"},
     {"name": "Paper bags", "category": "Packaging"},

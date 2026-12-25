@@ -18,5 +18,5 @@
 <div class="actions"><button class="btn btn-primary">Add logos</button></div></form>
 {% if "inventory.export" in caps %}<h2 id="share">Make a pack of your own lists</h2>
 <form method="post" action="{% url 'pack_share' %}" class="panel" novalidate>{% csrf_token %}<p>For another branch, or to share. Your categories and their logos are always in it. Quantities, serial numbers, people and notes never are.</p>
-{% field share.name %}{% field share.models %}{% field share.groups %}{% field share.locations %}
+{% field share.name %}{% field share.models %}{% field share.templates %}{% field share.groups %}{% field share.locations %}
 <div class="actions"><button class="btn btn-primary">{% icon "download" %} Download the pack</button></div></form>{% endif %}{% endblock %}

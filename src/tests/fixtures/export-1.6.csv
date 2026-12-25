@@ -1,0 +1,23 @@
+﻿name,category,groups,description,quantity,unit,room,cabinet,spot,manufacturer,model_number,part_number,piece,serial_number,low_stock_at,notes,piece_description,extra,owner
+"Ballpoint pen, blue",Stationery,,,7,pcs,Store,,Shelf A2,,,,,,,,,,
+Bicycle,Loan laptops,,,0,pcs,Store,,Box 2,,,,1,,,,,Warranty until: 2027-01-01,
+Notebook 14,Loan laptops,Spares,"Two ports
+and a dock",0,pcs,Store,,Shelf A2,Acme,N14,,1,N-1,2,,,Warranty until: 2028-03-31,
+Notebook 14,Loan laptops,Spares,"Two ports
+and a dock",1,pcs,Store,,Shelf A2,Acme,N14,,2,N-2,2,Sticky key,,Warranty until: 2028-03-31 | Asset tag: TAG 2,
+Notebook 14,Loan laptops,Spares,"Two ports
+and a dock",1,pcs,Store,,Shelf A2,Acme,N14,,4,,2,,,Warranty until: 2028-03-31,
+Own headphones,Supplies,,,1,pcs,Store,,Box 2,,,,,,,,,,omar
+Paper A4,Supplies,,,3,boxes,Store,,Box 2,,,,,,5,,,,
+Paper A4,Supplies,,,12,boxes,Store,,Shelf A2,,,,,,5,,,,
+Toner,Supplies,,,0,pcs,Store,,Shelf A2,,,,,,1,,,,
+'=Odd|name',Supplies,,,0,pcs,,,,,,,,,,,,,
+"Ballpoint pen, black",Stationery,,,0,pcs,,,,,,,,,,,,,
+Cable 2 m,Supplies,,"Gray
+
+or black",0,pcs,,,,Acme,,C-2,,,0,,,,
+Cable 2 m,Supplies,,,0,pcs,,,,Bolt,,,,,,,,,
+cable 2 M,Supplies,,,0,boxes,,,,,,,,,,,,,
+Once had one,Loan laptops,,,0,pcs,,,,,,,,,,,,,
+Plasters,First aid,,,0,pcs,,,,,,,,,,,,,
+Slide projector,Old things,,,0,pcs,,,,,,,,,3,,,,

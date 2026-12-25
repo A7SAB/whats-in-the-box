@@ -63,7 +63,7 @@ class Reading(AppTestCase):
     def test_files_that_are_not_packs(self):
         for text, part in (("[]", "not a pack"), ("{", "Line 1, character 2"), (b"\xff\xfe\x00", "UTF-8"),
                            ("[" * 100_000, "JSON"), ('{"n": ' + "9" * 5000 + "}", "JSON"), ('{"id": 1, "id": 2}', "twice"),
-                           (json.dumps(pack_data(format_version=2)), "reads 1"),
+                           (json.dumps(pack_data(format_version=3)), "reads 1 and 2"),
                            (json.dumps(pack_data(categories=[])), "nothing"),
                            (json.dumps(pack_data(name="a\u0000b")), "invisible")):
             self.assertIn(part, self.problems(text), text[:20])

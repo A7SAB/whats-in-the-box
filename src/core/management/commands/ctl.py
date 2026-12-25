@@ -8,6 +8,7 @@ argument, because arguments show up in process lists and shell history.
 import getpass
 import shutil
 import sys
+from datetime import date
 from pathlib import Path
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -89,6 +90,11 @@ class Command(BaseCommand):
         add.add_argument("--quantity", type=int, default=0)
         add.add_argument("--room", required=True)
         self._inside(add)
+        # Not “version”: a command has an option of that name already.
+        add.add_argument("--variant", metavar="VERSION", help="Which version, for example \"Color: Green\"")
+        add.add_argument("--condition", help="One of the condition labels of the model")
+        add.add_argument("--batch")
+        add.add_argument("--expires", type=date.fromisoformat, metavar="YYYY-MM-DD")
         change = item.add_parser("edit", help="Change an item's details")
         change.add_argument("id", type=int)
         self._item(change, required=False)
@@ -98,6 +104,12 @@ class Command(BaseCommand):
         stock.add_argument("--room", help="Needed when the item is in more than one place")
         self._inside(stock)
         stock.add_argument("--note", default="")
+        state = item.add_parser("condition", help="Say how an item is now, for example: item condition 12 \"Running low\"")
+        state.add_argument("id", type=int)
+        state.add_argument("label")
+        state.add_argument("--quantity", type=int, help="Only this many of them")
+        state.add_argument("--room", help="Needed when they are in more than one place")
+        self._inside(state)
         for verb in ("archive", "restore", "delete"):
             action = item.add_parser(verb, help=f"{verb.capitalize()} an item")
             action.add_argument("id", type=int)
@@ -120,7 +132,8 @@ class Command(BaseCommand):
         load = areas.add_parser("import-csv", help="Import inventory from CSV")
         load.add_argument("file", help="Path to the file, or - for standard input")
         load.add_argument("--check", action="store_true", help="Report problems without changing anything")
-        load.add_argument("--create-missing", action="store_true", help="Create unknown categories, groups and locations")
+        load.add_argument("--create-missing", action="store_true",
+                          help="Create what is unknown: categories, groups, locations, versions and so on")
         save = areas.add_parser("export-csv", help="Export inventory to CSV")
         save.add_argument("file", nargs="?", default="-", help="Path to write, or - for standard output")
 
@@ -343,11 +356,16 @@ class Command(BaseCommand):
     def do_item_show(self, options):
         item = self.item(options)
         rows = [("Name", item), ("Category", item.category), ("Quantity", f"{item.total} {item.unit}")]
+        rows += [(name, value) for name, value in (
+            ("Version", item.variant), ("Condition", (item.condition_label or {}).get("name")), ("Batch", item.batch),
+            ("Expires on", item.expires)) if value]
         if names := ", ".join(str(g) for g in item.groups.all()):
             rows.append(("Groups", names))
         rows += [("Location", f"{s.location}: {s.quantity}") for s in item.stock.select_related("location")]
         if item.product.description:
             rows.append(("Model", item.product.description))
+        rows += [(own.label, own.shown) for own in item.product.own_attributes("item") if own.value]
+        rows += [(field.label, value) for field, value in item.shown_details()]
         for field in ("description", "manufacturer", "model_number", "part_number", "serial_number", "notes"):
             if getattr(item, field):
                 rows.append((field.replace("_", " ").capitalize(), getattr(item, field)))
@@ -360,6 +378,11 @@ class Command(BaseCommand):
             product = inventory.product_for(self.actor, values)
             serial = values.pop("serial_number", "")
             values["description"] = values.pop("about", "")
+            values.update({k: options[k] for k in ("batch", "expires") if options[k]})
+            if options["variant"]:
+                values["variant"] = csv_io.find_version(self.actor, product, options["variant"])
+            if options["condition"]:
+                values["condition"] = self.condition(product, options["condition"])
             made = inventory.add_items(self.actor, product, stock=[(place, options["quantity"])],
                                        serials=[serial] if serial else [], **values)
         for item in made:
@@ -387,6 +410,20 @@ class Command(BaseCommand):
             location = places[0].location
         now = inventory.adjust_stock(self.actor, item, location, options["change"], options["note"])
         self.say(f"{item}: now {now} at {location}.")
+
+    def condition(self, product, name):
+        found = next((c["id"] for c in product.conditions if c["name"].casefold() == name.casefold()), None)
+        if found is None:
+            known = ", ".join(c["name"] for c in product.conditions) or "none yet"
+            raise CommandError(f"{product} has no condition label {name}. It has: {known}")
+        return found
+
+    def do_item_condition(self, options):
+        item = self.item(options)
+        location = self.location(options) if options["room"] else None
+        now = inventory.set_condition(self.actor, item, self.condition(item.product, options["label"]),
+                                      options["quantity"], location)
+        self.say(f"{now} (number {now.pk}): {now.condition_label['name']}.")
 
     def do_item_archive(self, options):
         self.say(f"Archived {inventory.set_item_archived(self.actor, self.item(options), True)}.")
