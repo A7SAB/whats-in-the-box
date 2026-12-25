@@ -60,7 +60,7 @@ jobs:
           ./inventoryctl item add --name "FortiGate 40F" --category Firewalls --type Device --manufacturer Fortinet --model-number FG-40F --serial-number S2 --room Storage --spot "Shelf A" --quantity 1
           ./inventoryctl item add --name "Blue pen" --category Stationery --room Storage --spot "Shelf A" --quantity 40
           ./inventoryctl export-csv
-      - name: Update as described in docs/proxmox.md
+      - name: Update as described in wiki/server/update.md
         run: |
           git checkout -q "$GITHUB_SHA"
           sudo ./scripts/update.sh

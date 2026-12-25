@@ -1,46 +1,104 @@
 # What a message means
 
-[Wiki](../README.md) › When something goes wrong
+[Wiki](../README.md) › Troubleshooting
 
-Most messages say what to do next. These are the ones that raise questions.
+This page lists the messages of the application, in the words that you see on the screen. Press **Ctrl+F** (or **Cmd+F** on a Mac), and type a few words of yours.
 
-## Everyday use
+**A message in red means that nothing was saved.** The application checks first, and changes something only when everything is right. You can correct it and try again without fear of doing it twice.
 
-| Message | What it means |
-| --- | --- |
-| There are only 2 … so you can't take 5 | The inventory thinks there are fewer than you see. [Check](../everyday/scanning.md#check) the shelf to correct it, then take |
-| This is already back, or with somebody else | A colleague was quicker. Reload the page |
-| Only the person who has it or an inventory manager can give it to somebody | Select **I have it now** if it was given to you |
-| … belongs to …, so only they or an inventory manager can do this | It is a [personal thing](../everyday/my-items.md#my-own-things) |
-| The contents changed while you were counting | Somebody put something in or took it out. Count again |
-| You don't have access to this | Your account may not open this page. Ask an administrator |
-| This form has expired | The page was open for too long. Go back, reload it, and send it again |
-| Something went wrong | Try again. If it keeps happening, tell an administrator what you did and at what time |
+## On any page
 
-## Running the inventory
+### “You don't have access to this”
 
-| Message | What it means |
-| --- | --- |
-| Someone else changed this item while you were editing it | Your change isn't saved, so that theirs isn't lost. Open the item again and repeat yours |
-| Someone still has 1 of this. Record the return before archiving it | [Put it back](../everyday/taking-and-putting-back.md#put-something-back) first. If it is lost, a manager can [close it](../administration/who-has-what.md#lost-or-broken) |
-| … is one piece, so there can only be 1 | To have more, open the model and select [Add more](../inventory/adding-items.md#more-of-something-you-have) |
-| … still has items in it | Move or archive what is in the place or category first |
-| … is used by items, so it can't be deleted | Archive it instead |
-| … requires serial numbers. Make them optional before splitting | Change that in the [category](../administration/categories.md#what-people-are-asked-for), split, then fill in the numbers |
+**Cause:** your role doesn't include what you tried. Perhaps a colleague sent you the address of a page that only they may open.
 
-## Import
+**What to do:** tell an administrator what you wanted to do. They find the permission in the table [Which page needs which permission](../reference/permissions.md#which-page-needs-which-permission).
 
-| Message | What it means |
-| --- | --- |
-| This is an Excel workbook, or: This file isn't UTF-8 | In Excel, choose Save As and pick “CSV UTF-8” |
-| Missing columns, or: Unknown columns | The headings are different from [the template](../inventory/import-and-export.md#the-columns) |
-| … doesn't exist yet | Check the spelling. If it is right, tick “Create missing categories, groups and locations” |
-| … is followed piece by piece. Say which piece this is | Fill in the column `piece` or `serial_number` |
+### “This page doesn't exist”
 
-## Labels and email
+**Cause:** the thing was deleted, or a part of the address is missing.
 
-| Message | What it means |
-| --- | --- |
-| These codes point to 192.168.… | Set a name [before you print](../administration/settings.md#address) |
-| With a QR code it must be at least 14 mm | Phones can't read a smaller one. Turn the code off for a narrower strip |
-| Reports can only go to: … | Your administrator allows only certain domains |
+**What to do:** search for its name. If it is gone, an administrator can look in the [audit log](../administration/audit-log.md) who deleted it.
+
+### “This form has expired”
+
+**Cause:** the page was open for a long time, or you signed out and in again in another tab. The application protects you from forms that others send in your name, and can no longer be sure that this one is yours.
+
+**What to do:** go back, copy long texts out of the form, reload the page, and fill it in again.
+
+### “Something went wrong”
+
+**Cause:** an error in the application. This shouldn't happen.
+
+**What to do:** try once more. If it happens again, tell an administrator **what you did and at what time**.
+
+**For administrators:** the details are in `docker compose logs web --since 1h`. One known cause is a damaged [inventory backup](backup-fails.md#something-went-wrong-while-you-check-a-file). For anything else, please [report it](https://github.com/A7SAB/whats-in-the-box/issues), without names or serial numbers.
+
+### “Confirm it's you”
+
+**Cause:** none, this isn't an error. You are on a phone that stays signed in, and want to do something with greater consequences.
+
+**What to do:** type your password.
+
+## Taking, putting and checking
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| There are only 3 at …, so you can't take 5. | The place has fewer than you want, according to the inventory | Take 3, and the rest elsewhere. Do you see 5? Use [**Check**](../everyday/scanning.md#check-what-is-really-there) first |
+| There are only 0 of “FortiGate 60F #1” at …, so you can't take 1. | It isn't in this box any more, and your page is old | Reload. Its own page says where it is |
+| There is no “ThinkPad T14 #1” in stock to take. | Somebody has it | Ask for it. If it was handed to you, select **I have it now** |
+| Enter how many you are taking. | You typed 0, or nothing | Type a number |
+| Enter a whole number. | A word or a decimal | Type `2`, not `2.5` or “two” |
+| Tick what you are taking first. | Nothing is ticked | Tick it |
+| Choose what it is for. | The reason is missing | Choose one |
+| This date is in the past. | The day when it comes back must be today or later | Correct it, or leave it empty |
+| This can't be undone any more. Use Put instead. | More than ten minutes have passed | Put it back in the normal way |
+| This is already back, or with somebody else. | A colleague was faster | Reload the page |
+| “ThinkPad T14 #3” belongs to Tom Becker, so only they or an inventory manager can do this. | It is a [personal thing](../everyday/my-items.md#things-of-your-own) | Ask Tom |
+| Someone just changed Ethernet cable Cat6, 2 m. Count it again. | Somebody took or put something while you counted. Nothing of your check was saved | Look at the new numbers, and count again |
+| The contents changed while you were counting. Check again. | The same | The same |
+| This place is archived, so nothing can go in or out. | The box isn't used any more | Use another box, or have it restored |
+
+## Adding and editing
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| Serial number … is already recorded for “FortiGate 60F #2”. | Each number exists only once | Search for it. Usually somebody has added the device already |
+| The same serial number is in the list twice. | Scanned twice | Remove one |
+| You entered 3 serial numbers for 2 pieces. | The numbers don't match | Correct one of them |
+| “Cables” is only counted, so it has no serial numbers. | Counted things have none | Clear the field |
+| Serial number is required in “Firewalls”. Enter one for each piece, each on its own line. | The [category](../administration/categories.md#what-people-are-asked-for) asks for it | Fill it in |
+| You can add up to 200 pieces at a time. | | Add them in several rounds |
+| “FortiGate 60F #1” is one piece, so there can only be 1. Add the others as pieces of their own. | A piece is always one | Use **Add more** on the page of the model |
+| Someone else changed this item while you were editing it. | Two people at the same time. Yours wasn't saved | Open it again, and redo your change |
+| There are only 3 at …, so you can't move 9. | Not enough in the place that you move from | Move fewer, or check the box first |
+| Choose two different locations. | From and to are the same | Change one |
+| Sara Haddad still has 1 of this. Record the return before archiving it. | It isn't back yet | Put it back. If it is lost, a manager can [close it](../inventory/who-has-what.md#something-is-lost-or-broken) |
+| Use a JPEG, PNG or WebP image, or a PDF. | Another kind of file | Save it as one of these |
+| This file is too large. The limit is 10 MB. | | Make it smaller |
+
+## Places, categories, groups and users
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| This location already exists. | The same room, cabinet and name. Perhaps archived | Use or restore that one |
+| … still has items in it. Move or archive them first. | You can only archive what is empty | Empty it |
+| … is used by items, so it can't be deleted. | Something was in it once, and the history points to it | Archive it instead |
+| There are boxes, drawers or shelves in this one, so it can't go inside another cabinet. | There are only [three levels](../concepts/locations.md#three-levels) | Move its boxes first |
+| There is already a category with this name. | Capitals make no difference | Use another name |
+| Some items in this category have no serial number, or share one. Correct them first. | You want to require serial numbers | Filter by **Serial number: Missing**, and fill them in |
+| This is the last active administrator. | Nobody could manage the system any more | Make another administrator first |
+| You can't change your own role or permissions. | Nobody can promote themselves | Ask another administrator |
+
+## Import, reports, labels and email
+
+| Message | Cause | What to do |
+| --- | --- | --- |
+| Nothing was imported. Fix these in your file and try again. | At least one row has a problem | See [An import fails](import-fails.md) |
+| Tick at least one item first. | A report of nothing | Tick something, or use **Report on all of these** |
+| Reports can only go to: … | An administrator allows only some domains | Use an address there |
+| Email isn't set up on this server. | | Save the PDF, and attach it yourself |
+
+## Signing in, backups and settings
+
+These have pages of their own: [I can't sign in](cannot-sign-in.md), [A backup or restore fails](backup-fails.md), and [Settings](../administration/settings.md#address).

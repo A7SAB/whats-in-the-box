@@ -19,7 +19,7 @@ tags: [how-to]
 
 **A new action in the audit log**: add it to `ACTIONS` in [audit.log](../code/audit.log.md).
 
-**A new icon**: add the Lucide name to [inventory.icons](../code/inventory.icons.md), then `python manage.py build_assets --icons path/to/lucide-static/icons`. Also list it in [the guide on packs](../../docs/packs.md).
+**A new icon**: add the Lucide name to [inventory.icons](../code/inventory.icons.md), then `python manage.py build_assets --icons path/to/lucide-static/icons`. Also list it in [the guide on packs](../../wiki/reference/pack-format.md).
 
 **A new theme or font**: [core.appearance](../code/core.appearance.md), then `python manage.py build_assets`.
 

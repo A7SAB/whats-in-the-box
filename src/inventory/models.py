@@ -43,7 +43,7 @@ class Pack(models.Model):
 
     slug = models.SlugField(max_length=60, unique=True)
     name = models.CharField(max_length=80)
-    content = models.JSONField(default=dict)  # the cleaned pack, as described in docs/packs.md
+    content = models.JSONField(default=dict)  # the cleaned pack, as described in wiki/reference/pack-format.md
     added_at = models.DateTimeField(default=timezone.now, editable=False)
     added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                  related_name="+", editable=False)

@@ -2,29 +2,39 @@
 
 [Wiki](../README.md) › Everyday use
 
-**My items**, at the top of every page, has everything that is about you.
+**My items** answers a question that most people only ask when they change jobs: what do I still have? You find it at the top of every page.
 
-## Taken, to put back
+## Three lists
 
-What you still have. Select **Put back** when you return it, or **Give to somebody** when you hand it on. See [Taking and putting back](taking-and-putting-back.md).
+![Left: My items, with a laptop to put back, and the button to register something of your own](../../docs/images/manual-my-items-and-item-label.png)
 
-If something is overdue, or has been with you for more than 30 days without a date, the dashboard reminds you.
+| List | What is in it | What you can do |
+| --- | --- | --- |
+| **Taken, to put back** | What you took and haven't returned | **Put back**, **Somewhere else**, **Give to somebody** |
+| **Given by you to others, still out** | What you took for other people, with their names | The same. You are the one who can ask for it |
+| **My own things** | What belongs to you | Open it, or register something new (**4**) |
 
-## Given by you to others, still out
+[Take and return things](taking-and-putting-back.md) explains the three buttons.
 
-What you took for other people. You see their names here, because you gave it to them.
+**Reminders.** When something is past its date, or has been with you for more than 30 days without a date, the dashboard mentions it when you sign in. You don't get an email.
 
-## My own things
+## Things of your own
 
-Things that belong to you, such as a laptop or a tool you bought yourself. Registering them shows that they aren't the company's.
+Do you use your own keyboard or tool at work? You can register it. Then nobody takes it for the property of the organisation, and it can have a label with your name.
 
-1. Select **Register something of mine**.
-2. Fill in the form as for [any other item](../inventory/adding-items.md). “Owned by” is already set to **Me**.
-3. If you like, select **Print a label** beside it. It can say who it belongs to.
+1. On **My items**, select **Register something of mine**.
+2. Fill in the form as for [any other item](../inventory/adding-items.md). **Owned by** is already set to **Me**.
+3. Select **Add item**.
+4. If you like, select **Print a label** beside it. Tick the owner under **Print on the label** to show your name.
 
-You need an account that may add items, so not View Only.
+This needs the permission “Add items”, so View Only accounts can't do it.
 
-- Personal things don't count as the company's stock.
-- Only you or an inventory manager can take, change or delete them.
-- Anybody who is signed in can see whose they are. The page behind a label doesn't say so without an account.
-- You can only say that something is yours **while you register it**. For something that is already in the inventory, ask an inventory manager to change the owner.
+**What is different about personal things**
+
+- They don't count as stock. The total of a model doesn't include them.
+- Only you, or an inventory manager, can take, change, move or delete them. A colleague who tries sees ““ThinkPad T14 #3” belongs to Tom Becker, so only they or an inventory manager can do this.”
+- Everybody who is signed in can see whose they are. That is their purpose.
+- Somebody who scans the label without an account doesn't see an owner on the page.
+
+> [!NOTE]
+> You can say that something is yours **only while you register it**. Otherwise anybody could turn a laptop of the organisation into their own with one click. If something was registered wrongly, ask an inventory manager to change **Owned by**.

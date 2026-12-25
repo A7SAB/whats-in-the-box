@@ -1,57 +1,96 @@
 # Import and export
 
-[Wiki](../README.md) › Running the inventory
+[Wiki](../README.md) › Manage the inventory
 
-Bring in an Excel sheet, or take your list to Excel.
+Most inventories start in Excel. You can bring that list in, instead of typing everything again. You can also take the inventory out, change a hundred rows in Excel, and bring them back.
 
-## Import
+The files are in the format CSV, a plain table that every spreadsheet program can read and write.
 
-**Who can do this:** accounts with the permission “Import from CSV”, such as Standard Users.
+**You need** “Import from CSV” or “Make reports and export to CSV”. All roles have both, except View Only.
 
-1. Open the catalogue and select **Import**.
-2. **Download the template**, and put your data in its columns.
-3. In Excel, choose Save As and pick **CSV UTF-8**.
-4. Choose the file and select **Check the file**. Nothing changes yet. You see every problem with its row number, or how many items would be added and changed.
-5. When there are no problems, choose the file again and select **Import**.
+## Import a list
 
-**It is all or nothing.** If one row has a problem, nothing is imported.
+```mermaid
+flowchart TD
+  A["Download the template"] --> B["Fill it in Excel, and<br/>save as CSV UTF-8"]
+  B --> C["Choose the file, and<br/>select <b>Check the file</b>"]
+  C --> D{"Problems?"}
+  D -- "Yes: a list with row numbers" --> E["Correct them in Excel"]
+  E --> C
+  D -- "No" --> F["Choose the file again,<br/>and select <b>Import</b>"]
+  F --> G["Everything is added<br/>in one step"]
+```
 
-Tick **Create missing categories, groups and locations** if they aren't there yet. Check the spelling first: “Shelf A2” and “Shelf A-2” become two shelves.
+1. Open the catalogue, and select **Import**.
+2. Select **Download the template**, and open it in Excel.
+3. Put your list in its columns. Only `name`, `category`, `quantity` and `room` must be filled in.
+4. In Excel, choose **Save As**, and pick **CSV UTF-8**.
+5. Back in the inventory, choose the file and select **Check the file**. Nothing is imported yet.
+6. Correct what it finds, and check again.
+7. When there are no more problems, **choose the file once more**, and select **Import**.
 
-## The columns
+**Nothing is ever half imported.** If one row of a thousand has a problem, none is imported. You never have to find out which rows are in already.
 
-Only `name`, `category`, `quantity` and `room` must be filled in.
+### Example
 
-| Column | What goes in |
+Two firewalls, and cables in two boxes:
+
+| name | category | quantity | room | cabinet | spot | serial_number |
+| --- | --- | ---: | --- | --- | --- | --- |
+| FortiGate 60F | Firewalls | 1 | Equipment room | Cabinet A | Box A-02 | FGT60F-EXAMPLE-01 |
+| FortiGate 60F | Firewalls | 1 | Equipment room | Cabinet B | Box B-01 | FGT60F-EXAMPLE-02 |
+| Ethernet cable Cat6, 2 m | Cables | 20 | Equipment room | Cabinet A | Box A-02 | |
+| Ethernet cable Cat6, 2 m | Cables | 12 | Equipment room | Cabinet B | Box B-03 | |
+
+- **Each piece has its own row**, with a serial number or a piece number.
+- **An amount has one row for each place.**
+- Rows with the same name, category, brand and numbers become one model.
+
+[CSV columns](../reference/csv.md) describes each column.
+
+### Create what doesn't exist yet
+
+Tick **Create missing categories, groups and locations** if the file has new ones. Otherwise each unknown name is a problem.
+
+> [!WARNING]
+> Check the spelling before you tick this. “Box A-02” and “Box A02” become two boxes. Import once **without** the tick and only check the file: the list of problems then shows every name that the inventory doesn't know.
+
+> [!NOTE]
+> A category that is created by an import is **only counted**, even if its rows have serial numbers. Those rows do become pieces, but a colleague who adds the next one gets an amount. So create categories for devices [before the import](../administration/categories.md), or correct **How things are followed** straight after it.
+
+### What happens to things that exist already?
+
+> [!WARNING]
+> **The quantity in the file replaces the quantity at that place. It isn't added.** If Box A-02 has 20 cables and the file says 5, there are 5 afterwards.
+
+That makes it possible to export, correct and import again as often as you like. A column that you leave empty changes nothing, and things that aren't in the file stay as they are. An import never deletes anything.
+
+## When an import is refused
+
+![The import page after a check, with a list of problems and their row numbers](../../docs/images/manual-import-problems.png)
+
+The heading says “Nothing was imported. Fix these in your file and try again.” (**1**) Below it is each problem, with the number of its row (**2**). Row 1 is the row with the column names, so the numbers are the same as in Excel.
+
+The three most common:
+
+| Message | What to do |
 | --- | --- |
-| `name` | The name of the model |
-| `category` | One category |
-| `groups` | One or more, with a bar between them: `Head office \| Spares` |
-| `description` | About the model |
-| `quantity` | A whole number |
-| `unit` | Such as pcs, boxes or metres |
-| `room`, `cabinet`, `spot` | The place, from large to small |
-| `manufacturer` | The brand |
-| `model_number`, `part_number` | |
-| `piece` | The number of the piece: 1, 2, 3 |
-| `serial_number` | |
-| `low_stock_at` | Warn at this total or below |
-| `notes` | |
-| `piece_description` | About this one piece |
-| `extra` | Extra details of the category: `Warranty until: 2027-01-31 \| Size: L` |
-| `owner` | A username or a name, for personal things only. Empty for the company's |
+| “This is an Excel workbook. In Excel, choose Save As and pick “CSV UTF-8”.” | You chose the `.xlsx` file. Save it as CSV, and choose that file |
+| “Missing columns: category, room. Download the template to see the expected layout.” | The first row must have the names of the columns, exactly as in the template |
+| “Row 2: Category “Video” doesn't exist yet. Create it first, or import with “create missing” turned on.” | Correct the spelling, or tick the box |
 
-## How rows are read
-
-- Rows with the same category, name, brand, model number and part number are one model.
-- A row with a `piece` or a `serial_number` is **one piece**. Any other row is **an amount** in one place.
-- If something is in two places, give it two rows.
-- **If it already exists, its quantity at that place is replaced, not added.** So you can import a corrected file again. Columns that you leave empty change nothing.
-
-A file can have 20,000 rows and be 5 MB. Files that were exported by version 1.3 still work.
+[An import fails](../problems/import-fails.md) explains all the others.
 
 ## Export
 
-Filter the catalogue as you like and select **Export**. You get exactly what it shows, in the same columns as the import. You can change it in Excel and import it again.
+1. In the catalogue, filter until you see what you want. Without a filter, you get everything.
+2. Select **Export**.
 
-An export has names and serial numbers in it, so be careful where you keep it. It isn't a backup: photos, files and history aren't in it. See [Backups](../administration/backups.md).
+You get a CSV file with the same columns as the import.
+
+**Change many things at once.** Export, correct the brand in 80 rows in Excel, save as CSV UTF-8, and import the file. Keep the column `piece`, because it says which piece each row is.
+
+> [!WARNING]
+> An export has serial numbers, and the names of owners. Treat the file as carefully as the inventory. It also **isn't a backup**: photos, files, history and accounts aren't in it. See [Backups](../administration/backups.md).
+
+If a text starts with `=`, `+`, `-` or `@`, the export puts an apostrophe in front of it. Otherwise Excel would treat it as a formula, and a manipulated name could do harm on your computer. When you import the file again, the apostrophe is removed.

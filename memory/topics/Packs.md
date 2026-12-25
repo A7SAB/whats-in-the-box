@@ -5,7 +5,7 @@ tags: [topic/inventory]
 
 # Packs
 
-A pack is a file with ready-made lists and logos: categories, groups, locations and models. JSON, or a zip with pictures. The format is in [the guide on packs](../../docs/packs.md), and eight come with the application: [Ready-made packs](../code/Ready-made%20packs.md).
+A pack is a file with ready-made lists and logos: categories, groups, locations and models. JSON, or a zip with pictures. The format is in [the guide on packs](../../wiki/reference/pack-format.md), and eight come with the application: [Ready-made packs](../code/Ready-made%20packs.md).
 
 [inventory.packs](../code/inventory.packs.md) works in three steps, and knows nothing about pages:
 

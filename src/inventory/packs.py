@@ -1,6 +1,6 @@
 """Packs: logos for categories, and ready-made lists of categories, groups, models and places.
 
-A pack is a JSON file, or a zip with that file as pack.json and its pictures. docs/packs.md
+A pack is a JSON file, or a zip with that file as pack.json and its pictures. wiki/reference/pack-format.md
 describes the format. Reading one checks all of it, so what is stored is always usable.
 Adding a pack stores it; nothing in the inventory changes until somebody picks what to
 take over from it, and that only adds what isn't there yet. Packs hold data, never code.

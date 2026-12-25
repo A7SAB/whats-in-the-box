@@ -1,48 +1,88 @@
-# Signing in
+# Sign in
 
 [Wiki](../README.md) › Everyday use
 
-You need an account to change anything. To look in a box by [scanning its label](scanning.md) you usually don't.
+You need an account to change anything, because the inventory records who did what. This page covers the first sign-in, a phone that stays signed in, and a second step that protects your account.
 
-## The first time
+You don't need an account to look inside a box by [scanning its label](scanning.md), unless your administrator turned that off.
 
-1. Open the address you were given.
-2. Enter your username or email, and the temporary password from your administrator.
-3. Choose your own password: at least 12 characters. A few unrelated words work well. It can't be built around your username, or be only numbers.
+## Sign in for the first time
+
+Your administrator gives you three things: an address such as `https://inventory.example.com`, a username, and a temporary password.
+
+1. Connect to the network of your organisation, and open the address in a browser.
+2. Type your username and the temporary password, and select **Sign in**. If your account has an email address, you can type that instead of the username.
+3. The page says “Your password is temporary. Choose your own to continue.” Type the temporary password once more, and then your new password twice.
+4. Save. The dashboard opens.
+
+### What makes a good password
+
+It needs at least 12 characters. Four unrelated words, such as *copper ladder moon nine*, are long, hard to guess and easy to remember.
+
+| You try | The application says | Why |
+| --- | --- | --- |
+| `summer24` | “This password is too short. It must contain at least 12 characters.” | Short passwords can be guessed by trying them all |
+| `sarahaddad2026`, as the user `sarahaddad` | “The password is mostly your username. Choose something else.” | Your username is the first thing people try |
+| Only digits | It is refused | The number of possibilities is too small |
+
+Your old password stays valid until a new one is accepted.
 
 ## Stay signed in on your own phone
 
-Tick **Keep me signed in on this phone or computer** when you sign in. Scanning then opens straight away, normally for 30 days.
+If you scan often, you don't want to type a password each time. When you sign in on **your own** phone, tick **Keep me signed in on this phone or computer**.
 
-- On such a phone you can search, put, take and check, and with the right account also add items, change quantities and print labels. Anything else, such as editing or exporting, asks for your password once more.
-- **Don't tick it on a shared computer.**
-- If you don't see this choice, your administrator has turned it off.
+Scanning then opens the box straight away, normally for 30 days. After that you sign in once more. On such a phone you can search, put, take and check. If your account allows it, you can also add items, change quantities and print labels.
 
-Without it, you are signed out after a while without activity (normally 30 minutes), and after 12 hours at most.
+For anything with greater consequences, such as deleting something or exporting the list, the application shows “Confirm it's you” and asks for your password. So a lost phone can't do the most harm.
 
-## Your account
+> [!WARNING]
+> Don't tick it on a computer that others use too. Everything they do would be recorded under your name.
 
-Open the menu with your initials, at the top right:
+**You don't see this choice?** Your administrator has turned it off.
+
+**You lost the phone?** On another device, open the menu with your initials at the top right, select **Your devices**, and remove the phone. It is signed out at once. An administrator can do this for you as well.
+
+You can have up to 10 such devices. When you add another, the one that you haven't used for the longest time is removed.
+
+## When you are signed out
+
+Without a remembered phone, a session ends:
+
+- after 30 minutes without activity. Your administrator can set this to between 5 minutes and 8 hours
+- after 12 hours, even if you were busy the whole time
+- when somebody changes your password, or deactivates your account
+
+After you sign in again, you return to the page you wanted. What you had typed in a form but not saved is lost.
+
+## Turn on two-step sign-in
+
+With two-step sign-in, a password alone isn't enough. You also type a six-digit code from an app on your phone. Somebody who has seen your password then still can't get in.
+
+1. Install an authenticator app on your phone. Any app that shows six-digit codes works.
+2. In the inventory, open the menu with your initials and select **Two-step sign-in**.
+3. Scan the picture with the authenticator app. It starts to show codes.
+4. Type the current code, and select **Turn on**.
+5. **Print the recovery codes, or write them down.** Each one replaces the phone once.
+
+> [!CAUTION]
+> The recovery codes are shown only this one time. If you lose your phone and have no codes, you can't sign in by yourself any more, and an administrator has to turn off two-step sign-in for you. Don't keep the codes on the same phone.
+
+**“That code doesn't match. Check that the clock on your phone is right.”** The codes depend on the time and change every 30 seconds. Set the clock of your phone to automatic, wait for a new code, and try again. Nothing is turned on until a code matches.
+
+Your administrator may require this for accounts with administrative access. You then see “Accounts with administrative access must set this up before continuing.”, and can't go on without it.
+
+## The menu with your initials
 
 | Choice | What it is for |
 | --- | --- |
-| Theme and font | [How the pages look](theme-and-font.md) |
-| Change password | You need your current one |
-| Two-step sign-in | See below |
-| Your devices | Where you stay signed in. Remove a phone that you lost or no longer use |
-| Sign out | Ends this session |
+| **Theme and font** | [How the pages look to you](theme-and-font.md) |
+| **Change password** | You need your current one. Your other sessions and remembered devices are signed out |
+| **Two-step sign-in** | Turn it on or off |
+| **Your devices** | The phones and computers on which you stay signed in |
+| **Sign out** | End this session |
 
-## Two-step sign-in
+## If it doesn't work
 
-After your password you also type a code from an app on your phone. Somebody who knows your password then still can't get in.
+The most common message is “The username or password is wrong.” It is deliberately the same for a wrong name, a wrong password and a deactivated account, so that a stranger can't find out which names exist.
 
-1. Install an authenticator app on your phone. Any app that shows 6-digit codes will do.
-2. Open the menu with your initials, and select **Two-step sign-in**.
-3. Scan the picture with the app, type the code that it shows, and select **Turn on**.
-4. **Print or write down the recovery codes.** They are shown only this once. Each one lets you sign in once without your phone.
-
-Some administrators require this for accounts with administrative access. You then set it up before you can continue.
-
-## See also
-
-[I can't sign in](../problems/cannot-sign-in.md) · [Scanning a label](scanning.md)
+[I can't sign in](../problems/cannot-sign-in.md) goes through all the causes, including “Too many attempts”.
