@@ -28,7 +28,6 @@ from .models import (
     Template,
     Variant,
 )
-from .uploads import clean_upload
 
 # What can be locked, with the name that people see.
 PARTS = {"tracking": "How to keep track", "comes_back": "Comes back", "alert": "Low alert", "conditions": "Condition labels",
@@ -197,7 +196,8 @@ def in_words(setup):
         "condition labels": [c["name"] + ("" if c["meaning"] == "fine" else f" ({c['meaning']})")
                              + (", stops taking" if c["stops"] else "") + ("" if c["counts"] else ", not counted")
                              for c in setup["conditions"]],
-        "attributes": [f"{a['label']} ({a['kind']}, {a['level']}{', required' if a['required'] else ''})"
+        "attributes": [f"{a['label']} ({a['kind']}, {a['level']}{', required' if a['required'] else ''}"
+                       + (f", warns {a['warn_days']} days before" if a["warn_days"] is not None else "") + ")"
                        for a in setup["attributes"]],
         "batches": setup["batches"], "warn before expiry": setup["expiry_days"], "check every (days)": setup["check_days"],
         "locked": [PARTS[name] for name in setup["locks"]]}
@@ -593,7 +593,7 @@ def _save_template(actor, template, image, remove_image, expected_version, value
     if not created and expected_version is not None and template.version != expected_version:
         raise ValidationError("Someone else changed this template while you were editing it. "
                               "Open it again to see their changes, then redo yours.", code="conflict")
-    before = {} if created else _template_words(template)
+    before, old_setup = {} if created else _template_words(template), None if created else clean_setup(template.setup)
     for name, value in values.items():
         if name not in ("name", "category", "details", "setup"):
             raise ValueError(name)
@@ -604,13 +604,15 @@ def _save_template(actor, template, image, remove_image, expected_version, value
             str(template.category or "") or None)):
         raise ValidationError({"name": "There is already a template with this name in this category."})
     changes = diff(before, _template_words(template))
+    if not created and not changes and template.setup != old_setup:  # such as a choice, which the words leave out
+        changes["other settings"] = [None, "changed"]
     if image or (remove_image and template.image):
         changes["picture"] = ["yes" if template.image else "no", "yes" if image else "no"]
         if template.image:
             services.delete_files_after_commit([(template.image.storage, template.image.name)])
         template.image = ""
         if image:
-            template.image.save("picture", clean_upload(image)[0], save=False)
+            template.image.save("picture", services._product_picture(image), save=False)
     if created or changes:
         template.updated_by = actor.user
         template.version += 0 if created else 1
@@ -624,15 +626,16 @@ def _save_template(actor, template, image, remove_image, expected_version, value
 
 
 @transaction.atomic
-def clone_template(actor, template, name=""):
+def clone_template(actor, template, name="", *, image=None, remove_image=False, **changes):
+    """A copy, with `changes` to its category, details or setup. The original stays as it is."""
     actor.require("templates.manage")
-    name, n = name.strip() or f"{template.name} (copy)", 2
-    start = name
-    while Template.objects.active().filter(name__iexact=name, category=template.category).exists():
+    values = {"category": template.category, "details": template.details, "setup": template.setup, **changes}
+    name, n = name.strip() or f"{template.name[:145]} (copy)", 2
+    start = name[:150]
+    while Template.objects.active().filter(name__iexact=name, category=values["category"]).exists():
         name, n = f"{start} {n}", n + 1
-    copy = _save_template(actor, None, None, False, None, {
-        "name": name, "category": template.category, "details": template.details, "setup": template.setup})
-    if template.image:
+    copy = _save_template(actor, None, image, False, None, {**values, "name": name})
+    if template.image and not image and not remove_image:
         with template.image.open("rb") as stream:
             copy.image.save("picture", ContentFile(stream.read()))
     return copy

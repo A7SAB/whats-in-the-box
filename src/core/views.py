@@ -130,6 +130,7 @@ ADMIN_PAGES = [  # capability, url name, icon, label
     ("users.manage", "users", "users", "Users"),
     ("roles.manage", "roles", "shield-check", "Roles"),
     ("catalogue.manage", "categories", "layers", "Categories"),
+    ("templates.manage", "templates", "shapes", "Templates"),
     ("catalogue.manage", "groups", "tag", "Groups"),
     ("locations.manage", "locations", "map-pin", "Locations"),
     ("catalogue.manage", "packs", "blocks", "Packs"),

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Settings of {{ product.name }}{% endblock %}
+{% block content %}<div class="narrow"><h1 dir="auto">Settings of {{ product.name }}</h1>
+<p>Only for this model{% if product.template %}. It was made with the template “<bdi>{{ product.template }}</bdi>”, which stays as it is{% endif %}.</p>
+{% if problems %}<div class="notices" role="alert">{% for problem in problems %}<p class="notice notice-error">{% icon "circle-alert" %}<span>{{ problem }}</span></p>{% endfor %}</div>{% endif %}
+<form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="version" value="{{ version }}">
+{% include "inventory/setup_fields.html" %}
+<div class="actions"><button class="btn btn-primary">Save settings</button><a class="btn btn-link" href="{% url 'model' product.pk %}">Cancel</a></div>
+{% if caps|can:"items.add" %}<div class="setup-details"><p class="field-help">Do you add more things like this? A template fills in these settings for you.</p>
+<button class="btn btn-outline-primary" name="template" value="1">{% icon "shapes" %} Save these settings as a template</button></div>{% endif %}
+</form></div>{% endblock %}

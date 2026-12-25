@@ -93,6 +93,48 @@ document.querySelectorAll("[data-shown-with]").forEach((part) => {
   show();
 });
 
+// The editor for settings: what doesn't matter for a choice is hidden, and rows are added, moved and
+// removed right here. Without this script everything is visible, and the server does it with the same buttons.
+document.querySelectorAll("[data-setup]").forEach((editor) => {
+  const form = editor.closest("form");
+  function showParts() {
+    editor.querySelectorAll("[data-when]").forEach((part) => {
+      const [, name, not, values] = part.dataset.when.match(/^(.+?)(!?)=(.*)$/);
+      const control = form.elements[name];
+      const value = control.type === "checkbox" ? (control.checked ? "on" : "") : control.value;
+      part.hidden = values.split("|").includes(value) === Boolean(not);
+    });
+  }
+  form.addEventListener("change", showParts);
+  editor.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-do]");
+    if (!button) return;
+    event.preventDefault();
+    const row = button.closest(".setup-row");
+    const list = button.closest("[data-setup-list]");
+    const rows = list.querySelector(".setup-rows");
+    const add = list.querySelector("[data-do=add]");
+    if (button.dataset.do === "add") {
+      const used = [...rows.querySelectorAll("[data-number]")].map((input) => Number(input.value));
+      const holder = document.createElement("ul");
+      holder.innerHTML = list.querySelector("template").innerHTML.replaceAll("__row__", Math.max(-1, ...used) + 1);
+      const fresh = holder.firstElementChild;
+      rows.append(fresh);
+      showParts();
+      fresh.querySelector("input:not([type=hidden])").focus();
+    } else if (button.dataset.do === "remove") {
+      row.remove();
+      add.focus();
+    } else {
+      const other = button.dataset.do === "up" ? row.previousElementSibling : row.nextElementSibling;
+      if (other && button.dataset.do === "up") other.before(row);
+      if (other && button.dataset.do === "down") other.after(row);
+      button.focus();
+    }
+  });
+  showParts();
+});
+
 // The item form asks for what the chosen category and model need. Without this script
 // every field is simply visible, and the server applies the same rules.
 document.querySelectorAll("form[data-item-form]").forEach((form) => {

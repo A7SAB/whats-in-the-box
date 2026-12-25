@@ -1,0 +1,4 @@
+<li class="setup-row"><input type="hidden" name="{{ row.order_name }}" value="{{ row.number }}" data-number>{{ row.id }}
+<div class="grid-2">{% field row.name %}{% field row.meaning %}</div>
+<div data-when="{{ row.meaning.html_name }}!=none">{% field row.counts %}</div>{% field row.stops %}
+{% include "inventory/setup_tools.html" with name=row.name.value|default:"this label" %}</li>

@@ -359,6 +359,33 @@ details > summary { cursor: pointer; }
 .under-check { margin: -.7rem 0 1.1rem 1.75rem; }
 .own-row { grid-template-columns: minmax(0, 1fr) 7rem auto auto !important; }
 
+/* The editor for settings: one row for each condition label or attribute. */
+.setup-part { border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: 1rem; }
+.setup-part > .more { margin-bottom: 0; }
+.setup-part > .more > summary { flex-wrap: wrap; overflow-wrap: anywhere; }
+.setup-choice { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem 0; }
+.setup-rows { list-style: none; margin: 0 0 .9rem; padding: 0; }
+.setup-row { border-left: 4px solid var(--beam); background: var(--sunken); border-radius: var(--radius); padding: .9rem 1rem .5rem; margin-bottom: .75rem; }
+.setup-row .field { margin-bottom: .8rem; }
+.setup-row .more { margin-bottom: .3rem; }
+.setup-part .field-help + :is(.setup-locked, .field, [data-setup-list]) { margin-top: .8rem; }
+.setup-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 .75rem; }
+.setup-tools .link-button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 2.1rem; }
+.setup-locked { display: flex; gap: .5rem; margin: 0 0 .8rem; color: var(--muted); font-size: .925rem; }
+.setup-locked .icon { margin-top: .2em; }
+.setup-part :disabled { opacity: .75; cursor: not-allowed; }
+.setup-details { border-top: 1px solid var(--line); padding-top: 1rem; }
+@media (pointer: coarse) { .setup-tools .link-button { min-width: 44px; } .setup-choice { min-height: 44px; align-items: center; } .setup-choice input { margin: 0; } }
+
+.with-chip { display: flex; align-items: center; gap: .6rem; overflow-wrap: anywhere; }
+.with-chip > span:last-child { min-width: 0; }
+.template-list { list-style: none; margin: 0 0 1.75rem; padding: 0; border-top: 1px solid var(--line); }
+.template-list li { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; padding: var(--row) 0; border-bottom: 1px solid var(--line); }
+.template-about { display: flex; gap: .75rem; flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
+.template-about > div { min-width: 0; }
+.template-about p { margin: 0; font-size: .925rem; }
+.template-list .row-actions { flex-wrap: wrap; }
+
 /* Ticking items, and the bar that says what to do with them */
 .cell-pick { width: 2.75rem; padding-right: 0 !important; }
 .cell-pick label { display: grid; place-items: center; min-height: 2.5rem; }
