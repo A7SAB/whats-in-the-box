@@ -1,0 +1,33 @@
+name: Website
+# The pages in wiki/ as a website. Built for every pull request that touches it, published from main only.
+on:
+  push:
+    branches: [main]
+    paths: [wiki/**, website/**, docs/images/**, .github/workflows/website.yml]
+  pull_request:
+    paths: [wiki/**, website/**, docs/images/**, .github/workflows/website.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install --require-hashes -r website/requirements.txt
+      - run: python website/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: website/build/site}
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    concurrency: {group: pages, cancel-in-progress: false}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

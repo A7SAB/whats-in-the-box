@@ -1,0 +1,21 @@
+/* The colours and the font of the application, on the website of the wiki. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url("barlow-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url("barlow-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url("barlow-latin-700-normal.woff2") format("woff2")}
+:root,[data-md-color-primary]{--md-text-font:Barlow;--md-primary-fg-color:#1a478a;--md-primary-bg-color:#fff;--md-primary-bg-color--light:#ffffffb3}
+[data-md-color-scheme=default]{--md-default-fg-color:#132033;--md-typeset-color:#132033;--md-typeset-a-color:#1a478a;--md-accent-fg-color:#c2470a}
+[data-md-color-scheme=slate][data-md-color-primary]{--md-default-bg-color:#0f1823;--md-primary-fg-color:#16365f;--md-typeset-a-color:#8fbcf6;--md-accent-fg-color:#ffb066}
+
+/* The bar at the top is blue, as in the application. */
+.md-header{background:var(--md-primary-fg-color);color:#fff}
+.md-typeset{font-size:.85rem}
+.md-typeset h1{color:var(--md-typeset-color);font-weight:700}
+.md-typeset h2,.md-typeset h3{font-weight:600}
+.md-typeset img{border-radius:6px}
+.md-typeset :not(pre)>code{white-space:normal;overflow-wrap:anywhere}
+
+/* Tables use the whole width, and stay inside a phone. */
+.md-typeset__table{display:block;padding:0}
+.md-typeset table:not([class]){display:table;width:100%;font-size:.8rem}
+.md-typeset table:not([class]) :is(th,td){min-width:0;padding:.6em .8em}
+.md-typeset img[src$="how-it-fits.svg"]{display:block;width:100%;max-width:26rem}

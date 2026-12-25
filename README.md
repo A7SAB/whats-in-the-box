@@ -89,7 +89,7 @@ The folder, containers and data volumes are still called `branch-inventory`, the
 
 ## Guides
 
-**Using it and looking after it: the [wiki](wiki/README.md).** Short pages for everyday use, running the inventory, administration, and when something goes wrong.
+**Using it and looking after it: the [wiki](wiki/README.md).** Short pages for everyday use, running the inventory, administration, and when something goes wrong. The same pages are on a [website](https://a7sab.github.io/whats-in-the-box/), with a menu and a search.
 
 For whoever installs it or works on it:
 

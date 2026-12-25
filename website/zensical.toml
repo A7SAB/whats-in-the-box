@@ -1,0 +1,53 @@
+# The look and the options of the website. build.py fills in the menu from wiki/README.md.
+[project]
+site_name = "What's in the Box"
+site_url = "https://a7sab.github.io/whats-in-the-box/"
+site_description = "The guide for everyone who uses the What's in the Box inventory or looks after it."
+docs_dir = "pages"
+site_dir = "site"
+nav = []
+extra_css = ["theme/website.css"]
+
+[project.theme]
+language = "en"
+logo = "theme/logo.svg"
+favicon = "theme/favicon.svg"
+# No fonts, scripts or anything else from other servers. website.css brings its own font.
+font = false
+features = [
+  "navigation.footer",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Follow the device"
+
+# A plain link at the bottom. With repo_url, every visitor's browser would ask GitHub for numbers.
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/A7SAB/whats-in-the-box"
+name = "The project on GitHub"
+
+[project.markdown_extensions]
+attr_list = {}
+tables = {}
+toc.permalink = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.superfences = {}

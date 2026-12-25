@@ -32,28 +32,28 @@ Open **Roles** and choose the role. This changes it for everyone who has it. For
 
 ## All permissions
 
-Everybody who is signed in can look and search. The rest needs a permission:
+Everybody who is signed in can look and search. The rest needs a permission. View Only has none of these, and Administrator has all of them.
 
-| Permission | View Only | Standard | Manager | Administrator |
-| --- | :-: | :-: | :-: | :-: |
-| Put, take and check by scanning a QR label | | ✓ | ✓ | ✓ |
-| Add items | | ✓ | ✓ | ✓ |
-| Edit item details, photos and files | | ✓ | ✓ | ✓ |
-| Change quantities and move stock | | ✓ | ✓ | ✓ |
-| Archive and delete items | | ✓ | ✓ | ✓ |
-| Import from CSV | | ✓ | ✓ | ✓ |
-| Make reports and export to CSV | | ✓ | ✓ | ✓ |
-| Send reports by email | | ✓ | ✓ | ✓ |
-| Print labels | | ✓ | ✓ | ✓ |
-| Manage categories and groups | | ✓ | ✓ | ✓ |
-| Manage locations | | ✓ | ✓ | ✓ |
-| See who has what, and what was given out | | | ✓ | ✓ |
-| Change owners, manage personal items, and close taken-out entries | | | ✓ | ✓ |
-| View the audit log | | | ✓ | ✓ |
-| Create, edit and deactivate users | | | | ✓ |
-| Manage roles and grant extra permissions | | | | ✓ |
-| Create and download backups | | | | ✓ |
-| Change settings | | | | ✓ |
+| Permission | Standard | Manager |
+| --- | :-: | :-: |
+| Put, take and check by scanning a QR label | ✓ | ✓ |
+| Add items | ✓ | ✓ |
+| Edit item details, photos and files | ✓ | ✓ |
+| Change quantities and move stock | ✓ | ✓ |
+| Archive and delete items | ✓ | ✓ |
+| Import from CSV | ✓ | ✓ |
+| Make reports and export to CSV | ✓ | ✓ |
+| Send reports by email | ✓ | ✓ |
+| Print labels | ✓ | ✓ |
+| Manage categories and groups | ✓ | ✓ |
+| Manage locations | ✓ | ✓ |
+| See who has what, and what was given out | | ✓ |
+| Change owners, manage personal items, and close taken-out entries | | ✓ |
+| View the audit log | | ✓ |
+| Create, edit and deactivate users | | |
+| Manage roles and grant extra permissions | | |
+| Create and download backups | | |
+| Change settings | | |
 
 This is how it is after the installation. You can change every role except Administrator, which always has everything.
 
