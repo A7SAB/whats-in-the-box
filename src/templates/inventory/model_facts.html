@@ -2,4 +2,6 @@
     {% if product.model_number %}<dt>Model number</dt><dd>{{ product.model_number }}</dd>{% endif %}
     {% if product.part_number %}<dt>Part number</dt><dd>{{ product.part_number }}</dd>{% endif %}
     {% if product.usual_location %}<dt>Usual location</dt><dd dir="auto">{{ product.usual_location }}</dd>{% endif %}
-    {% if product.low_stock_at is not None %}<dt>Warns at</dt><dd>{{ product.low_stock_at|commas }} {{ product.unit }}</dd>{% endif %}
+    {% for a in attributes %}<dt dir="auto">{{ a.label }}</dt><dd dir="auto">{{ a.shown }}</dd>{% endfor %}
+    {% if not product.alert_on %}<dt>Low alert</dt><dd>Off</dd>{% elif product.low_stock_at is not None %}<dt>Warns at</dt><dd>{{ product.low_stock_at|commas }} {{ product.unit }}{% if product.alert_scope == "version" %} of each version{% elif product.alert_place %} in <span dir="auto">{{ product.alert_place }}</span>{% endif %}</dd>{% endif %}
+    {% if product.template %}<dt>Made from the template</dt><dd dir="auto">{{ product.template }}</dd>{% endif %}

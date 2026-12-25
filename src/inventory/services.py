@@ -848,10 +848,10 @@ def move_stock(actor, item, source, target, quantity, note=""):
     here, there = before.get(source, 0), before.get(target, 0)
     if quantity > here:
         raise ValidationError(f"There are only {here} at {source}, so you can't move {quantity}.")
-    _write_stock(item, [(source, here - quantity), (target, _quantity(there + quantity))])
+    after = 1 if item.product.by_label and not item.is_piece else _quantity(there + quantity)
+    _write_stock(item, [(source, here - quantity), (target, after)])
     _touch(actor, item)
-    record(actor, "item.moved", item, {str(source): [here, here - quantity],
-                                       str(target): [there, there + quantity]}, note=note)
+    record(actor, "item.moved", item, {str(source): [here, here - quantity], str(target): [there, after]}, note=note)
 
 
 @transaction.atomic
@@ -1200,6 +1200,32 @@ def put_in(actor, location, item, quantity):
             give_back(actor, loan, location, back)
             quantity -= back
     return _adjust(actor, item, location, quantity, "", "item.put") if quantity else None
+
+
+@transaction.atomic
+def label_at(actor, location, item, key):
+    """Seen in this place: how something is now that nobody counts. “None” is only about this place."""
+    location = _open_place(actor, location)
+    item = _lock(item)
+    label = item.product.condition(key)
+    if label is None or not item.product.by_label or item.is_piece:
+        raise ValidationError("Choose one of the condition labels.")
+    if item.is_archived:
+        raise ValidationError("This item is archived. Restore it first.")
+    _check_owner(actor, item)
+    before, gone = _stock_of(item), label["meaning"] == "none"
+    if gone and any(quantity for place, quantity in before.items() if place != location):
+        if before.get(location):
+            _write_stock(item, [(location, 0)])
+            _touch(None, item)
+            record(actor, "item.quantity", item, {str(location): [1, 0]}, note="There is still some in another place")
+        return item
+    if not gone and not before.get(location):
+        _write_stock(item, [(location, 1)])
+        _check_single(item)
+        _touch(None, item)
+        record(actor, "item.put", item, {str(location): [before.get(location), 1]})
+    return set_condition(actor, item, key, location=location)
 
 
 def _bring(actor, location, item):

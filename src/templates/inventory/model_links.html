@@ -1,0 +1,2 @@
+{# Where the way to keep track of a model is changed. Part of the item page too, when that is the only one. #}
+{% url 'model_setup' product.pk as setup_url %}{% if caps|can:"items.edit" %}<p class="actions">{% if setup_url %}<a class="btn btn-outline-primary" href="{{ setup_url }}">{% icon "cog" %} Settings of this model</a>{% endif %}{% if caps|can:"items.delete" and not splits %}<a class="btn btn-link" href="{% url 'model_combine' product.pk %}">Combine similar models</a>{% endif %}</p>{% endif %}

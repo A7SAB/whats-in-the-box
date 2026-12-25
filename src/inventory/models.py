@@ -440,6 +440,11 @@ class Product(models.Model):
         """The key of the first condition with this meaning, or nothing."""
         return next((c["id"] for c in self.conditions if c["meaning"] == meaning), "")
 
+    @property
+    def none_text(self):
+        """What to say when there is none of it: its own label for that, if it has one."""
+        return next((c["name"] for c in self.conditions if c["meaning"] == "none"), "We don't have this")
+
 
 class ProductAttribute(models.Model):
     """An attribute that one model uses."""

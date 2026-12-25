@@ -553,3 +553,29 @@ a.group-chip:hover { border-color: var(--accent); color: var(--accent); }
 .amount-field input { max-width: 8rem; }
 .bin-pick { display: flex; flex: 1; align-items: center; gap: .75rem; min-width: 0; min-height: 44px; cursor: pointer; }
 .undo { margin: -.5rem 0 1.25rem; }
+
+/* Versions, and how something is now. The word says it; the colour is only for what it means. */
+.state-none { background: var(--danger-bg); color: var(--danger); }
+.one-piece .state { font-size: 1.15rem; padding: .2rem .85rem; }
+.label-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.label-buttons .btn { overflow-wrap: anywhere; min-height: max(2.75rem, 44px); }
+.how-now { margin-bottom: 1.25rem; }
+.how-now h3, .version-head h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .5rem; }
+.how-many { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.version-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; margin-bottom: .4rem; }
+.version-head h3 { margin: 0; overflow-wrap: anywhere; }
+.version-count { font-weight: 600; }
+.version-links { display: inline-flex; gap: 1rem; margin-left: auto; }
+.version-links a { padding: .3rem 0; }
+.stock-row.only-places { grid-template-columns: minmax(0, 1fr) auto; }
+.bin-list .label-row { flex-wrap: wrap; }
+.label-row .bin-item { flex-basis: 100%; }
+.still-here { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }
+.still-here input { margin: 0; }
+.combine-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.combine-list li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: .4rem 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
+.combine-name { min-width: 0; overflow-wrap: anywhere; }
+.combine-name .quiet { display: block; font-size: .925rem; }
+@media (pointer: coarse) {
+  .version-links a { min-height: 44px; display: inline-flex; align-items: center; }
+}

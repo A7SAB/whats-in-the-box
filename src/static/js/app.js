@@ -48,7 +48,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 // Rows that can be added: locations on the item form, details on the category form.
-document.querySelectorAll("[data-rows]").forEach((rows) => {
+function growRows(rows) {
   const total = rows.querySelector("[name$=TOTAL_FORMS]");
   const template = rows.querySelector("template");
   const add = rows.querySelector("[data-add-row]");
@@ -66,7 +66,8 @@ document.querySelectorAll("[data-rows]").forEach((rows) => {
       event.target.closest(".stock-row").classList.toggle("is-removed", event.target.checked);
     }
   });
-});
+}
+document.querySelectorAll("[data-rows]").forEach(growRows);
 
 // “+ New …” at the end of a list opens the fields for it, right there.
 function showCreate(root) {
@@ -144,7 +145,9 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
   const needed = form.querySelector("[data-needed]");
   const optional = form.querySelector("[data-optional]");
   const fresh = form.querySelector("[data-new-category]");
-  const about = form.querySelector("[data-new-model]");
+  const about = form.querySelectorAll("[data-new-model]");
+  const template = form.elements.template;
+  const starts = template ? [...template.querySelectorAll("optgroup")] : [];
   const serials = form.elements.serials;
   const amount = () => form.elements["stock-0-quantity"];
   let amountTyped = Boolean(amount() && amount().value);
@@ -169,11 +172,66 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
     if (fresh) fresh.hidden = !chosen || chosen.value !== "new";
   }
 
+  // Of the templates only those of the chosen category, and those for anything.
+  function showTemplates() {
+    if (!template) return;
+    const chosen = tile();
+    const kept = template.value;
+    starts.forEach((section) => {
+      if (!chosen || !section.dataset.category || section.dataset.category === chosen.value) template.append(section);
+      else section.remove();
+    });
+    template.value = kept;
+    if (template.selectedIndex < 0) {
+      template.value = "";
+      askAgain();
+    }
+  }
+
+  // Another model or template asks other questions. The server knows them, and what is filled in stays.
+  let turn = 0;
+  async function askAgain() {
+    const mine = ++turn;
+    const data = new FormData(form);
+    [...data].forEach(([name, value]) => { if (value instanceof File) data.delete(name); });
+    data.set("fill", "1");
+    try {
+      const answer = await fetch(form.action, { method: "POST", body: data, redirect: "manual" });
+      if (!answer.ok) throw new Error();
+      const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+      if (mine !== turn) return;
+      const part = document.importNode(page.querySelector("[data-asked]"), true);
+      form.querySelector("[data-asked]").replaceWith(part);
+      part.querySelectorAll("[data-rows]").forEach(growRows);
+      part.querySelectorAll(".needs-js").forEach((el) => { el.hidden = false; });
+      // The template may fill in shared details, and decide how its warning works.
+      page.querySelectorAll("fieldset[data-new-model] :is(input, textarea)[name]").forEach((from) => {
+        const to = form.elements[from.name];
+        if (!to || from.type === "file" || from.type === "checkbox") return;
+        to.value = from.value;
+        to.disabled = from.disabled;
+        const [label, text] = [to, from].map((input) => input.closest(".field").querySelector("label").firstChild);
+        label.textContent = text.textContent;
+      });
+      ["low_stock_at", "unit"].forEach((name) => {
+        if (form.elements[name]) form.elements[name].closest(".field").hidden = !page.querySelector(`[name=${name}]`);
+      });
+      const more = page.querySelector("fieldset[data-new-model] details");
+      if (more.open) form.querySelector("fieldset[data-new-model] details").open = true;
+      showCreate(part);
+      amountTyped = Boolean(amount() && amount().value);
+      showFields();
+    } catch {
+      // No connection, or signed out. Saving still works: the server then asks for what is missing.
+    }
+  }
+  form.querySelectorAll("[data-fill]").forEach((button) => { button.hidden = true; });
+
   function showFields() {
     const chosen = tile();
     const option = model && model.selectedOptions[0];
     const existing = option && (adding ? option.value !== "new" : !("ownModel" in option.dataset));
-    if (about) about.hidden = Boolean(existing);
+    about.forEach((part) => { part.hidden = Boolean(existing); });
     let category = chosen ? chosen.value : form.dataset.category;
     if (existing && !adding) category = option.dataset.category;
     const source = category && form.querySelector(`[name=category][value="${category}"]`);
@@ -189,22 +247,30 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
     });
     form.querySelectorAll("[data-own]").forEach((own) => { own.hidden = own.dataset.own !== category; });
     if (serials) {
-      const pieces = category === "new" ? form.elements.new_category_tracking.value === "pieces"
+      const byCategory = category === "new" ? form.elements.new_category_tracking.value === "pieces"
         : source && source.dataset.tracking === "pieces";
+      const { follow } = form.querySelector("[data-asked]").dataset;
+      const pieces = follow ? follow === "pieces" : byCategory;
       const box = form.querySelector("[data-serials]");
-      box.hidden = !serials.value && (!pieces || rules.serial_number === "hidden");
+      box.hidden = !serials.value && (!pieces || (byCategory && rules.serial_number === "hidden"));
       box.querySelector(".optional").hidden = rules.serial_number === "required";
     }
   }
 
   form.addEventListener("change", (event) => {
-    if (event.target.name === "category") showModels();
+    if (event.target.name === "category") {
+      const before = model && model.value;
+      showModels();
+      showTemplates();
+      if (adding && model.value !== before) askAgain();
+    }
     if (["category", "model", "new_category_tracking"].includes(event.target.name)) showFields();
     if (adding && event.target === model) {
       const place = form.elements["stock-0-location"];
       const usual = model.selectedOptions[0].dataset.place;
       if (usual && place && !place.value) place.value = usual;
     }
+    if (adding && (event.target === model || event.target === template)) askAgain();
   });
   form.addEventListener("input", (event) => {
     if (event.target === amount()) amountTyped = Boolean(event.target.value);
@@ -219,6 +285,7 @@ document.querySelectorAll("form[data-item-form]").forEach((form) => {
     if (own) own.checked = true;
   }
   showModels();
+  showTemplates();
   showFields();
 });
 

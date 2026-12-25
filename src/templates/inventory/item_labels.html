@@ -1,0 +1,2 @@
+{# One button for each condition label. The form around it says of what. #}
+<div class="label-buttons">{% for c in conditions %}<button class="btn {% if c.id == current %}btn-primary{% else %}btn-outline-primary{% endif %}" name="condition" value="{{ c.id }}"{% if c.id == current %} aria-pressed="true"{% endif %} dir="auto">{{ c.name }}</button>{% endfor %}</div>

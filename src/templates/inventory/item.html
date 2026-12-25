@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% block title %}{{ item }}{% endblock %}
 {% block content %}
-<nav class="crumbs" aria-label="Where this item belongs"><a href="{% url 'catalogue' %}?category={{ item.category.pk }}" dir="auto">{{ item.category.name }}</a>{% if siblings or item.is_piece %}{% icon "chevron-right" %}<a href="{% url 'model' product.pk %}" dir="auto">{{ product.name }}</a>{% if siblings %} <span class="quiet">{{ siblings|add:1 }} records, {{ whole|commas }} {{ product.unit }}</span>{% endif %}{% endif %}</nav>
-<div class="page-head"><h1 class="item-title">{% picture product "chip-lg" %}<span dir="auto">{{ product.name }}{% if item.is_piece %} <span class="piece-no">#{{ item.number }}</span>{% endif %}</span></h1>
-  <div class="actions">{% if caps|can:"labels.print" %}<a class="btn btn-outline-primary" href="{% url 'labels' %}?item={{ item.pk }}">{% icon "qr-code" %} Label</a>{% endif %}{% if caps|can:"items.add" and not product.category.is_archived %}<a class="btn btn-outline-primary" href="{% url 'item_new' %}?model={{ product.pk }}">{% icon "plus" %} Add more</a>{% endif %}{% if caps|can:"items.edit" and not item.is_archived and not locked %}<a class="btn btn-outline-primary" href="{% url 'item_edit' item.pk %}">{% icon "pencil" %} Edit</a>{% endif %}
+<nav class="crumbs" aria-label="Where this item belongs"><a href="{% url 'catalogue' %}?category={{ item.category.pk }}" dir="auto">{{ item.category.name }}</a>{% if siblings or item.is_piece %}{% icon "chevron-right" %}<a href="{% url 'model' product.pk %}" dir="auto">{{ product.name }}</a>{% if siblings %} <span class="quiet">{{ siblings|add:1 }} records{% if not product.by_label %}, {{ whole|commas }} {{ product.unit }}{% endif %}</span>{% endif %}{% endif %}</nav>
+<div class="page-head"><h1 class="item-title">{% picture product "chip-lg" %}<span dir="auto">{{ product.name }}{% if item.variant %}, {{ item.variant }}{% endif %}{% if item.is_piece %} <span class="piece-no">#{{ item.number }}</span>{% endif %}</span></h1>
+  <div class="actions">{% if caps|can:"labels.print" %}<a class="btn btn-outline-primary" href="{% url 'labels' %}?item={{ item.pk }}">{% icon "qr-code" %} Label</a>{% endif %}{% if caps|can:"items.add" and not product.category.is_archived %}<a class="btn btn-outline-primary" href="{% url 'item_new' %}?model={{ product.pk }}{% if item.variant_id %}&amp;version={{ item.variant_id }}{% endif %}">{% icon "plus" %} Add more</a>{% endif %}{% if caps|can:"items.edit" and not item.is_archived and not locked %}<a class="btn btn-outline-primary" href="{% url 'item_edit' item.pk %}">{% icon "pencil" %} Edit</a>{% endif %}
   {% if caps|can:"items.delete" and not locked %}<form method="post" action="{% url 'item_archive' item.pk %}">{% csrf_token %}{% if item.is_archived %}<button class="btn btn-outline-primary" name="archive" value="0">{% icon "archive-restore" %} Restore</button>{% else %}<button class="btn btn-outline-primary" name="archive" value="1">{% icon "archive" %} Archive</button>{% endif %}</form>
   <a class="btn btn-outline-danger" href="{% url 'item_delete' item.pk %}">{% icon "trash-2" %} Delete</a>{% endif %}</div></div>
 {% if item.is_archived %}<p class="notice notice-info">{% icon "archive" %}<span>This item is archived. It doesn't appear in the catalogue.</span></p>{% endif %}
@@ -11,16 +11,27 @@
   <h2 id="stock-title" class="visually-hidden">Stock</h2>
   {% if item.is_personal %}<p class="notice notice-info">{% icon "user" %}<span>Belongs to <strong dir="auto">{{ item.owned_by }}</strong>, so it doesn't count as stock.{% if locked %} Only they or an inventory manager can take, change or delete it.{% endif %}</span></p>{% endif %}
   {% if groups %}<p class="chips">{% for g in groups %}<a class="group-chip" href="{% url 'catalogue' %}?group={{ g.pk }}" dir="auto">{% icon "tag" %} {{ g.name }}</a>{% endfor %}</p>{% endif %}
-  {% if item.is_piece %}<p class="one-piece">{% if item.total %}Available{% elif loans %}{% if loans.0.for_good %}Given out{% else %}In use{% endif %}{% else %}<span class="is-out">Not in stock</span>{% endif %}{% if item.serial_number %} <span class="quiet">S/N {{ item.serial_number }}</span>{% endif %}</p>
-  {% else %}<p class="big-count{% if not item.total %} is-out{% endif %}"><strong>{{ item.total|commas }}</strong> {{ item.unit }} {% if item.total %}available{% else %}left{% endif %}{% if is_low and site.low_stock_enabled and item.total %} <span class="low-flag">{% icon "triangle-alert" %} Low, warns at {{ product.low_stock_at }}</span>{% endif %}</p>
+  {% if no_version %}<p class="notice notice-info">{% icon "shapes" %}<span>This doesn't say which version it is.{% if caps|can:"items.edit" and not item.is_archived and not locked %} <a href="{% url 'item_edit' item.pk %}">Choose the version</a>{% endif %}</span></p>{% endif %}
+  {% if by_label %}<p class="one-piece">{% include "inventory/item_condition.html" with label=item.condition_label %}</p>
+  {% elif item.is_piece %}<p class="one-piece">{% if item.total and stops %}Here{% elif item.total %}Available{% elif loans %}{% if loans.0.for_good %}Given out{% else %}In use{% endif %}{% else %}<span class="is-out">Not in stock</span>{% endif %}{% if item.serial_number %} <span class="quiet">S/N {{ item.serial_number }}</span>{% endif %}{% if item.condition_label %} {% include "inventory/item_condition.html" with label=item.condition_label %}{% endif %}</p>
+  {% elif not item.total and not loans %}<p class="one-piece is-out" dir="auto">{{ product.none_text }}</p>
+  {% else %}<p class="big-count{% if not item.total %} is-out{% endif %}"><strong>{{ item.total|commas }}</strong> {{ item.unit }} {% if not item.total %}left{% elif stops %}here{% else %}available{% endif %}{% if item.condition_label and item.total %} {% include "inventory/item_condition.html" with label=item.condition_label %}{% endif %}{% include "inventory/item_alert.html" %}</p>
   {% endif %}
+  {% if alike %}<p class="quiet">Also {% for other in alike %}<a href="{% url 'item' other.pk %}">{{ other.total|commas }} {{ other.unit }}{% if other.condition_label %} <span dir="auto">{{ other.condition_label.name }}</span>{% endif %}{% if other.batch %}, batch <span dir="auto">{{ other.batch }}</span>{% endif %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  {% if conditions %}<form class="how-now" method="post" action="{% url 'item_condition' item.pk %}">{% csrf_token %}
+    {% if by_label %}<h3>How is it now?</h3>{% if not stock %}{% field add_form.location %}{% endif %}{% include "inventory/item_labels.html" with current=item.condition %}
+    {% elif item.is_piece %}<h3>How is it now?</h3>{% include "inventory/item_labels.html" with current=item.condition %}
+    {% else %}<h3>Did some change?</h3><div class="how-many">{% if item.total > 1 %}<div class="field amount-field"><label for="how_many">How many</label><input id="how_many" type="number" inputmode="numeric" name="amount" value="1" min="1" max="{{ item.total }}"></div>{% else %}<input type="hidden" name="amount" value="1">{% endif %}
+      {% if filled|length > 1 %}<div class="field"><label for="how_where">Where</label><select id="how_where" name="location">{% for s in filled %}<option value="{{ s.location.pk }}">{{ s.location }} ({{ s.quantity|commas }})</option>{% endfor %}</select></div>{% endif %}</div>
+      {% include "inventory/item_labels.html" with current="" %}{% endif %}</form>{% endif %}
+  {% if stops and not item.is_archived %}<p class="notice notice-info">{% icon "lock" %}<span>It is marked “<span dir="auto">{{ stops.name }}</span>”, so nobody can take it now.</span></p>{% endif %}
   {% if may_take and not item.is_consumable or can_take_over %}<div class="actions take-actions">{% if may_take %}<a class="btn btn-primary" href="{% url 'item_take' item.pk %}">{% icon "package-minus" %} Take</a>{% endif %}{% if can_take_over %}<form method="post" action="{% url 'item_take_over' item.pk %}">{% csrf_token %}<button class="btn btn-primary">{% icon "hand-helping" %} I have it now</button></form>{% endif %}</div>{% endif %}
   {% if loans %}<ul class="loan-list">{% for loan in loans %}{% include "inventory/loan_row.html" with next="" show_holder=True %}{% endfor %}</ul>{% endif %}
   {% if stock %}<ul class="places">{% for s in stock %}<li>
-    {% include "partials/tag.html" with place=s.location %}{% if not item.is_piece %}<strong class="place-qty">{{ s.quantity|commas }}</strong>{% endif %}
+    {% include "partials/tag.html" with place=s.location %}{% if by_label %}{% if not s.quantity %}<span class="quiet">was here</span>{% endif %}{% elif not item.is_piece %}<strong class="place-qty">{{ s.quantity|commas }}</strong>{% endif %}
     {% if caps|can:"stock.update" and not item.is_archived and not locked and item.is_piece %}{% if not s.quantity and not item.total and not loans %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}"><input type="hidden" name="amount" value="1"><button class="btn btn-outline-primary" name="direction" value="add">{% icon "package-plus" %} Put back</button></form>{% elif not s.quantity %}<span class="quiet">was here</span>{% endif %}
-    {% elif caps|can:"stock.update" and not item.is_archived and not locked %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}">
-      {% if item.is_consumable %}<button class="btn btn-outline-primary" name="direction" value="take"{% if not s.quantity %} disabled{% endif %}>{% icon "minus" %} Take</button>{% endif %}
+    {% elif caps|can:"stock.update" and not item.is_archived and not locked and not by_label %}<form class="quick" method="post" action="{% url 'item_adjust' item.pk %}">{% csrf_token %}<input type="hidden" name="location" value="{{ s.location.pk }}">
+      {% if item.is_consumable and not stops %}<button class="btn btn-outline-primary" name="direction" value="take"{% if not s.quantity %} disabled{% endif %}>{% icon "minus" %} Take</button>{% endif %}
       <input class="form-control" type="number" name="amount" value="1" min="1" inputmode="numeric" aria-label="How many at {{ s.location }}">
       <button class="btn btn-outline-primary" name="direction" value="add">{% icon "plus" %} Add</button></form>{% endif %}
   </li>{% endfor %}</ul>{% else %}<p class="quiet">This item has no location yet.</p>{% endif %}
@@ -29,11 +40,11 @@
   <div class="stock-more">
   {% if item.total %}<details><summary>{% icon "arrow-right-left" %} Move to another location</summary>
     <form method="post" action="{% url 'item_move' item.pk %}" class="inline-form">{% csrf_token %}
-      {% if item.is_piece %}<input type="hidden" name="amount" value="1">{% else %}{% field move_form.amount %}{% endif %}<div class="field"><label for="move_location">From</label><select name="location" id="move_location" class="form-select">{% for s in stock %}{% if s.quantity %}<option value="{{ s.location.pk }}">{{ s.location }} ({{ s.quantity }})</option>{% endif %}{% endfor %}</select></div>
+      {% if item.is_piece or by_label %}<input type="hidden" name="amount" value="1">{% else %}{% field move_form.amount %}{% endif %}<div class="field"><label for="move_location">From</label><select name="location" id="move_location" class="form-select">{% for s in stock %}{% if s.quantity %}<option value="{{ s.location.pk }}">{{ s.location }}{% if not by_label %} ({{ s.quantity }}){% endif %}</option>{% endif %}{% endfor %}</select></div>
       <div class="field"><label for="move_target">To</label>{{ move_form.target }}</div>{% field move_form.note %}<button class="btn btn-primary">Move</button></form></details>{% endif %}
-  {% if not item.is_piece or not item.total and not loans %}<details><summary>{% icon "map-pin" %} {% if item.is_piece %}Put it somewhere{% else %}Add stock somewhere else{% endif %}</summary>
+  {% if not item.is_piece or not item.total and not loans %}<details><summary>{% icon "map-pin" %} {% if item.is_piece %}Put it somewhere{% elif by_label %}It is somewhere else too{% else %}Add stock somewhere else{% endif %}</summary>
     <form method="post" action="{% url 'item_adjust' item.pk %}" class="inline-form">{% csrf_token %}<input type="hidden" name="direction" value="add">
-      {% if item.is_piece %}<input type="hidden" name="amount" value="1">{% else %}{% field add_form.amount %}{% endif %}{% field add_form.location %}{% field add_form.note %}<button class="btn btn-primary">Add</button></form></details>{% endif %}
+      {% if item.is_piece or by_label %}<input type="hidden" name="amount" value="1">{% else %}{% field add_form.amount %}{% endif %}{% field add_form.location %}{% field add_form.note %}<button class="btn btn-primary">Add</button></form></details>{% endif %}
   {% if can_split %}<details><summary>{% icon "boxes" %} Split into pieces</summary>
     <form method="post" action="{% url 'item_split' item.pk %}">{% csrf_token %}<p>Each of the {{ item.total|commas }} gets its own number, so you can record its serial number and who has it. This can't be undone in one step.</p><button class="btn btn-primary">Split into {{ item.total|commas }} piece{{ item.total|pluralize }}</button></form></details>{% endif %}</div>{% endif %}
 </section>
@@ -45,11 +56,15 @@
     {% if item.description %}<dt>About this one</dt><dd dir="auto">{{ item.description|linebreaksbr }}</dd>{% endif %}
     {% include "inventory/model_facts.html" %}
     {% if item.serial_number %}<dt>Serial number</dt><dd>{{ item.serial_number }}</dd>{% endif %}
+    {% if item.batch %}<dt>Batch</dt><dd dir="auto">{{ item.batch }}</dd>{% endif %}
+    {% if item.expires %}<dt>Expires on</dt><dd{% if expired %} class="is-out"{% endif %}>{{ item.expires|date:"j F Y" }}{% if expired %}, expired{% endif %}</dd>{% endif %}
     {% for field, value in item.shown_details %}<dt dir="auto">{{ field.label }}</dt><dd dir="auto">{{ value }}</dd>{% endfor %}
     {% if item.notes %}<dt>Notes</dt><dd dir="auto">{{ item.notes|linebreaksbr }}</dd>{% endif %}
+    {% if item.checked_at %}<dt>Last checked</dt><dd>{{ item.checked_at|date:"j F Y" }}</dd>{% endif %}
     <dt>Date added</dt><dd>{{ item.created_at|date:"j F Y" }}{% if item.created_by %} by {{ item.created_by.display_name }}{% endif %}</dd>
     <dt>Last modified</dt><dd>{{ item.updated_at|date:"j F Y, H:i" }}{% if item.updated_by %} by {{ item.updated_by.display_name }}{% endif %}</dd>
   </dl>
+  {% if not siblings and not locked %}{% include "inventory/model_links.html" with splits=item.variant_id %}{% endif %}
 </section>
 </div>
 {% if images or documents or caps|can:"items.edit" and not locked %}
