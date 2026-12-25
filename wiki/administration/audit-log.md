@@ -10,14 +10,24 @@ The audit log is the memory of the inventory. It answers “Who took the last on
 
 Open **Administration**, and then **Audit log**.
 
-![The audit log, with a search, two filters, and entries that show the values before and after](../../docs/images/manual-audit-log.png)
+![The audit log, with sections, filters, and entries under a heading for each day](../../docs/images/manual-audit-log.png)
 
-- **1** Search for a person, an item, or a word from a note.
-- **2** Show only one kind, such as Items or Signing in.
-- **3** When it happened, in the time zone of the server.
-- **4** The value before, and the value after.
+- **1** The sections. Each shows how many entries it has.
+- **2** Search for a person, an item, or a word from a note. **Who** shows what one person did, and **From** and **To** choose the days. The numbers in the sections follow, so you see where the matches are.
+- **3** The day. The times below it are in the time zone of the server.
+- **4** The value before, and the value after. Of a long list you see the first three. Select “more” for the rest.
 
-An entry that says “Command line” was made on the server, with `./inventoryctl`.
+| Section | What is in it |
+| --- | --- |
+| **Items and stock** | Items, models, their settings and versions, quantities, moves and files |
+| **Taken and returned** | Who took, gave, passed on, returned or closed something |
+| **Places and lists** | Locations, categories, groups, templates, attributes and packs |
+| **People and sign-in** | Signing in, failed attempts, users, roles, remembered devices and passwords |
+| **System and reports** | Settings, backups, imports and exports, reports, labels, and changes made by an update |
+
+Inside a section, **Kind** shows only a part of it, such as **Models**. **Taken and returned** has only one kind, so the filter isn't there.
+
+An entry that says “Command line” was made on the server, with `./inventoryctl`. Under **Who**, **The server itself** shows these, and what the server did by itself, such as a backup at night.
 
 ## What is recorded
 
@@ -34,11 +44,11 @@ An entry that says “Command line” was made on the server, with `./inventoryc
 | Question | Where to look |
 | --- | --- |
 | What happened to this firewall? | Its own page. The last ten entries are under **History** |
-| Who had this laptop in March? | Search the log for its name, and set the dates |
+| Who had this laptop in March? | In the section **Taken and returned**, search for its name, and set the dates |
 | Why does the box have fewer cables? | The page of the cable, under **History**. Look for “Found while checking”: somebody counted |
-| Who deleted it? | Search for its name, with the kind **Items** or **Models** |
-| Is somebody guessing passwords? | The kind **Signing in**. Many failed attempts from one address are a sign |
-| Who changed a setting? | The kind **Settings** |
+| Who deleted it? | Search for its name, in the section **Items and stock** |
+| Is somebody guessing passwords? | The section **People and sign-in**, with the kind **Signing in**. Many failed attempts from one address are a sign |
+| Who changed a setting? | The section **System and reports**, with the kind **Settings** |
 
 ## Example: find out why five cables are missing
 

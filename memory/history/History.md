@@ -12,6 +12,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 | --- | --- | --- | --- | --- |
 | 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |
 | 2026-12-25 | [The manual explains modular models](2026-12-25%20The%20manual%20explains%20modular%20models.md) | Changed | next | The manual describes versions, attributes, condition labels, templates, “Needs attention” and pack format 2, and says that it is for version 1.7. |
+| 2026-12-25 | [The audit log has sections](2026-12-25%20The%20audit%20log%20has%20sections.md) | Changed | next | The audit log is divided into five sections, with a heading for each day and a filter for one person. |
 | 2026-12-25 | [The README leads to the manual](2026-12-25%20The%20README%20leads%20to%20the%20manual.md) | Changed | next | The README now leads visitors to the website of the manual. |
 | 2026-12-25 | [Models are modular](2026-12-25%20Models%20are%20modular.md) | Changed | next | Models have versions, attributes, condition labels, alerts and templates of their own, and there is a page for what needs attention. |
 | 2026-12-25 | [Full backups can be uploaded](2026-12-25%20Full%20backups%20can%20be%20uploaded.md) | Changed | next | A full backup, also from an older version, can be uploaded and restored in the browser. |

@@ -192,8 +192,10 @@ details > summary { cursor: pointer; }
 .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: .75rem; align-items: end; margin-bottom: 1rem; }
 .manage-body .filters { grid-template-columns: 2fr repeat(3, minmax(0, 1fr)) auto; }
 .filters label { font-size: .925rem; }
+.manage-body .log-filters.has-kinds { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)) auto; }
 .filters.is-auto { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .manage-body .filters.is-auto { grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); }
+.manage-body .log-filters.has-kinds.is-auto { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
 .is-auto .filter-go { position: absolute; left: -999px; }
 .result-line { display: flex; flex-wrap: wrap; gap: 1.25rem; max-width: none; margin-bottom: .5rem; }
 .result-line span { font-weight: 600; }
@@ -275,6 +277,17 @@ details > summary { cursor: pointer; }
 .deltas { min-width: 12rem; }
 .deltas del { color: var(--muted); margin-right: .3rem; }
 .deltas ins { text-decoration: none; font-weight: 600; }
+
+/* The audit log: sections to choose from, and a heading for each day */
+.log-parts { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.log-parts a { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; }
+.log-parts a:hover { border-color: var(--accent); color: var(--accent); }
+.log-parts a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.log-count { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.log-day th { padding-top: .8rem; border-top: 1px solid var(--line); font-size: 1.05rem; }
+.log thead th { background: none; }
+.log-icon { color: var(--muted); }
+.log .more > summary { display: list-item; min-height: 0; padding: .2rem 0; }
 .settings .panel { max-width: 46rem; }
 .picker { display: flex; flex-wrap: wrap; gap: .4rem; }
 .pick input, .swatch input, .segments input, .face input { position: absolute; opacity: 0; width: 1px; height: 1px; }

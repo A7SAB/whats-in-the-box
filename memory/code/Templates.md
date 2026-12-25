@@ -82,14 +82,15 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `inventory/take_fields.html` |  |  |  |
 | `inventory/tiles.html` |  |  |  |
 | `inventory/where.html` |  | `partials/tag.html` |  |
-| `manage/audit.html` | `manage/base.html` | `manage/events.html`, `partials/pages.html` | [audit.views](audit.views.md) |
+| `manage/audit.html` | `manage/base.html` | `manage/deltas.html`, `partials/pages.html` | [audit.views](audit.views.md) |
 | `manage/backups.html` | `manage/base.html` |  | [core.views](core.views.md) |
 | `manage/base.html` | `base.html` |  |  |
 | `manage/categories.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
 | `manage/category_form.html` | `manage/base.html` | `manage/detail_row.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `manage/deltas.html` |  |  |  |
 | `manage/detail_row.html` |  |  |  |
 | `manage/entry_buttons.html` |  |  |  |
-| `manage/events.html` |  |  |  |
+| `manage/events.html` |  | `manage/deltas.html` |  |
 | `manage/group_form.html` | `manage/base.html` | `partials/form_errors.html` | [inventory.views](inventory.views.md) |
 | `manage/groups.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
 | `manage/location_form.html` | `manage/base.html` | `partials/form_errors.html`, `partials/place_names.html` | [inventory.views](inventory.views.md) |

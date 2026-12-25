@@ -17,7 +17,7 @@ tags: [how-to]
 2. Decide on `REMEMBERED` and the default roles.
 3. Write a migration for the built-in roles of existing installations. `0004_who_has_what` in accounts is an example.
 
-**A new action in the audit log**: add it to `ACTIONS` in [audit.log](../code/audit.log.md).
+**A new action in the audit log**: add it to `ACTIONS` in [audit.log](../code/audit.log.md). A new word before the dot also needs a place in [audit.sections](../code/audit.sections.md).
 
 **A new icon**: add the Lucide name to [inventory.icons](../code/inventory.icons.md), then `python manage.py build_assets --icons path/to/lucide-static/icons`. Also list it in [the guide on packs](../../wiki/reference/pack-format.md).
 

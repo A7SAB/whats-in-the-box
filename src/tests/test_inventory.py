@@ -1,13 +1,18 @@
 import io
 import threading
+from datetime import timedelta
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, IntegrityError, connection, connections, transaction
 from django.test import TransactionTestCase
+from django.utils import timezone
 from PIL import Image
 
+from audit.log import ACTIONS
 from audit.models import AuditEvent
+from audit.sections import section_of
 from core.actor import Actor
 from inventory import csv_io, services
 from inventory.models import Attachment, Category, Group, Item, Location, Product, Stock
@@ -381,9 +386,54 @@ class Audit(AppTestCase):
     def test_filters(self):
         self.make_item()
         self.sign_in(self.admin)
-        for query in ("", "?area=item", "?q=catalyst", "?from=2020-01-01&to=2090-01-01", "?from=nonsense&to=2020-13-45"):
+        for query in ("", "?area=item", "?q=catalyst", "?from=2020-01-01&to=2090-01-01", "?from=nonsense&to=2020-13-45",
+                      "?part=nonsense&area=nonsense&who=nonsense&page=999"):
             self.assertEqual(self.client.get(f"/manage/audit/{query}").status_code, 200, query)
         self.assertNotContains(self.client.get("/manage/audit/?area=user"), "Added item")
+
+    def test_every_action_has_a_section(self):
+        """A new action needs a kind in audit/sections.py, or it is only found under Everything."""
+        self.assertEqual([action for action in ACTIONS if not section_of(action)], [])
+
+    def test_sections_and_who(self):
+        item = self.make_item()
+        services.take(Actor.web(self.standard, "10.0.0.7"), item, self.shelf, 1, holder=self.standard, reason="Testing")
+        self.sign_in(self.admin)
+        everything = self.client.get("/manage/audit/")
+        counts = {section["key"]: section["count"] for section in everything.context["sections"]}
+        self.assertEqual(everything.context["total"], AuditEvent.objects.count())
+        self.assertEqual(sum(counts.values()), everything.context["total"])
+        self.assertContains(everything, "Today, ")
+
+        def actions(query):
+            return {event.action for event in self.client.get(f"/manage/audit/{query}").context["page"]}
+
+        self.assertEqual(actions("?part=loans"), {"item.taken"})
+        self.assertEqual(actions("?part=items&area=item"), {"item.created"})
+        self.assertEqual(actions("?part=items&area=login"), actions("?part=items"))  # a kind of another section
+        self.assertEqual(actions("?area=login"), {"login.success"})  # an address from before the sections
+        self.assertEqual(actions(f"?who={self.standard.pk}"), {"item.taken"})
+        self.assertNotIn("item.taken", actions("?who=server"))
+        page = self.client.get(f"/manage/audit/?part=system&who={self.standard.pk}")
+        self.assertContains(page, "In the whole log, 1 entry matches.")
+
+    def test_days_are_apart(self):
+        now = timezone.now()
+        for days in (0, 1, 40):  # the log refuses changes, so the date is set while adding
+            with patch("django.utils.timezone.now", return_value=now - timedelta(days=days)):
+                AuditEvent.objects.create(actor_name=f"day {days}", source="system", action="logout")
+        self.sign_in(self.admin)
+        days = self.client.get("/manage/audit/?q=day ").context["days"]
+        self.assertEqual([word for _, word, _ in days], ["Today", "Yesterday", ""])
+
+    def test_long_changes_are_folded(self):
+        AuditEvent.objects.create(actor_name="x", source="system", action="product.setup",
+                                  changes={f"field {n}": [None, f"value {n}"] for n in range(6)})
+        self.sign_in(self.admin)
+        page = self.client.get("/manage/audit/")
+        self.assertContains(page, "<summary>3 more</summary>")
+        for n in range(6):
+            self.assertContains(page, f"value {n}", count=1)
 
     def test_a_deleted_group_does_not_break_the_page(self):
         """Its entry has a change called "items", which a template takes for the method of the dictionary."""
@@ -396,7 +446,7 @@ class Audit(AppTestCase):
 
     def test_an_entry_of_another_form_is_still_shown(self):
         for changes, shown in (({"a": 1}, [("a", None, 1)]), ({"a": [1, 2, 3]}, [("a", None, [1, 2, 3])]),
-                               ("text", [("changes", None, "text")]), ({}, [])):
+                               ({"a": ["", None]}, []), ("text", [("changes", None, "text")]), ({}, [])):
             event = AuditEvent.objects.create(actor_name="Older version", source="system", action="gone.action",
                                               changes=changes)
             self.assertEqual(event.deltas, shown)

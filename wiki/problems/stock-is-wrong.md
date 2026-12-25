@@ -45,7 +45,7 @@ flowchart TD
 
 An import **replaces** quantities. If somebody imported an old file, many numbers are wrong at once.
 
-1. In the audit log, choose the kind **Import and export**. It says who did it, and when.
+1. In the audit log, choose the section **System and reports** and the kind **Import and export**. It says who did it, and when.
 2. If it was today, and few people have worked since then, an administrator can [restore a backup](../administration/backups.md#restore-a-part) from before.
 3. If a lot has happened since, correct it by hand instead. A restore would also take back the work of the others.
 

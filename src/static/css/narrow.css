@@ -6,6 +6,6 @@
 .manage-nav { display: flex; overflow-x: auto; gap: .25rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
 .manage-nav a { white-space: nowrap; }
 .manage-nav a[aria-current] { box-shadow: inset 0 -4px var(--beam); }
-.filters, .filters.is-auto, .manage-body .filters, .manage-body .filters.is-auto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.filters, .filters.is-auto, .manage-body .filters, .manage-body .filters.is-auto, .manage-body .log-filters.has-kinds, .manage-body .log-filters.has-kinds.is-auto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .filter-search { grid-column: 1 / -1; }
 .stocklist .when { display: none; }

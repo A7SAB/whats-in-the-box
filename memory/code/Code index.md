@@ -57,6 +57,7 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 
 - [audit.log](audit.log.md): Writing to the audit log.
 - [audit.models](audit.models.md): no description in the file
+- [audit.sections](audit.sections.md): The parts of the audit log: which kind each action is, and which kinds stand together.
 - [audit.views](audit.views.md): no description in the file
 - Tables: [AuditEvent](Table%20AuditEvent.md)
 

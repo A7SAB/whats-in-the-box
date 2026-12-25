@@ -9,7 +9,7 @@ tags: [code/test]
 
 No description in the file. 8 functions and classes.
 
-File: `src/tests/test_inventory.py`, 431 lines.
+File: `src/tests/test_inventory.py`, 481 lines.
 
 ## Items
 
@@ -88,6 +88,10 @@ File: `src/tests/test_inventory.py`, 431 lines.
 - the database refuses changes
 - failed change leaves no entry
 - filters
+- every action has a section
+- sections and who
+- days are apart
+- long changes are folded
 - a deleted group does not break the page
 - an entry of another form is still shown
 
@@ -99,4 +103,4 @@ Real parallel transactions, each on its own connection.
 
 ## Connections
 
-- **Uses:** [audit.models](audit.models.md), [core.actor](core.actor.md), [inventory.csv_io](inventory.csv_io.md), [inventory.models](inventory.models.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
+- **Uses:** [audit.log](audit.log.md), [audit.models](audit.models.md), [audit.sections](audit.sections.md), [core.actor](core.actor.md), [inventory.csv_io](inventory.csv_io.md), [inventory.models](inventory.models.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
