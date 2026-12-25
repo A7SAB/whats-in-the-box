@@ -37,6 +37,8 @@ RESTRICTED = {
     "users": "", "user_new": "", "user_edit": "", "user_active": "", "user_password": "", "user_reset_2fa": "",
     "packs": "sm", "pack_add": "sm", "pack_logos": "sm", "pack_share": "sm", "pack": "sm", "pack_download": "sm",
     "pack_remove": "sm",
+    "model_setup": "sm", "templates": "m", "template_new": "m", "template_edit": "m", "template_action": "m",
+    "template_image": "sm",
     "roles": "", "role_new": "", "role_edit": "", "role_delete": "", "audit": "m", "settings": "", "backups": "",
     "backup_download": "", "inventory_backup": "", "config_backup": "", "restore_upload": "", "restore_confirm": "",
 }

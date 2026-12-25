@@ -1,0 +1,33 @@
+{# The editor for a SetupForm, from the variable setup_form. The first button is what Enter presses. #}
+{% with parts=setup_form.parts opened=setup_form.opened tracking=setup_form.tracking.html_name %}<div data-setup>
+<button class="visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
+<input type="hidden" name="{{ setup_form.prefix }}-shown" value="1">
+{% for error in setup_form.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+<fieldset><legend>{{ setup_form.tracking.label }}</legend>{% for choice in setup_form.tracking %}<label class="setup-choice">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}
+{% for error in setup_form.tracking.errors %}<p class="field-error">{{ error }}</p>{% endfor %}{% include "inventory/setup_lock.html" with part=parts.tracking %}</fieldset>
+<div class="setup-part">{% field setup_form.alert_on %}
+<div data-when="{{ setup_form.alert_on.html_name }}=on"><div data-when="{{ tracking }}!=label"><div class="grid-2">{% field setup_form.alert "For example 2. Leave it empty for no warning." %}{% field setup_form.alert_scope %}</div>
+{% if setup_form.alert_place %}<div data-when="{{ setup_form.alert_scope.html_name }}=place">{% field setup_form.alert_place "It says “refill” when there is more somewhere else, and “buy” when there isn't." %}</div>{% endif %}</div>
+<p class="field-help" data-when="{{ tracking }}=label">With only a label there is no number: choosing a label that means “running low” is enough.</p></div>
+{% include "inventory/setup_lock.html" with part=parts.alert %}</div>
+<div class="setup-part"><details class="more"{% if opened.attributes %} open{% endif %}><summary>Attributes{% if setup_form.attribute_rows %} <span class="optional">{% for row in setup_form.attribute_rows %}{{ row.label.value|default:"new" }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</summary>
+<p class="field-help">Facts worth knowing, such as “Material”, “Size” or “Warranty until”. One that makes versions, such as “Color”, gives each color its own count.</p>
+{% include "inventory/setup_lock.html" with part=parts.attributes %}
+{% for error in setup_form.attributes.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+<div data-setup-list><ul class="setup-rows">{% for row in setup_form.attribute_rows %}{% include "inventory/setup_attribute.html" %}{% endfor %}</ul>
+{% if not parts.attributes.locked %}<template>{% include "inventory/setup_attribute.html" with row=setup_form.empty_attribute %}</template>
+<button class="btn btn-outline-primary btn-sm" name="{{ setup_form.prefix }}-do" value="attributes:add" data-do="add" formnovalidate{% if setup_form.focus_add == "attributes" %} autofocus{% endif %}>{% icon "plus" %} {% if setup_form.attribute_rows %}Add another attribute{% else %}Add an attribute{% endif %}</button>{% endif %}</div>
+<datalist id="{{ setup_form.prefix }}-known">{% for name in setup_form.known %}<option value="{{ name }}">{% endfor %}</datalist></details></div>
+<div class="setup-part"><details class="more"{% if opened.conditions %} open{% endif %}><summary>Condition labels{% if setup_form.condition_rows %} <span class="optional">{% for row in setup_form.condition_rows %}{{ row.name.value|default:"new" }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</summary>
+<p class="field-help">Your own words for how something is, such as “New”, “Opened” or “Broken”. New things get the first one that means “fine”.</p>
+<p class="field-help" data-when="{{ tracking }}=label">With only a label you need one that means you don't have it. Write none, and you get “Exists”, “Running low” and “None”.</p>
+{% include "inventory/setup_lock.html" with part=parts.conditions %}
+{% for error in setup_form.conditions.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+<div data-setup-list><ul class="setup-rows">{% for row in setup_form.condition_rows %}{% include "inventory/setup_condition.html" %}{% endfor %}</ul>
+{% if not parts.conditions.locked %}<template>{% include "inventory/setup_condition.html" with row=setup_form.empty_condition %}</template>
+<button class="btn btn-outline-primary btn-sm" name="{{ setup_form.prefix }}-do" value="conditions:add" data-do="add" formnovalidate{% if setup_form.focus_add == "conditions" %} autofocus{% endif %}>{% icon "plus" %} {% if setup_form.condition_rows %}Add another label{% else %}Add a label{% endif %}</button>{% endif %}</div></details></div>
+<div class="setup-part"><details class="more"{% if opened.rest %} open{% endif %}><summary>Coming back, expiry dates and checks</summary>
+<div data-when="{{ tracking }}!=label">{% field setup_form.comes_back %}{% include "inventory/setup_lock.html" with part=parts.comes_back %}
+{% field setup_form.batches %}<div data-when="{{ setup_form.batches.html_name }}=on">{% field setup_form.expiry_days "For example 30. Leave it empty for no warning." %}</div>{% include "inventory/setup_lock.html" with part=parts.batches %}</div>
+{% field setup_form.check_days "For example 90 for a first aid kit. Leave it empty when that isn't needed." %}{% include "inventory/setup_lock.html" with part=parts.check_days %}</details></div>
+</div>{% endwith %}

@@ -1,0 +1,9 @@
+<li class="setup-row"><input type="hidden" name="{{ row.order_name }}" value="{{ row.number }}" data-number>
+<div class="grid-2">{% field row.label %}{% if row.value %}<div data-when="{{ row.level.html_name }}=item">{% field row.value %}</div>{% endif %}</div>
+<details class="more"{% if row.is_open %} open{% endif %}><summary>{{ row.about }}</summary>
+<div class="grid-2">{% field row.level %}{% field row.kind %}</div>
+<div data-when="{{ row.kind.html_name }}=choice|colour">{% field row.choices "One on each line, such as “Small”. To show a color with it, write “Navy = blue”." %}</div>
+<div data-when="{{ row.kind.html_name }}=date">{% field row.warn_days %}</div>
+{% field row.required %}</details>
+{% if row.value %}<datalist id="{{ row.prefix }}-known">{% for name in row.suggestions %}<option value="{{ name }}">{% endfor %}</datalist>{% endif %}
+{% include "inventory/setup_tools.html" with name=row.label.value|default:"this attribute" %}</li>
