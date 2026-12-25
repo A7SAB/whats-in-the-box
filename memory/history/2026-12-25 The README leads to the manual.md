@@ -3,7 +3,7 @@ kind: history
 date: 2026-12-25
 type: change
 version: next
-summary: The README and the description on GitHub now lead visitors to the website of the manual.
+summary: The README now leads visitors to the website of the manual.
 tags: [history]
 ---
 
@@ -11,7 +11,7 @@ tags: [history]
 
 **Why:** the manual is live as a website, but the README only had a small link to it, and the repository had no description.
 
-**What was done:** the README starts with the manual, and a table of where to begin. The description, website and topics of the repository on GitHub are filled in.
+**What was done:** the README starts with the manual, and a table of where to begin. The description and the website in the About box on GitHub are settings, so the owner sets them there.
 
 **Watch out:** the links in that table are web addresses. When a page in `wiki` gets another name, they stop working, and no check notices.
 
