@@ -243,7 +243,7 @@ class Pages(AppTestCase):
         response = self.post(**{"stock-0-location": "", "stock-0-quantity": ""})
         self.assertRedirects(response, f"/models/{Product.objects.get().pk}/")
         self.assertFalse(Item.objects.exists())
-        self.assertContains(self.sign_in(self.viewer, self.client_class()).get("/items/"), "None added yet")
+        self.assertContains(self.sign_in(self.viewer, self.client_class()).get("/items/?stock=never"), "Never added")
 
     def test_problems_are_explained(self):
         for data, words in (({"category": ""}, "Choose a category"), ({"name": ""}, "Give it a name"),

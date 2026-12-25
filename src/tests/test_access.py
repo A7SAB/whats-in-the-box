@@ -19,7 +19,7 @@ from inventory.models import Category, Item, Location
 from .helpers import CLI, PASSWORD, AppTestCase
 
 PUBLIC = {"place_public", "item_public", "healthz", "address_ok", "logo", "login", "login_code", "logout"}
-EVERYONE = {"my_items", "place_undo", "model", "model_image", "filter_save", "filter_delete", "loans",
+EVERYONE = {"attention", "my_items", "place_undo", "model", "model_image", "filter_save", "filter_delete", "loans",
             "item_short", "category_image", "document", "document_page",
             "dashboard", "appearance", "switch_mode", "catalogue", "item", "attachment", "password_change",
             "two_factor", "confirm", "my_devices", "device_remove", "administration", "place", "place_action",
@@ -34,7 +34,7 @@ RESTRICTED = {
     "given": "m", "holders_report": "m", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
     "model_edit": "sm", "model_serials": "sm", "model_archive": "sm", "model_delete": "sm", "pick": "sm",
     "version_new": "sm", "version_edit": "sm", "version_delete": "sm", "model_combine": "sm", "item_condition": "sm",
-    "report": "sm", "send": "sm", "sent": "sm",
+    "shopping_list": "sm", "shopping_csv": "sm", "report": "sm", "send": "sm", "sent": "sm",
     "users": "", "user_new": "", "user_edit": "", "user_active": "", "user_password": "", "user_reset_2fa": "",
     "packs": "sm", "pack_add": "sm", "pack_logos": "sm", "pack_share": "sm", "pack": "sm", "pack_download": "sm",
     "pack_remove": "sm",

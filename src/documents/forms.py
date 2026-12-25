@@ -56,6 +56,7 @@ class LabelForm(forms.Form):
                                      choices=[("number", "Box number"), ("serial", "Serial number"),
                                               ("model", "Brand and model"), ("place", "Room or location"),
                                               ("owner", "Owner, on personal things"),
+                                              ("batch", "Batch and expiry date"), ("condition", "Condition"),
                                               ("category", "Category"), ("site", "Site name")])
     copies = forms.IntegerField(label="Copies of each", min_value=1, max_value=20)
     skip = forms.IntegerField(label="Labels already used on the first sheet", min_value=0, max_value=100)
@@ -68,7 +69,8 @@ class LabelForm(forms.Form):
     @staticmethod
     def defaults():
         return {"shape": "fixed", "strip_height": 20, "strip_width": None, "code": True, "width": 95,
-                "height": 55, "show": ["number", "serial", "model", "place"], "copies": 1, "skip": 0, "cut_lines": True}
+                "height": 55, "show": ["number", "serial", "batch", "model", "place"],
+                "copies": 1, "skip": 0, "cut_lines": True}
 
     def clean(self):
         data = super().clean()

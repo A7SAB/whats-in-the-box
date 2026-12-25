@@ -19,6 +19,7 @@ from accounts import throttle, twofactor
 from accounts.forms import PasswordOnlyForm
 from accounts.models import User
 from audit.log import diff, record, snapshot
+from inventory.attention import collect
 from inventory.models import Category, Group, Item, Loan, Product, Stock
 from inventory.uploads import clean_logo
 
@@ -30,6 +31,7 @@ from .models import BackupJob, RestoreJob, SiteSettings
 from .web import attempt, needs
 
 BOXES = 12  # drawn on one shelf of the dashboard
+LABEL = Product.Follow.LABEL
 
 @login_not_required
 @require_safe
@@ -44,16 +46,25 @@ def healthz(request):
 
 
 def _shelves():
-    """Categories with their largest models, sized for the rack drawing on the dashboard."""
-    rows = Stock.objects.filter(item__is_archived=False, item__owner_name="", quantity__gt=0).order_by().values(
+    """Categories that have something, with their largest models, sized for the rack drawing on the dashboard."""
+    here = Stock.objects.filter(item__is_archived=False, item__owner_name="", quantity__gt=0).order_by()
+    rows = here.exclude(item__product__tracking=LABEL).values(
         "item__product", "item__product__category", "item__product__name").annotate(n=Sum("quantity"))
     models = {}
     for row in rows:
         models.setdefault(row["item__product__category"], []).append(
             {"model": row["item__product"], "name": row["item__product__name"], "units": row["n"]})
+    # What is only followed by a label shows that label instead of a number.
+    words = {}
+    for pk, name, category, key, labels in here.filter(item__product__tracking=LABEL).values_list(
+            "item__product", "item__product__name", "item__product__category", "item__condition",
+            "item__product__conditions").distinct():
+        words.setdefault((category, pk, name), []).append(next((c["name"] for c in labels if c["id"] == key), ""))
+    for (category, pk, name), labels in words.items():
+        models.setdefault(category, []).append({"model": pk, "name": name, "units": 0, "words": " / ".join(sorted(labels))})
     categories = list(Category.objects.active().annotate(records=Count(
-        "products", filter=Exists(Item.objects.listed().filter(product=OuterRef("products"))) | Q(products__items=None),
-        distinct=True)))
+        "products", filter=Exists(Item.objects.listed().filter(product=OuterRef("products"))),
+        distinct=True)).filter(records__gt=0))
     largest = max((box["units"] for boxes in models.values() for box in boxes), default=1)
     used = dict(Loan.objects.in_use().filter(item__owner_name="", item__is_archived=False).order_by()
                 .values_list("item__product__category").annotate(Sum("quantity")))
@@ -61,6 +72,7 @@ def _shelves():
         category.in_use = used.get(category.pk, 0)
         boxes = sorted(models.get(category.pk, []), key=lambda box: (-box["units"], box["name"].lower()))
         category.units = sum(box["units"] for box in boxes)
+        category.counts = not boxes or any("words" not in box for box in boxes)
         category.boxes, category.others = boxes[:BOXES], max(0, len(boxes) - BOXES)
         for box in category.boxes:  # by the root, or one pallet of paper would flatten everything else
             box["size"] = max(1, round((box["units"] / largest) ** .5 * 10))
@@ -72,11 +84,12 @@ def dashboard(request):
     items, models = Item.objects.listed(), Product.objects.listed()
     late = Loan.objects.late().with_people()
     names = request.actor.can("holders.view")
-    low = Product.objects.low_stock().select_related("category").order_by("total", "name")
+    attention = collect(request.actor)
     unsorted_group = SiteSettings.load().unsorted_group
     return render(request, "dashboard.html", {
         "model_count": models.count(),
-        "unit_count": Stock.objects.filter(item__is_archived=False, item__owner_name="").aggregate(n=Sum("quantity"))["n"] or 0,
+        "unit_count": Stock.objects.filter(item__is_archived=False, item__owner_name="")
+        .exclude(item__product__tracking=LABEL).aggregate(n=Sum("quantity"))["n"] or 0,
         "location_count": Stock.objects.filter(item__is_archived=False, quantity__gt=0)
                                        .values("location").distinct().count(),
         "shelves": _shelves(),
@@ -86,7 +99,8 @@ def dashboard(request):
         if unsorted_group and request.actor.can("items.edit") else 0,
         "names": names, "late": late[:8] if names else late.filter(holder=request.user)[:8],
         "lent_count": Loan.objects.in_use().count(),
-        "low": low[:8], "low_count": low.count(),
+        "attention": [(key, short, len(rows)) for key, _, short, rows in attention],
+        "attention_count": sum(len(rows) for _, _, _, rows in attention),
         "groups": Group.objects.active().exclude(pk=unsorted_group.pk if unsorted_group else None)
                                .annotate(records=Count("items", filter=Q(items__is_archived=False)))
                                .filter(records__gt=0)[:12],

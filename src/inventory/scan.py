@@ -53,7 +53,8 @@ def _models_to_add(text):
         return []
     pieces = Q(tracking=Product.Follow.PIECES) | Q(tracking="", category__tracking=Category.Tracking.PIECES)
     versions = ProductAttribute.objects.filter(level=ProductAttribute.Level.VERSION, is_off=False)
-    models = find_models(text=text).filter(pieces | Q(pk__in=versions.values("product")), category__is_archived=False)
+    models = find_models(text=text, with_new=True).filter(
+        pieces | Q(pk__in=versions.values("product")), category__is_archived=False)
     return sort_models(models, text=text)[:4]
 
 

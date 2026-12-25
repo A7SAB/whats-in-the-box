@@ -19,28 +19,26 @@
     {% for category in shelves %}
     <div class="shelf">
       <a class="shelf-name" href="{% url 'catalogue' %}?category={{ category.pk }}">{% chip category %}
-        <span><strong dir="auto">{{ category.name }}</strong><span class="quiet">{{ category.records|commas }} model{{ category.records|pluralize }}, {{ category.units|commas }} available{% if category.in_use %}, {{ category.in_use|commas }} in use{% endif %}</span></span></a>
+        <span><strong dir="auto">{{ category.name }}</strong><span class="quiet">{{ category.records|commas }} model{{ category.records|pluralize }}{% if category.counts %}, {{ category.units|commas }} available{% endif %}{% if category.in_use %}, {{ category.in_use|commas }} in use{% endif %}</span></span></a>
       <div class="boxes">
-        {% for box in category.boxes %}<a class="box c-{{ category.colour }} g-{{ box.size }}" href="{% url 'model' box.model %}"><span dir="auto">{{ box.name }}</span><strong>{{ box.units|commas }}</strong></a>
-        {% empty %}<span class="shelf-empty">{% if category.records %}None in stock{% else %}Nothing here yet{% endif %}</span>{% endfor %}{% if category.others %}<a class="box box-more" href="{% url 'catalogue' %}?category={{ category.pk }}"><span>and {{ category.others }} more</span></a>{% endif %}
+        {% for box in category.boxes %}<a class="box c-{{ category.colour }} g-{{ box.size }}" href="{% url 'model' box.model %}"><span dir="auto">{{ box.name }}</span><strong{% if box.words %} dir="auto"{% endif %}>{% if box.words %}{{ box.words }}{% else %}{{ box.units|commas }}{% endif %}</strong></a>
+        {% empty %}<span class="shelf-empty">None in stock</span>{% endfor %}{% if category.others %}<a class="box box-more" href="{% url 'catalogue' %}?category={{ category.pk }}"><span>and {{ category.others }} more</span></a>{% endif %}
       </div>
     </div>
-    {% empty %}<p class="empty">No categories yet.</p>{% endfor %}
+    {% empty %}<p class="empty">Nothing is here yet. Categories appear when they have something in them.</p>{% endfor %}
   </div>
 </section>
 
 <div class="side">
   {% if unsorted_count %}<p class="notice notice-info">{% icon "package-plus" %}<span><a href="{% url 'catalogue' %}?group={{ unsorted.pk }}">{{ unsorted_count }} new item{{ unsorted_count|pluralize }}</a> put in by scanning {{ unsorted_count|pluralize:"needs,need" }} a proper name and category.</span></p>{% endif %}
   {% if late %}<section aria-labelledby="late-title"><h2 id="late-title">{% if names %}Time to ask for these back{% else %}Time to put these back{% endif %}</h2><ul class="ledger">{% for loan in late %}<li><a href="{% url 'item' loan.item_id %}" dir="auto">{{ loan.item }}</a><span class="low-count{% if loan.is_overdue %} is-out{% endif %}">{% if names %}<span dir="auto">{{ loan.held_by }}</span>, {% endif %}{% if loan.due %}due {{ loan.due|date:"j M" }}{% else %}since {{ loan.lent_at|date:"j M" }}{% endif %}</span></li>{% endfor %}</ul></section>{% endif %}
-  {% if site.low_stock_enabled %}
-  <section aria-labelledby="low-title">
-    <h2 id="low-title">Running low</h2>
-    {% if low %}<ul class="ledger">{% for item in low %}
-      <li><a href="{% url 'model' item.pk %}" dir="auto">{{ item.name }}</a><span class="low-count{% if not item.total %} is-out{% endif %}">{% if item.total %}{{ item.total|commas }} left{% else %}None left{% endif %}</span></li>{% endfor %}</ul>
-      {% if low_count > low|length %}<p><a href="{% url 'catalogue' %}?stock=low">See all {{ low_count }}</a></p>{% endif %}
-    {% if caps|can:"inventory.export" %}<form method="post" action="{% url 'pick' %}">{% csrf_token %}<input type="hidden" name="stock" value="low"><input type="hidden" name="then" value="report"><button class="link-button" name="all" value="1">{% icon "file-check" %} Make a report of these</button></form>{% endif %}
-    {% else %}<p class="quiet">Nothing is below its warning level.</p>{% endif %}
-  </section>{% endif %}
+  <section aria-labelledby="attention-title">
+    <h2 id="attention-title">Needs attention{% if attention_count %} ({{ attention_count|commas }}){% endif %}</h2>
+    {% if attention %}<ul class="ledger">{% for key, title, count in attention %}
+      <li><a href="{% url 'attention' %}#{{ key }}">{{ title }}</a><span class="low-count">{{ count|commas }}</span></li>{% endfor %}</ul>
+    <p><a href="{% url 'attention' %}">See everything</a></p>
+    {% else %}<p class="quiet">Nothing runs low, expires or waits for a repair.</p>{% endif %}
+  </section>
   {% if groups %}<section aria-labelledby="groups-title"><h2 id="groups-title">Groups</h2><p class="chips">{% for g in groups %}<a class="group-chip" href="{% url 'catalogue' %}?group={{ g.pk }}"><span dir="auto">{{ g.name }}</span> <span class="quiet">{{ g.records|commas }}</span></a>{% endfor %}</p></section>{% endif %}
   <section aria-labelledby="recent-title">
     <h2 id="recent-title">Recently added</h2>

@@ -15,6 +15,10 @@
 .finder .btn .icon { font-size: 1.25rem; }
 /* On a scanned box, everything but the box gets out of the way. */
 .scan .topnav, .scan .topsearch { display: none; }
+.attention-list li { flex-wrap: wrap; }
+.attention-list li > :first-child { flex-basis: 11rem; }
+.attention-list li:has(.place) > :first-child { flex-basis: 100%; }
+.attention-list li > :last-child { text-align: left; white-space: normal; }
 .ledger-3 { display: block; }
 .ledger-3 li { display: flex; }
 .ledger-entries .entry-facts > :empty { display: none; }
@@ -103,6 +107,11 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
 .plain .low-count { white-space: normal; }
 /* The widest letters: the buttons go on as many lines as they need. */
 @media (max-width: 400px) {
+  [data-size="larger"] .stocklist .cell-item { grid-column: 1 / -1; }
+  [data-size="larger"] .has-pick .cell-item { grid-column: 2 / -1; }
+  [data-size="larger"] .stocklist .cell-qty { grid-column: 1 / -1; max-width: none; text-align: left; }
+  [data-size="larger"] .cell-qty .low-flag { justify-content: flex-start; }
+  [data-size="larger"] .cell-qty .state-used, [data-size="larger"] .own-count { margin-left: 0; }
   [data-font="dyslexic"][data-size="larger"] .ledger-entries { display: block; }
   [data-font="dyslexic"][data-size="larger"] .ledger-entries li { display: flex; }
   [data-font="dyslexic"][data-size="larger"] .ledger-entries .row-actions { display: flex; }

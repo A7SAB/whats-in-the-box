@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Shopping list{% endblock %}
+{% block content %}<div class="page-head"><h1>Shopping list</h1><div class="actions"><a class="btn btn-outline-primary" href="{% url 'shopping_csv' %}">{% icon "download" %} Save as CSV</a><a class="btn btn-link" href="{% url 'attention' %}">Back</a></div></div>
+<p>Everything that ran out or runs low, and that can't be refilled from another place.</p>
+<div class="builder"><div>{% include "documents/send_panel.html" %}</div>{% include "documents/preview.html" %}</div>{% endblock %}
