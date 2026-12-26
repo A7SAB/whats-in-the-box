@@ -17,7 +17,7 @@ take over from it, and that only adds what isn't there yet. Packs hold data, nev
 The models in a pack are models without a record: suggestions, that the catalogue leaves out until there
 is one. A template can't have versions, and one for each suggestion would fill the list of templates.
 
-File: `src/inventory/packs.py`, 1081 lines.
+File: `src/inventory/packs.py`, 1083 lines.
 
 ## What is in it
 
@@ -41,8 +41,8 @@ File: `src/inventory/packs.py`, 1081 lines.
 | `brands(*contents)` | {maker: how many models and templates}, in the order of the alphabet. | [inventory.pack_views](inventory.pack_views.md) | 808 |
 | `count_new(planned)` |  | [inventory.pack_views](inventory.pack_views.md) | 837 |
 | `take_over(actor, content, pack, chosen)` | Add the chosen rows that aren't here yet. Returns how many of each were added. | [inventory.pack_views](inventory.pack_views.md) | 842 |
-| `make(actor, name, *, groups=False, templates=False, models=False, locations=False, brand='')` | (file name, bytes) of a pack with this inventory's own lists. No amounts, people or serial numbers. | [inventory.pack_views](inventory.pack_views.md) | 930 |
-| `download(content, pack)` | The file that gives this same pack back when it is added somewhere else. | [inventory.pack_views](inventory.pack_views.md) | 1015 |
+| `make(actor, name, *, groups=False, templates=False, models=False, locations=False, brand='')` | (file name, bytes) of a pack with this inventory's own lists. No amounts, people or serial numbers. | [inventory.pack_views](inventory.pack_views.md) | 933 |
+| `download(content, pack)` | The file that gives this same pack back when it is added somewhere else. | [inventory.pack_views](inventory.pack_views.md) | 1017 |
 
 Only used inside: `_length`, `_logos`, `_categories`, `_groups`, `_Library`, `_settings`, `_low`, `_shared`, `_templates`, `_models`, `_values`, `_versions`, `_version_name`, `_locations`, `_only_once`, `_read_zip`, `_read_member`, `_store_logo`, `_bytes`, `_delete_logo`, `_to_add_to`, `_slug`, `_clash`, `_new_versions`, `_settings_note`, `_identity`, `_category_note`, `_setup`, `_add_versions`, `_save`, `_share_category`, `_share_settings`, `_share_model`, `_as_file`, `_lean`, `_lean_choices`, `_splitting`, `_lean_version`, `_lean_settings`, `_write`.
 

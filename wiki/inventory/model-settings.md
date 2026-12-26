@@ -63,7 +63,7 @@ On the screen, an attribute is called a **detail**. Open **Details**, and select
 | **Value** | The answer, if it is the same for all |
 | **It is** | **The same for all of them**, **Can differ, each counted apart**, or **Different for each piece or amount** |
 | **Kind** | Leave it as it is, or choose Text, Number, Date, List to choose from, Color, or Yes or no |
-| **Choices** | For a list or a color: one on each line. To show a color with it, write `Navy = blue` |
+| **Choices** | For a list or a color: one on each line. They belong to this item only, and what people type later joins them. To show a color with it, write `Navy = blue` |
 | **Always ask this** | Nobody can add more without it |
 | **Warn this many days before** | For a date that isn't the same as others, such as “Warranty until” |
 

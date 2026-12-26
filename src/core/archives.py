@@ -56,6 +56,7 @@ from inventory.models import (
     Template,
     Variant,
 )
+from inventory.own_choices import give_own_choices
 from inventory.own_loans import end_own_loans
 from inventory.ready_templates import add_ready
 from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
@@ -72,7 +73,7 @@ MODELS = [Pack, Logo, Category, CategoryField, Group, Location, Attribute, Templ
 STORED_FILE = re.compile(r"attachments/[0-9a-f]{32}\Z")
 # An archive names the migrations that its inventory had. Without these it still needs the same steps.
 READY_TEMPLATES, EMPTY_TO_TEMPLATES = "0017_ready_templates", "0018_empty_models_to_templates"
-ALWAYS_ASKED = "0019_versions_always_asked"
+ALWAYS_ASKED, OWN_CHOICES = "0019_versions_always_asked", "0020_own_choices"
 CONTENT_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 INCOMPLETE = "This archive is incomplete, so it can't be brought up to date."
 MAX_UNPACKED = 4 * 1024**3
@@ -239,6 +240,9 @@ def restore_inventory(actor, path):
             rows, more, gone = upgrade_to_1_7(rows)
         except (KeyError, TypeError, AttributeError) as exc:
             raise ArchiveError(INCOMPLETE) from exc
+    shared = {}
+    if OWN_CHOICES not in done:  # the choices were kept with the name of an attribute
+        shared = {row["pk"]: row["fields"].pop("choices", []) for row in rows if row["model"] == "inventory.attribute"}
     written = []
     try:
         with zipfile.ZipFile(path) as archive:
@@ -253,6 +257,7 @@ def restore_inventory(actor, path):
             SiteSettings.objects.update(unsorted_group=Group.objects.filter(pk=manifest.get("unsorted_group")).first())
             _reset_numbering()
             end_own_loans(Loan)  # only an older archive has any
+            give_own_choices(ProductAttribute, Variant, Item, shared)
             if ALWAYS_ASKED not in done:
                 ask_always(ProductAttribute, Template)
             if READY_TEMPLATES not in done:

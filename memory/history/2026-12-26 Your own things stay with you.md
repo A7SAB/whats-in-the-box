@@ -18,7 +18,7 @@ tags: [history]
 - For the owner, taking has no questions and makes no entry. Whoever borrowed it can give it back to them.
 - An owner can lend it without a shelf in between, so `Loan.source` can be empty.
 - The page of everybody's personal things has the category, the date, **Edit** and what is archived.
-- The migration `0020_with_their_owner` closes open entries of people who had their own things. Restoring an older backup does the same, with `end_own_loans`.
+- The migration `0021_with_their_owner` closes open entries of people who had their own things. Restoring an older backup does the same, with `end_own_loans`.
 
 **Watch out:** if a manager makes something the company's while its owner has it, it is in no place. Give it a place in the same form.
 

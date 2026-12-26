@@ -41,7 +41,8 @@ x-app: &app
 services:
   db:
     <<: *hardening
-    image: postgres:17-trixie
+    build: docker/db   # the official image, without what it doesn't need
+    image: branch-inventory-db:17
     # No "ports": the database can only be reached by the containers on "data".
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
@@ -131,7 +132,8 @@ services:
 
   proxy:
     <<: *hardening
-    image: caddy:2-alpine
+    build: docker/proxy   # Caddy, made from its source
+    image: branch-inventory-proxy:2
     cap_add: [NET_BIND_SERVICE]
     read_only: true
     tmpfs: ["/tmp:size=16m"]

@@ -6,7 +6,7 @@ from audit.models import AuditEvent
 from core.actor import Actor
 from inventory import services, setups
 from inventory.alerts import BUY, REFILL, find_alerts
-from inventory.models import Attribute, Item, Loan, Location, Product, Stock, Template
+from inventory.models import Item, Loan, Location, Product, Stock, Template
 from inventory.ready_templates import READY
 
 from .helpers import CLI, AppTestCase
@@ -169,7 +169,7 @@ class Attributes(ModularCase):
     def test_a_new_value_joins_the_list(self):
         product = self.filament()
         self.version(product, "Turquoise")
-        self.assertIn("Turquoise", [c["name"] for c in Attribute.objects.get(label="Color").choices])
+        self.assertIn("Turquoise", [c["name"] for c in Product.objects.get(pk=product.pk).own_attributes("version")[0].choices])
 
     def test_what_was_filled_in_survives_switching_off(self):
         product = setups.create_product(CLI, setup={"tracking": "pieces", "attributes": [

@@ -48,7 +48,7 @@ For people who want to change the application, or continue it. It says what is t
 - The upgrade to 1.6.0 on a filled 1.5.0: all 223 records compared before and after, with loans, stock and roles. The upgrade to 1.5.0 on filled databases from 1.2.0 and 1.3.0. Stock, loans, files, locations, serial numbers, users and history were the same before and after. The tests restore inventory backups from 1.2 and 1.3.
 - Changing the address with the real Caddy and its configuration: the new name got a certificate at the first visit, the old one kept working, and an unknown name got none.
 - The narrowest strip with a QR code, 14 mm, read back from a 300 dpi image.
-- GitHub installs the previous release from the real `docker-compose.yml` with the official images, fills it, updates it with `scripts/update.sh`, and goes back again, on every push.
+- GitHub installs the previous release from the real `docker-compose.yml` fills it, updates it with `scripts/update.sh`, and goes back again, on every push.
 - For 1.3.0, on the real compose file with every restriction on: upgrades from 1.1.1 and 1.2.0 with data, email to a test mail server, both partial restores in a browser, rebuilding on empty servers in two ways (with 1.2.0), and printed labels that keep working after the server's IP address changes.
 - Every page of 1.3.0 at ten phone, tablet and text-size combinations in Chrome. 42 pages of 1.5.0: at 320 and 390 px, with normal and the largest text, light and dark, and OpenDyslexic. The 19 pages of 1.6.0 about taking, giving and owning the same way.
 - Printed pages measured from the PDF: A4, and the smallest label read back from a 300 dpi image.
@@ -69,7 +69,7 @@ An API for packs: a list of packs on the internet that an installation can read.
 
 - `main` is what you deploy. Releases have a tag, such as `v1.6.1`. See the [changes](../CHANGELOG.md).
 - Nothing that belongs to one server is in it: `.env`, `secrets/`, `certs/` and backups are ignored. Keep it that way, also in examples, tests and pictures: use made-up names and `example.com`.
-- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. The security job can be red while the tests pass: it also scans the official `postgres:17-trixie` and `caddy:2-alpine` images. On 24 December 2026 those had findings that only new official images can fix, in `gosu`, in Alpine packages and in Caddy itself. The application's own image was clean. The job stays strict on purpose, so nothing is hidden.
+- GitHub runs `.github/workflows/checks.yml` on every push and every Monday. The security job scans all three images: the application, the database and the web server. The last two are built here from `docker/db` and `docker/proxy`, because the official ones had findings for weeks, in `gosu`, in Alpine packages and in Caddy itself. The job stays strict on purpose, so nothing is hidden.
 
 ## Working on it
 

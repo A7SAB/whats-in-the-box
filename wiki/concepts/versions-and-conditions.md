@@ -40,7 +40,7 @@ An attribute is what the screen calls a **detail**: a question with a name, such
 
 An attribute has a kind: text, number, date, a list to choose from, a color, or yes or no. If you don't choose one, it is a text, so `12m` works. Whatever people typed before is offered as a button the next time, so nobody writes “Grey” one day and “gray” the next. If an attribute was a number, and somebody types `12m`, it becomes a text everywhere. Nothing that was filled in is lost.
 
-**Attributes are shared.** If a model has the attribute “Color”, every other model can use the same one, with the same choices. That is why the catalogue can show everything that is green.
+**The name is shared, the answers aren't.** If a model has the attribute “Color”, every other model can use the same one. That is why the catalogue can show everything that is green. But each item only offers what was chosen or typed for that item: the “Type” of a cable never offers the types of a drill bit.
 
 > [!NOTE]
 > Attributes look like the [extra details of a category](../administration/categories.md#extra-details), and answer the same need. An extra detail is asked for *every* piece in the category. An attribute belongs only to the models that you give it to, and it can make versions.

@@ -364,7 +364,7 @@ class AddForm(ItemForm):
             if name not in self.fields or name in self.errors:
                 continue
             try:
-                data[name] = setups.clean_value(Attribute(label=row["label"], kind=row["kind"], choices=row["choices"]),
+                data[name] = setups.clean_value(setups.asked_as(row),
                                                 data.get(name))
             except ValidationError as exc:
                 self.add_error(name, exc)

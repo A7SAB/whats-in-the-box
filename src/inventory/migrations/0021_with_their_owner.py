@@ -10,7 +10,7 @@ def end(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("inventory", "0019_versions_always_asked")]
+    dependencies = [("inventory", "0020_own_choices")]
     operations = [
         migrations.RunPython(end, migrations.RunPython.noop),
         migrations.AlterField("loan", "source", models.ForeignKey(

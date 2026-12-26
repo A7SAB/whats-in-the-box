@@ -29,6 +29,7 @@ flowchart LR
 - The networks `app` and `data` have no route to the internet. See [The web container has no way out](../decisions/The%20web%20container%20has%20no%20way%20out.md).
 - web, scheduler, migrate and mailer are the same image with another command.
 - They are read-only, run as user 10001 and have no pip in them.
+- db and proxy are images of our own as well, from `docker/db` and `docker/proxy`: [Our own database and proxy images](../decisions/Our%20own%20database%20and%20proxy%20images.md). The proxy has no shell, so `docker compose exec proxy sh` doesn't work.
 - The database user of the application isn't a superuser.
 
-Files: `docker-compose.yml`, `Dockerfile`, `docker/Caddyfile`, `docker/db-init/10-app-role.sh`. See [Configuration](Configuration.md), [The old name stays inside](../decisions/The%20old%20name%20stays%20inside.md).
+Files: `docker-compose.yml`, `Dockerfile`, `docker/db`, `docker/proxy`, `docker/Caddyfile`, `docker/db-init/10-app-role.sh`. See [Configuration](Configuration.md), [The old name stays inside](../decisions/The%20old%20name%20stays%20inside.md).

@@ -150,7 +150,7 @@ If five models have the attribute “Size”, you don't have to repeat its kind 
 ]
 ```
 
-Each of them must be used by a model or template in the same pack.
+If a model or template gives `choices` of its own, those take the place of the ones for the whole pack. Each attribute here must be used by a model or template in the same pack.
 
 ### Templates
 

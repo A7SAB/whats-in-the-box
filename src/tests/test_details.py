@@ -1,12 +1,19 @@
 """Details that people add along the way: as many as they like, always asked or not, and never mixed up."""
+import hashlib
+import json
+import zipfile
+
 from django.core.exceptions import ValidationError
 
 from accounts.models import Capability
+from audit.models import AuditEvent
+from core import archives
 from inventory import csv_io, packs, services, setups
 from inventory.alerts import find_alerts
 from inventory.always_asked import ask_always
 from inventory.forms import value_name
 from inventory.models import Attribute, Category, Item, Product, ProductAttribute, Template, Variant
+from inventory.own_choices import give_own_choices
 
 from .helpers import CLI, AppTestCase
 
@@ -300,3 +307,103 @@ class StartFromTemplate(AppTestCase):
         page = self.client.post("/items/new/", {"category": self.cables.pk, "template": self.filament.pk, "name": ""})
         self.assertContains(page, "Starting something new")
         self.assertContains(page, f'name="template" value="{self.filament.pk}"')
+
+
+class OwnChoices(AppTestCase):
+    """Two items can both have a “Type”. What was typed for one is never offered for the other."""
+
+    def setUp(self):
+        self.cables = self.counted()
+        self.sign_in(self.standard)
+
+    def typed(self, name, *types, level="version", **more):
+        product = setups.create_product(CLI, name=name, category=self.cables, setup={"attributes": [
+            {"label": "Type", "kind": "choice", "level": level, "required": True, **more}]},
+            values={"Type": types[0]} if level == "item" else {})
+        for value in types if level == "version" else ():
+            variant = setups.version_for(CLI, product, {product.own_attributes()[0].key: value})
+            services.add_items(CLI, product, stock=[(self.shelf, 1)], variant=variant)
+        return product
+
+    def choices(self, product):
+        return [c["name"] for c in Product.objects.get(pk=product.pk).own_attributes()[0].choices]
+
+    def test_what_is_typed_stays_with_its_item(self):
+        cable, drill, box = self.typed("Cable", "USB-C", "HDMI"), self.typed("Drill bit", "Wood", "Stone"), \
+            self.typed("Box", "Cardboard", level="item")
+        self.assertEqual([self.choices(p) for p in (cable, drill, box)], [["USB-C", "HDMI"], ["Wood", "Stone"], ["Cardboard"]])
+        for page in (f"/items/new/?model={cable.pk}", f"/models/{cable.pk}/edit/", f"/models/{cable.pk}/settings/"):
+            page = self.client.get(page)
+            self.assertContains(page, "USB-C")
+            for other in ("Wood", "Stone", "Cardboard"):
+                self.assertNotContains(page, other)
+
+    def test_a_new_type_starts_with_nothing(self):
+        self.typed("Cable", "USB-C", "HDMI")
+        product = setups.create_product(CLI, name="Glue", category=self.cables)
+        services.add_items(CLI, product, stock=[(self.shelf, 1)])
+        product = setups.add_details(CLI, product, [detail("type", "Wood", old="Paper")])
+        self.assertEqual(self.choices(product), ["Paper"])
+        self.assertNotContains(self.client.get(f"/items/new/?model={product.pk}"), "HDMI")
+
+    def test_a_choice_can_be_taken_out(self):
+        cable, drill = self.typed("Cable", "USB-C", choices=["USB-C", "VGA"]), self.typed("Drill bit", "Wood", choices=["VGA"])
+        setup = setups.setup_of(cable)
+        setup["attributes"][0]["choices"] = [{"name": "USB-C", "colour": ""}]
+        setups.change_setup(CLI, cable, setup)
+        self.assertEqual((self.choices(cable), self.choices(drill)), (["USB-C"], ["VGA", "Wood"]))
+        self.assertEqual(AuditEvent.objects.filter(action="product.setup").order_by("-pk").first().changes,
+                         {"choices of Type": [["USB-C", "VGA"], ["USB-C"]]})
+
+    def test_a_pack_keeps_them_apart(self):
+        self.typed("Cable", "USB-C", "HDMI")
+        self.typed("Drill bit", "Wood")
+        self.sign_in(self.manager)
+        content = packs.read_json(self.client.post("/manage/packs/share/", {"name": "All", "models": "on"}).content)
+        Item.objects.all().delete()
+        Product.objects.all().delete()
+        packs.take_over(CLI, content, None, [e["key"] for e in packs.plan(CLI, content)["models"]])
+        self.assertEqual({p.name: self.choices(p) for p in Product.objects.all()},
+                         {"Cable": ["USB-C", "HDMI"], "Drill bit": ["Wood"]})
+
+    def test_a_shared_list_is_divided(self):
+        """What the update does with a list that is mixed up already."""
+        cable, drill = self.typed("Cable", "USB-C"), self.typed("Drill bit", "Wood")
+        box = self.typed("Box", "Paper", level="item")
+        label = setups.create_product(CLI, name="Label", category=self.cables, setup={"tracking": "pieces", "attributes": [
+            {"label": "Type", "kind": "choice", "level": "piece"}, {"label": "Shade", "kind": "colour", "level": "piece"}]})
+        services.add_items(CLI, label, stock=[(self.shelf, 1)], extra={label.own_attributes()[0].key: "stone"})
+        template = Template.objects.create(name="Bits", setup=setups.clean_setup({"attributes": [
+            {"label": "type", "kind": "choice", "choices": ["Metal"]}]}))
+        Product.objects.filter(pk=drill.pk).update(template=template)
+        ProductAttribute.objects.update(choices=[])
+        mixed = [{"name": name, "colour": ""} for name in ("HDMI", "USB-C", "Metal", "Wood", "Stone", "Paper")]
+        shades = [{"name": "Red", "colour": "red"}, {"name": "Teal", "colour": ""}]
+        give_own_choices(ProductAttribute, Variant, Item, {
+            Attribute.objects.get(label="Type").pk: mixed, Attribute.objects.get(label="Shade").pk: shades})
+        self.assertEqual([self.choices(p) for p in (cable, drill, box, label)],
+                         [["USB-C"], ["Metal", "Wood"], ["Paper"], ["Stone"]])
+        # Only one item uses this one, so nothing in it can come from another.
+        self.assertEqual(ProductAttribute.objects.get(attribute__label="Shade").choices, shades)
+
+    def test_an_older_inventory_backup_is_divided_too(self):
+        cable, drill = self.typed("Cable", "USB-C"), self.typed("Drill bit", "Wood")
+        path = archives.export_inventory(CLI)
+        self.addCleanup(lambda: path.unlink(missing_ok=True))
+        with zipfile.ZipFile(path) as archive:
+            parts = {name: archive.read(name) for name in archive.namelist()}
+        rows, manifest = json.loads(parts["data.json"]), json.loads(parts["manifest.json"])
+        for row in rows:  # as it was written before
+            if row["model"] == "inventory.productattribute":
+                del row["fields"]["choices"]
+            elif row["model"] == "inventory.attribute":
+                row["fields"]["choices"] = [{"name": name, "colour": ""} for name in ("USB-C", "Wood")]
+        parts["data.json"] = json.dumps(rows).encode()
+        manifest["migrations"].remove(archives.OWN_CHOICES)
+        manifest["data"] = hashlib.sha256(parts["data.json"]).hexdigest()
+        parts["manifest.json"] = json.dumps(manifest)
+        with zipfile.ZipFile(path, "w") as archive:
+            for name, content in parts.items():
+                archive.writestr(name, content)
+        archives.restore_inventory(CLI, path)
+        self.assertEqual((self.choices(cable), self.choices(drill)), (["USB-C"], ["Wood"]))

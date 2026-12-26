@@ -187,6 +187,11 @@ def setup_of(product):
         "locks": list(product.locks)}
 
 
+def asked_as(row):
+    """An attribute of a setup as something that `clean_value` can check with, before there is a model."""
+    return ProductAttribute(attribute=Attribute(label=row["label"], kind=row["kind"]), choices=row["choices"])
+
+
 def in_words(setup):
     """For the audit log: every part as short text."""
     alert = setup["alert"]
@@ -218,12 +223,12 @@ def known_labels():
 
 
 def _attribute(actor, row, may_create=False):
-    """The attribute with this name. A new choice is added to the list that everybody uses."""
+    """The attribute with this name, made if it isn't there. Its choices belong to each model."""
     found = find_attribute(row["label"])
     if found is None:
         if not may_create:
             actor.require("catalogue.manage")
-        found = Attribute(label=row["label"], kind=row["kind"], choices=row["choices"])
+        found = Attribute(label=row["label"], kind=row["kind"])
         found.full_clean()
         found.save()
         record(actor, "attribute.created", found, {"kind": [None, found.get_kind_display()]})
@@ -235,7 +240,6 @@ def _attribute(actor, row, may_create=False):
         if not may_create:
             actor.require("catalogue.manage")
         _change_kind(actor, found, row["kind"])
-    _add_choices(found, row["choices"])
     return found
 
 
@@ -257,11 +261,12 @@ def make_room(actor, label, value):
                 _change_kind(actor, found, Attribute.Kind.TEXT)
 
 
-def _add_choices(attribute, choices):
-    together = clean_choices([*attribute.choices, *choices])
-    if together != attribute.choices:
-        attribute.choices = together
-        attribute.save(update_fields=["choices"])
+def _add_choices(own, choices):
+    """Offer these from now on, for this model only."""
+    together = clean_choices([*own.choices, *choices])
+    if together != own.choices:
+        own.choices = together
+        own.save(update_fields=["choices"])
 
 
 def clean_value(field, raw):
@@ -339,7 +344,7 @@ def _changed_parts(before, after):
     changed = {("batches" if name == "expiry_days" else name) for name in before
                if name != "locks" and before[name] != after[name]}
     if "attributes" in changed and _without_choices(before) == _without_choices(after):
-        changed.remove("attributes")  # a list that got longer somewhere else
+        changed.remove("attributes")  # a list gets longer by using it
     return changed
 
 
@@ -358,6 +363,7 @@ def change_setup(actor, product, setup, *, place=None, values=None, expected_ver
     services._check_model_owner(actor, product)
     before = setup_of(product)
     old_values, old_place = _values(product), product.alert_place
+    old_choices = _choice_names(before)
     setup = clean_setup({**setup, "locks": setup.get("locks", before["locks"])})
     if not actor.can("templates.manage"):
         setup["locks"] = before["locks"]
@@ -367,6 +373,9 @@ def change_setup(actor, product, setup, *, place=None, values=None, expected_ver
                                              f"{f' “{product.template}”' if product.template else ''}."})
     _write_setup(actor, product, setup, place, values or {})
     changes = {**diff(in_words(before), in_words(setup_of(product))), **diff(old_values, _values(product))}
+    new_choices = _choice_names(setup)
+    changes |= {f"choices of {label}": [names, new_choices[label]] for label, names in old_choices.items()
+                if names != new_choices.get(label, names)}
     if old_place != product.alert_place:
         changes["alert for the place"] = [str(old_place or "") or None, str(product.alert_place or "") or None]
     if changes:
@@ -377,6 +386,11 @@ def change_setup(actor, product, setup, *, place=None, values=None, expected_ver
 
 def _values(product):
     return {a.label: a.value for a in product.own_attributes(ProductAttribute.Level.ITEM) if a.value}
+
+
+def _choice_names(setup):
+    return {row["label"]: [c["name"] for c in row["choices"]] for row in setup["attributes"]
+            if row["kind"] in ("choice", "colour")}
 
 
 def _write_setup(actor, product, setup, place, values, may_create=False, new=False):
@@ -409,18 +423,20 @@ def _write_attributes(actor, product, rows, values, may_create, new):
             if row["level"] == ProductAttribute.Level.VERSION and own.value and not own.is_off:
                 spread[own.key] = own.value  # it was the same for all, so that is what the ones that are here have
         own.level, own.required, own.warn_days = row["level"], row["required"], row["warn_days"]
+        if row["choices"] or not own.is_off:  # one that was switched off comes back with its old list
+            own.choices = row["choices"]
         own.order, own.is_off = order, False
         if own.level == ProductAttribute.Level.ITEM:
             before = own.value
             if row["label"].casefold() in given:
                 try:
-                    own.value = clean_value(attribute, given[row["label"].casefold()])
+                    own.value = clean_value(own, given[row["label"].casefold()])
                 except ValidationError as exc:
                     errors[f"value:{attribute.label}"] = exc.messages
             if own.required and not own.value and (new or before):  # what was empty before may stay empty
                 errors.setdefault(f"value:{attribute.label}", [f"{attribute} is required."])
             if own.value and attribute.kind in ("choice", "colour"):
-                _add_choices(attribute, [own.value])
+                own.choices = clean_choices([*own.choices, own.value])
         else:
             own.value = ""
         own.save()
@@ -503,7 +519,7 @@ def _version_values(product, given, before=None):
         raise ValidationError(errors)
     for own in splitting:
         if own.key in values and own.kind in ("choice", "colour"):
-            _add_choices(own.attribute, [values[own.key]])
+            _add_choices(own, [values[own.key]])
     return values
 
 
@@ -626,7 +642,10 @@ def add_details(actor, product, rows):
     for row in rows:
         attribute = own.get(row["label"].casefold())
         if row.get("old") and attribute:
-            _fill_in(product, attribute.key, clean_value(attribute, row["old"]))
+            old = clean_value(attribute, row["old"])
+            if attribute.kind in ("choice", "colour"):
+                _add_choices(attribute, [old])
+            _fill_in(product, attribute.key, old)
     return product
 
 

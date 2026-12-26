@@ -9,7 +9,7 @@ tags: [code/table]
 
 A combination of catalogue filters that someone uses often. Only they see it.
 
-Defined in [inventory.models](inventory.models.md), line 746.
+Defined in [inventory.models](inventory.models.md), line 747.
 
 ## Fields
 

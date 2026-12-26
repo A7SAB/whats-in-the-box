@@ -12,7 +12,7 @@ A model: what identical things have in common. “FortiGate 40F” is one, howev
 It is called “model” everywhere people can see it. In the code that word already
 means a database table.
 
-Defined in [inventory.models](inventory.models.md), line 336.
+Defined in [inventory.models](inventory.models.md), line 335.
 
 ## Fields
 

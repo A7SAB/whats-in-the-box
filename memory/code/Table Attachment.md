@@ -7,7 +7,7 @@ tags: [code/table]
 
 # Table Attachment
 
-Defined in [inventory.models](inventory.models.md), line 647.
+Defined in [inventory.models](inventory.models.md), line 648.
 
 ## Fields
 

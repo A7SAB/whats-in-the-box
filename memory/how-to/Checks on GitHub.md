@@ -15,7 +15,8 @@ tags: [how-to]
 | `security` | `scripts/security-check.sh`: ruff, bandit, pip-audit, and Trivy on three images |
 | `update` | Installs an earlier release with the real compose file, updates it, and goes back |
 
-- `security` can be red while the tests pass: it also scans the official PostgreSQL and Caddy images, and only new official images fix those. It stays strict on purpose.
+- `security` can turn red without a change here, when a new problem becomes known. For the proxy, run `scripts/lock-deps.sh` and commit `docker/proxy`. For the database, a new official image is needed, or what is wrong can be left out: see [Our own database and proxy images](../decisions/Our%20own%20database%20and%20proxy%20images.md). It stays strict on purpose.
+- `update` binds to 127.0.0.1, because GitHub's machine sometimes has a program of its own on port 443 of another local address.
 - An exception goes into `security-check.sh`, with its reason. Remove it when there is a fix.
 - `update` needs the tag of the earlier release, in `PREVIOUS`.
 

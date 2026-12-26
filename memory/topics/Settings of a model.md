@@ -13,7 +13,7 @@ Everything about a model that somebody can choose, besides what it is called. In
 | Comes back | `comes_back` | Empty means: pieces do, counted things don't. Hammers can be counted and still come back |
 | Low alert | `alert_on`, `low_stock_at`, `alert_scope`, `alert_place` | For everything together, for each version, or for one place with all that is inside it |
 | Condition labels | `conditions` | People write their own. Each means fine, low or none, may stop taking, and may not count for the alert |
-| Attributes | `ProductAttribute` | From one shared list, [Table Attribute](../code/Table%20Attribute.md) |
+| Attributes | `ProductAttribute` | The name and kind come from one shared list, [Table Attribute](../code/Table%20Attribute.md). The choices don't |
 | Batches, checks | `batches`, `expiry_days`, `check_days` | |
 
 ## Attributes and versions
@@ -28,7 +28,7 @@ On the screen an attribute is a “detail”, and nobody reads the word version:
 - Versions are found by their values (`version_for`), never by their name. The name is made from the values, and says “Label: value” if two would be the same.
 - A kind that doesn't fit gives way: `make_room` turns a number or yes/no into a text when somebody types `12m`. A date stays a date. A kind that somebody chose in the settings is kept as it is.
 - From “the same for all” to “can differ”: the old answer goes to all stock (`_change_level`, `_fill_in`). The other way only while nothing is filled in.
-- Its list of choices is shared, so a new value is offered everywhere, and removing one on a model has no effect.
+- Its list of choices belongs to the model (`ProductAttribute.choices`). What is typed for one item is never offered for another. What exists is offered too (`used_values`), also when it isn't in the list.
 - An attribute that is removed from a model is only switched off (`is_off`). What was filled in comes back when it is added again.
 - `Item.extra` holds the values for a piece, under the number of a category's extra detail or under `a12` for an attribute. `piece_fields()` gives both.
 

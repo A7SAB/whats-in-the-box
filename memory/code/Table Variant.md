@@ -9,7 +9,7 @@ tags: [code/table]
 
 A version of a model, such as the green one. It is called “version” on screen.
 
-Defined in [inventory.models](inventory.models.md), line 487.
+Defined in [inventory.models](inventory.models.md), line 488.
 
 ## Fields
 

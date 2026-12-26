@@ -7,7 +7,8 @@ tags: [code/table]
 
 # Table Attribute
 
-A fact that people can add to any model, such as “Color”. It exists once, and everybody uses the same one.
+A fact that people can add to any model, such as “Color”. The name and kind are shared, so that a filter finds
+the same thing everywhere. The choices aren't: those are in ProductAttribute.
 
 Defined in [inventory.models](inventory.models.md), line 131.
 
@@ -17,7 +18,6 @@ Defined in [inventory.models](inventory.models.md), line 131.
 | --- | --- | --- | --- |
 | `label` | CharField |  | `max_length=40` |
 | `kind` | CharField |  | `max_length=10, default=Kind.TEXT` |
-| `choices` | JSONField |  | `default=list, blank=True` |
 
 ## Properties and methods
 

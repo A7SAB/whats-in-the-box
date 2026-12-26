@@ -9,7 +9,7 @@ tags: [code/test]
 
 Details that people add along the way: as many as they like, always asked or not, and never mixed up.
 
-File: `src/tests/test_details.py`, 302 lines.
+File: `src/tests/test_details.py`, 409 lines.
 
 ## Details
 
@@ -45,6 +45,17 @@ File: `src/tests/test_details.py`, 302 lines.
 - the typed name is kept
 - something with the name of the template does not get in the way
 
+## OwnChoices
+
+Two items can both have a “Type”. What was typed for one is never offered for the other.
+
+- what is typed stays with its item
+- a new type starts with nothing
+- a choice can be taken out
+- a pack keeps them apart
+- a shared list is divided
+- an older inventory backup is divided too
+
 ## Connections
 
-- **Uses:** [accounts.models](accounts.models.md), [inventory.alerts](inventory.alerts.md), [inventory.always_asked](inventory.always_asked.md), [inventory.csv_io](inventory.csv_io.md), [inventory.forms](inventory.forms.md), [inventory.models](inventory.models.md), [inventory.packs](inventory.packs.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [tests.helpers](tests.helpers.md)
+- **Uses:** [accounts.models](accounts.models.md), [audit.models](audit.models.md), [core.archives](core.archives.md), [inventory.alerts](inventory.alerts.md), [inventory.always_asked](inventory.always_asked.md), [inventory.csv_io](inventory.csv_io.md), [inventory.forms](inventory.forms.md), [inventory.models](inventory.models.md), [inventory.own_choices](inventory.own_choices.md), [inventory.packs](inventory.packs.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [tests.helpers](tests.helpers.md)

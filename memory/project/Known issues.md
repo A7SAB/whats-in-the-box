@@ -10,7 +10,6 @@ As of 25 December 2026, on `main` at 1.6.1.
 What was solved is in [History](../history/History.md).
 
 **On GitHub**
-- **The `security` job is red** because of the official `postgres:17-trixie` and `caddy:2-alpine` images. Our own image is clean. Only new official images fix it.
 - `PREVIOUS` in `checks.yml` is still `v1.3.0`, while the rule is to set it to the last release.
 
 **Found while writing the manual**, all described in [Behaviour that may surprise you](../../wiki/problems/surprises.md)
@@ -33,7 +32,7 @@ What was solved is in [History](../history/History.md).
 - The picture of “My items” in the manual still has the page from before personal things stayed with their owner.
 - Some pictures of the manual show the pages from before “Add item” was made simpler: the catalogue, the settings and the versions of the filament. The pictures of the packs and the template form are also from before the page “Categories and templates”.
 - A typed list under Packs can't be edited, only added to. To take a line out, remove the pack and type it again.
-- There is no page to tidy the shared list of attributes and their choices.
+- There is no page to tidy the shared list of names of attributes.
 - A number to warn at on a version does nothing while the alert of the model counts everything together, and the page doesn't say so.
 - A date attribute that makes versions gives no warning.
 - Without JavaScript, adding a row in the settings loses a chosen picture, and deleting a template doesn't ask first.
