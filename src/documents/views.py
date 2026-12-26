@@ -61,7 +61,7 @@ def report(request):
     """Choose what goes in; see the finished pages beside it."""
     ids = request.session.get("report_items")
     if not ids:
-        messages.info(request, "Tick the items you want in the report, then select Report.")
+        messages.error(request, "Tick the items you want in the report, then select Report.")
         return redirect("catalogue")
     options = {**ReportForm.defaults(), **request.session.get("report_options", {})}
     if options["group_by"] not in dict(reports.GROUPINGS):  # kept from before an update
@@ -178,6 +178,9 @@ def labels(request):
         chosen = Location.objects.active()
         if numbers := _numbers(request.GET.getlist("n")):
             request.session["label_targets"] = {"places": list(chosen.filter(pk__in=numbers).values_list("pk", flat=True))}
+        elif "ticked" in request.GET:  # not the labels of last time, which are still in the session
+            messages.error(request, "Tick the places you want labels for first, or use “Print all labels”.")
+            return redirect("locations")
         elif request.GET.get("room"):
             request.session["label_targets"] = {
                 "places": list(chosen.filter(room=request.GET["room"]).values_list("pk", flat=True))}
@@ -190,7 +193,7 @@ def labels(request):
                 request.session["label_options"] = {**_plain(chosen), "show": [*{*chosen["show"], "owner"}]}
     targets = request.session.get("label_targets") or {}
     if not any(targets.values()):
-        messages.info(request, "Tick the items or places you want labels for first.")
+        messages.error(request, "Tick the items or places you want labels for first.")
         return redirect("catalogue")
     options = {**LabelForm.defaults(), **request.session.get("label_options", {})}
     form = LabelForm(request.POST or None, initial=options)

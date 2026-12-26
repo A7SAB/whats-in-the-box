@@ -109,6 +109,7 @@ class Using(AppTestCase):
         self.assertEqual(Product.objects.get(category__name="Glassware").name, "Beaker")
         self.assertEqual(Location.objects.get(room="Lab").spot, "Cabinet 1")
         self.assertFalse(Group.objects.filter(name="Teaching").exists())
+        self.assertContains(self.client.post("/manage/pack/lab/", follow=True), "Nothing was ticked, so nothing was added.")
         # The newer list only brings what is new, and leaves changes alone.
         Category.objects.filter(name="Glassware").update(colour="pink")
         data["models"].append({"name": "Funnel", "category": "Glassware"})

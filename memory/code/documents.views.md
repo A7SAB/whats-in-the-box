@@ -9,7 +9,7 @@ tags: [code/module]
 
 No description in the file. 16 functions and classes.
 
-File: `src/documents/views.py`, 240 lines.
+File: `src/documents/views.py`, 243 lines.
 
 ## What is in it
 
@@ -23,8 +23,8 @@ File: `src/documents/views.py`, 240 lines.
 | `send(request, pk)` |  |  | 143 |
 | `sent(request)` |  |  | 159 |
 | `labels(request)` |  |  | 176 |
-| `pdf(request, pk)` |  |  | 223 |
-| `page(request, pk, number)` |  |  | 234 |
+| `pdf(request, pk)` |  |  | 226 |
+| `page(request, pk, number)` |  |  | 237 |
 
 Only used inside: `_numbers`, `_plain`, `_latest`, `_sending`, `_is_temporary`, `_label_address`.
 

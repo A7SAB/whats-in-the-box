@@ -12,6 +12,11 @@
 - **Edit everything on one page:** the name, the details, and the place and quantity of each line.
 - **Fixed:** a 12m cable added with the same name as a 2m one was counted with the 2m ones, and the 12m was lost. Now each has its own count.
 - **Fixed:** a forgotten quantity or place left the page without adding anything. Now it says what is missing, and keeps what you typed.
+- **The audit log has sections:** items and stock, taken and returned, places and lists, people and sign-in, system and reports, each with its number of entries. Entries stand under their day, and you can choose one person.
+- **Fixed:** after a group was deleted, the audit log only said “Something went wrong”.
+- **Fixed:** “Remove” takes a location or a detail off the form at once. It was a tick box that left the row standing there. If something was saved in that row, a line with “Undo” stays until you save.
+- **Fixed:** “Labels for ticked” with nothing ticked could show the labels of last time. Now it asks which places you mean.
+- **Buttons ask for what they need.** If you forgot to tick or fill in something, the page stays as it is, says so beside the button, and marks where to tick.
 - **Models you can shape yourself.** Give a model your own attributes, and versions such as colors or sizes, each with its own count. Add your own condition labels, such as “New” or “To be repaired”. Follow a thing by count, piece by piece, or with only a label: there, running low, none.
 - **Better low alerts:** for everything, for each version or for one place. It says “Refill” when there is more somewhere else, and “Buy” when there isn't. Or switch the alert off.
 - **Templates** fill in all of this for a new model. Six are ready-made, you can keep the settings of an item as one, and you can change, clone and lock them under Administration, Categories and templates. Changing a template never changes what was made with it.

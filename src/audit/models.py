@@ -34,3 +34,23 @@ class AuditEvent(models.Model):
         from .log import ACTIONS
 
         return ACTIONS.get(self.action, self.action)
+
+    @property
+    def icon(self):
+        """The icon of its section, or a plain one for an action that this version doesn't know."""
+        from .sections import ICONS, section_of
+
+        return ICONS.get(section_of(self.action), "history")
+
+    @property
+    def deltas(self):
+        """[(name, before, after)], for the pages.
+
+        A template can't use `changes.items`: Django looks for a key called "items" first, and deleting a group
+        writes one. Entries can't be corrected afterwards, so a value that isn't a pair is shown as it is.
+        A field that was empty and still is, such as the description of something deleted, says nothing.
+        """
+        changes = self.changes if isinstance(self.changes, dict) else {"changes": self.changes}
+        rows = [(name, *value) if isinstance(value, (list, tuple)) and len(value) == 2 else (name, None, value)
+                for name, value in changes.items()]
+        return [row for row in rows if row[1] not in (None, "") or row[2] not in (None, "")]

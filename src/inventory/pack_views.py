@@ -234,7 +234,7 @@ def detail(request, slug):
             if added or changed:
                 messages.success(request, f"{f'Added {added}' if added else ''}{'; ' if added and changed else ''}{changed}.")
             else:
-                messages.info(request, "Nothing was ticked, so nothing was added.")
+                messages.error(request, "Nothing was ticked, so nothing was added. Tick what you want first.")
             return redirect(request.get_full_path())
     planned = packs.plan(request.actor, content, pack)
     known = packs.brands(content)

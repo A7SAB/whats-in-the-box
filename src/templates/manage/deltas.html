@@ -1,0 +1,1 @@
+{% for name, before, after in deltas %}<div><span class="quiet">{{ name|spaced }}</span> {% if before is not None and before != "" %}<del dir="auto">{{ before|show }}</del> {% endif %}{% if after is not None and after != "" %}<ins dir="auto">{{ after|show }}</ins>{% else %}<ins class="quiet">removed</ins>{% endif %}</div>{% endfor %}

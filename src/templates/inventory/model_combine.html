@@ -4,7 +4,7 @@
 <h1>Combine similar items</h1>
 <p>Do you have an item for each color or size? Make them one item. Each color or size keeps its own count, places and history, and printed labels keep working.</p>
 {% if problem %}<div class="notices" role="alert"><p class="notice notice-error">{% icon "circle-alert" %}<span>{{ problem }}</span></p></div>{% endif %}
-{% if rows|length > 1 %}<form method="post" class="panel" novalidate>{% csrf_token %}
+{% if rows|length > 1 %}<form method="post" class="panel" novalidate data-ask-tick="with" data-ask="Which ones? Tick the items that belong together with “{{ product.name }}”.">{% csrf_token %}
   <div class="grid-2"><div class="field"><label for="combine-name">Name of all of them</label><input id="combine-name" name="name" value="{{ typed.name }}" maxlength="160" autocomplete="off"></div>
   <div class="field"><label for="combine-label">What is different?</label><input id="combine-label" name="label" value="{{ typed.label }}" maxlength="40" list="combine-labels" autocomplete="off"><p class="field-help">For example: Color, or Size.</p></div></div>
   <datalist id="combine-labels">{% for name in labels %}<option value="{{ name }}">{% endfor %}</datalist>

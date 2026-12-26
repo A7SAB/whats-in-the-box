@@ -34,3 +34,5 @@ Defined in [audit.models](audit.models.md), line 5.
 ## Properties and methods
 
 - `action_label`: see the code
+- `icon`: The icon of its section, or a plain one for an action that this version doesn't know.
+- `deltas`: [(name, before, after)], for the pages.

@@ -9,7 +9,7 @@ tags: [code/test]
 
 Administration in the browser, start to finish.
 
-File: `src/tests/test_admin_pages.py`, 106 lines.
+File: `src/tests/test_admin_pages.py`, 128 lines.
 
 ## AdministrationPages
 
@@ -20,6 +20,9 @@ File: `src/tests/test_admin_pages.py`, 106 lines.
 - role from start to finish
 - groups and locations
 - import and stock buttons
+- labels for ticked places ask when nothing is ticked
+- saving no serial numbers says so
+- removed rows are left out
 - backup request and download
 
 ## Connections

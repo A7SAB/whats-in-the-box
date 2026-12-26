@@ -1,1 +1,1 @@
-<div class="stock-row own-row">{{ row.id }}{% field row.label %}{% field row.kind %}<label class="remove-row">{{ row.required }} Must be filled in</label><label class="remove-row">{{ row.DELETE }} Remove</label></div>
+<div class="stock-row own-row">{{ row.id }}{% field row.label %}{% field row.kind %}<label class="remove-row">{{ row.required }} Must be filled in</label><label class="remove-row" data-drop-tick>{{ row.DELETE }} Remove</label><button type="button" class="link-button drop-row needs-js" data-drop-row hidden>Remove</button></div>

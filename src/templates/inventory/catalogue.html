@@ -63,14 +63,14 @@
   </tr>{% endfor %}{% endif %}</tbody>{% endwith %}{% endfor %}
 </table>
 {% include "partials/pages.html" %}
-{% if can_pick %}<form class="pickbar" id="picked" method="post" action="{% url 'pick' %}">{% csrf_token %}<input type="hidden" name="items" value="">
+{% if can_pick %}<form class="pickbar" id="picked" method="post" action="{% url 'pick' %}" data-ask-tick="item" data-ask="Which items? Tick them in the list first.">{% csrf_token %}<input type="hidden" name="items" value="">
   {% for key, value in request.GET.items %}{% if key != "page" and key != "sort" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
   <span class="pick-count" role="status">Tick items to do something with them</span>
   <button type="button" class="link-button needs-js" data-pick-clear hidden>Clear</button>
   {% if caps|can:"inventory.export" %}<button class="btn btn-primary" name="then" value="report">{% icon "file-check" %} Report</button>{% endif %}
   {% if caps|can:"labels.print" %}<button class="btn btn-outline-primary" name="then" value="labels">{% icon "qr-code" %} Labels</button>{% endif %}
   {% if caps|can:"items.edit" %}<button class="btn btn-outline-primary" formaction="{% url 'bulk_groups' %}">{% icon "tag" %} Groups</button>{% endif %}
-  {% if caps|can:"inventory.export" %}<button class="btn btn-outline-primary pick-everything" name="all" value="1">{% icon "file-check" %} Report on all of these</button>{% endif %}
+  {% if caps|can:"inventory.export" %}<button class="btn btn-outline-primary pick-everything" name="all" value="1" data-ask-nothing>{% icon "file-check" %} Report on all of these</button>{% endif %}
 </form>{% endif %}
 {% elif hidden %}<div class="empty"><h2>{% if filtered %}Nothing here matches{% else %}Nothing was added yet{% endif %}</h2><p>There {{ hidden|pluralize:"is,are" }} <a href="{% query stock="never" page=None %}">{{ hidden|commas }} item{{ hidden|pluralize }}</a> that nothing was ever added to{% if filtered %}. You can also <a href="{% url 'catalogue' %}">clear the filters</a>{% endif %}.</p></div>
 {% elif filtered %}<div class="empty"><h2>Nothing matches</h2><p>Try fewer words, or <a href="{% url 'catalogue' %}">clear the filters</a>.</p></div>

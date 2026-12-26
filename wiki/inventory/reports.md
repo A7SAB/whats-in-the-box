@@ -15,7 +15,7 @@ A report is a list on A4 paper. Use one for a meeting, for an insurance company,
 3. Select **Update the preview**. You see the pages as they will be.
 4. Select **Open to print**, **Save PDF** or **Share**.
 
-A report can have 1,000 items. If you ticked nothing, you see “Tick at least one item first.”
+A report can have 1,000 items. If you ticked nothing, the page asks “Which items? Tick them in the list first.”
 
 ## Choices
 

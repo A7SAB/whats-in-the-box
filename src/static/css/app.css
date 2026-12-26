@@ -192,8 +192,10 @@ details > summary { cursor: pointer; }
 .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: .75rem; align-items: end; margin-bottom: 1rem; }
 .manage-body .filters { grid-template-columns: 2fr repeat(3, minmax(0, 1fr)) auto; }
 .filters label { font-size: .925rem; }
+.manage-body .log-filters.has-kinds { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)) auto; }
 .filters.is-auto { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .manage-body .filters.is-auto { grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); }
+.manage-body .log-filters.has-kinds.is-auto { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
 .is-auto .filter-go { position: absolute; left: -999px; }
 .result-line { display: flex; flex-wrap: wrap; gap: 1.25rem; max-width: none; margin-bottom: .5rem; }
 .result-line span { font-weight: 600; }
@@ -253,7 +255,8 @@ details > summary { cursor: pointer; }
 .upload { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: 1rem; }
 .stock-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0 1rem; align-items: start; }
 .remove-row { padding-top: 2.15rem; display: flex; gap: .4rem; }
-.stock-row.is-removed .field { opacity: .45; }
+.drop-row { margin-top: 1.85rem; min-height: 2.6rem; }
+.dropped { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; margin-bottom: 1.1rem; color: var(--muted); }
 .problems { max-height: 24rem; overflow: auto; }
 
 /* Administration */
@@ -275,6 +278,17 @@ details > summary { cursor: pointer; }
 .deltas { min-width: 12rem; }
 .deltas del { color: var(--muted); margin-right: .3rem; }
 .deltas ins { text-decoration: none; font-weight: 600; }
+
+/* The audit log: sections to choose from, and a heading for each day */
+.log-parts { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+.log-parts a { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; }
+.log-parts a:hover { border-color: var(--accent); color: var(--accent); }
+.log-parts a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.log-count { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.log-day th { padding-top: .8rem; border-top: 1px solid var(--line); font-size: 1.05rem; }
+.log thead th { background: none; }
+.log-icon { color: var(--muted); }
+.log .more > summary { display: list-item; min-height: 0; padding: .2rem 0; }
 .settings .panel { max-width: 46rem; }
 .picker { display: flex; flex-wrap: wrap; gap: .4rem; }
 .pick input, .swatch input, .segments input, .face input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -417,6 +431,9 @@ details > summary { cursor: pointer; }
 .tick-place { display: flex; align-items: center; gap: .75rem; }
 .pickbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--beam); padding: .65rem .9rem; margin-top: 1rem; }
 .pick-count { flex: 1 1 8rem; font-weight: 600; }
+.asked { flex: 1 0 100%; margin: 0 0 .75rem; padding: .65rem .9rem; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); font-weight: 600; max-width: none; }
+.pickbar .asked, .actions .asked { margin: 0; }
+.is-asked { outline: 2px solid var(--danger); outline-offset: 2px; }
 .pickbar.has-picks .pick-everything { display: none; }
 .pickbar:not(.has-picks) .needs-js { display: none; }
 .lent { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; margin-right: .75rem; }

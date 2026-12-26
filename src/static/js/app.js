@@ -52,6 +52,46 @@ function growRows(rows) {
   const total = rows.querySelector("[name$=TOTAL_FORMS]");
   const template = rows.querySelector("template");
   const add = rows.querySelector("[data-add-row]");
+  const saved = Number(rows.querySelector("[name$=INITIAL_FORMS]").value);
+
+  // A removed row stays in the form, ticked and out of sight, because the server counts the rows. One that was
+  // saved before leaves a line behind, so that nobody takes stock away by accident.
+  function drop(row, tick) {
+    tick.checked = true;
+    row.hidden = true;
+    if (Number(tick.name.split("-").at(-2)) >= saved) return add;
+    const first = row.querySelector("select, input:not([type=hidden])");
+    const name = first.selectedOptions ? first.selectedOptions[0].textContent : first.value;
+    const line = document.createElement("p");
+    const undo = document.createElement("button");
+    const what = document.createElement("bdi");
+    line.className = "dropped";
+    what.textContent = name.trim() || "This row";
+    undo.type = "button";
+    undo.className = "link-button";
+    undo.textContent = "Undo";
+    undo.addEventListener("click", () => {
+      tick.checked = false;
+      row.hidden = false;
+      line.remove();
+      first.focus();
+    });
+    const text = document.createElement("span");
+    text.append(what, " is removed when you save.");
+    line.append(text, undo);
+    row.after(line);
+    return undo;
+  }
+  function prepare(row) {
+    const tick = row.querySelector("[data-drop-tick] input");
+    if (!tick) return;
+    const button = row.querySelector("[data-drop-row]");
+    row.querySelector("[data-drop-tick]").hidden = true;
+    button.hidden = false;
+    button.addEventListener("click", () => drop(row, tick).focus());
+    if (tick.checked) drop(row, tick); // removed before the server found something else to correct
+  }
+  rows.querySelectorAll(".stock-row").forEach(prepare);
   add.addEventListener("click", () => {
     const holder = document.createElement("div");
     holder.innerHTML = template.innerHTML.replaceAll("__prefix__", total.value);
@@ -59,12 +99,8 @@ function growRows(rows) {
     add.before(row);
     total.value = Number(total.value) + 1;
     showCreate(row);
+    prepare(row);
     row.querySelector("select, input:not([type=hidden])").focus();
-  });
-  rows.addEventListener("change", (event) => {
-    if (event.target.name && event.target.name.endsWith("-DELETE")) {
-      event.target.closest(".stock-row").classList.toggle("is-removed", event.target.checked);
-    }
   });
 }
 document.querySelectorAll("[data-rows]").forEach(growRows);
@@ -279,6 +315,34 @@ document.querySelectorAll("[data-next]").forEach((input, index, all) => {
   bar.querySelector("[data-pick-clear]").addEventListener("click", () => { picked.clear(); show(); });
   show();
 })();
+
+// A button that works on what is ticked asks for it, right there, when nothing is. The server checks it too.
+document.querySelectorAll("form[data-ask-tick]").forEach((form) => {
+  const ticks = [...form.elements].filter((el) => el.type === "checkbox" && el.name === form.dataset.askTick);
+  const note = document.createElement("p");
+  note.className = "asked";
+  note.setAttribute("role", "alert");
+  const chosen = () => ticks.some((tick) => tick.checked)
+    || Boolean(form.elements.items && form.elements.items.value); // ticked on another page of the catalogue
+  const mark = (on) => ticks.forEach((tick) => tick.classList.toggle("is-asked", on));
+  form.addEventListener("submit", (event) => {
+    if (chosen() || (event.submitter && "askNothing" in event.submitter.dataset)) return;
+    event.preventDefault();
+    note.remove(); // so that it is read out again
+    note.textContent = form.dataset.ask;
+    const button = event.submitter || form.querySelector("button:not([type=button])");
+    if (form.classList.contains("pickbar")) form.prepend(note);
+    else button.before(note);
+    mark(true);
+  });
+  const settle = () => {
+    if (!note.isConnected || !chosen()) return;
+    note.remove();
+    mark(false);
+  };
+  document.addEventListener("change", settle);
+  document.addEventListener("click", settle); // “Tick all”
+});
 
 // Label sizes: ready-made ones, and how many fit on a sheet.
 document.querySelectorAll("form[data-label-form]").forEach((form) => {

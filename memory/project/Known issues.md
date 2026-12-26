@@ -22,6 +22,8 @@ What was solved is in [History](../history/History.md).
 - Long passwords that repeat a common one, such as `passwordpassword`, are accepted.
 - Locations have three levels. A room, cabinet, shelf and box is four, so two have to be combined.
 
+- A room with the name `items`, in small letters, breaks the page Locations and the catalogue, which say “Something went wrong”. An attribute with that name probably breaks the catalogue too. It is the same mistake as in [the audit log](../history/2026-12-25%20A%20deleted%20group%20broke%20the%20audit%20log.md): `rooms.items` in a template finds the key before the method.
+
 **Settings of models and templates**
 - Those that people can notice are also in [Behaviour that may surprise you](../../wiki/problems/surprises.md).
 - `item add` on the command line finds a model only with the same brand and unit. Without them it says that the model “has no versions”, although it means another, new one.

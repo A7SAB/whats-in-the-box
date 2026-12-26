@@ -34,5 +34,5 @@
   {% include "inventory/model_links.html" %}
 </section>
 </div>
-{% if history %}<section aria-labelledby="history-title"><h2 id="history-title">History</h2>{% include "manage/events.html" with events=history compact=True %}<p class="quiet">Each piece has its own history on its page.</p></section>{% endif %}
+{% if history %}<section aria-labelledby="history-title"><h2 id="history-title">History</h2>{% include "manage/events.html" with events=history %}<p class="quiet">Each piece has its own history on its page.</p></section>{% endif %}
 {% endblock %}

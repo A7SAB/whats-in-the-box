@@ -130,7 +130,7 @@ In all of these cases nothing is saved, and the thing stays where it was.
 
 | Message | What is missing |
 | --- | --- |
-| “Tick what you are taking first.” | Nothing is ticked on the page of the box |
+| “Which ones? Tick what you are taking first.” | Nothing is ticked on the page of the box |
 | “Choose what it is for.” | A reason |
 | “Say in a few words what it is for.” | You chose **Other**. Describe it |
 | “Choose who it is for, or type a name.” | The person, after you chose **Somebody else** |

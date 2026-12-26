@@ -5,7 +5,7 @@
 {% if problems %}<div class="notices" role="alert"><p class="notice notice-error">{% icon "circle-alert" %}<span>Nothing was added.</span></p></div><ul class="problems">{% for p in problems %}<li dir="auto">{{ p }}</li>{% endfor %}</ul>{% endif %}
 {% if pack.logos.all %}<h2>Logos</h2><p>Choose one of these when you <a href="{% url 'categories' %}">edit a category</a>.</p><ul class="logo-list">{% for own in pack.logos.all %}<li>{% logo own.pk "chip-lg" %}<span dir="auto">{{ own }}</span></li>{% endfor %}</ul>{% endif %}
 {% include "manage/pack_brands.html" %}
-{% if parts %}<form method="post" class="pack-form">{% csrf_token %}
+{% if parts %}<form method="post" class="pack-form" data-ask-tick="take" data-ask="Which ones? Tick what you want to add first.">{% csrf_token %}
 <p>{% if new %}Untick what you don't need. What you already have stays as it is.{% elif versions %}You already have all of this. Tick an item below to add its new versions.{% else %}You already have everything in this pack.{% endif %}{% if blocked %} You don't have permission to add {{ blocked|join:" or " }}.{% endif %}</p>
 {% for name, label, rows in parts %}<fieldset class="pack-part" data-tick-all><legend>{{ label }}</legend><div data-tick-here></div>
 {% for title, entries in rows %}{% if title %}<div class="pack-group"{% if rows|length > 1 %} data-tick-all{% endif %}><h3 dir="auto">{{ title }}</h3>{% endif %}

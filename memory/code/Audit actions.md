@@ -13,7 +13,7 @@ Every kind of entry in the audit log, from [audit.log](audit.log.md). An empty l
 | `login.success` | Signed in | [accounts.middleware](accounts.middleware.md), [accounts.views](accounts.views.md) |
 | `login.failed` | Failed sign-in | [accounts.views](accounts.views.md) |
 | `login.blocked` | Sign-in blocked after too many attempts | [accounts.views](accounts.views.md) |
-| `logout` | Signed out | [accounts.middleware](accounts.middleware.md), [accounts.views](accounts.views.md), [audit.views](audit.views.md) |
+| `logout` | Signed out | [accounts.middleware](accounts.middleware.md), [accounts.views](accounts.views.md), [audit.sections](audit.sections.md) |
 | `login.confirmed` | Confirmed password | [accounts.views](accounts.views.md) |
 | `device.remembered` | Stayed signed in on a device | [accounts.devices](accounts.devices.md) |
 | `device.removed` | Signed out a device | [accounts.services](accounts.services.md) |
@@ -76,17 +76,17 @@ Every kind of entry in the audit log, from [audit.log](audit.log.md). An empty l
 | `item.quantity` | Changed quantity | [inventory.services](inventory.services.md) |
 | `item.moved` | Moved stock | [inventory.services](inventory.services.md) |
 | `item.put` | Put in | [inventory.services](inventory.services.md) |
-| `item.taken` | Took out | [inventory.services](inventory.services.md) |
-| `item.given` | Gave out | [inventory.services](inventory.services.md) |
-| `item.passed` | Passed on | [inventory.services](inventory.services.md) |
-| `item.closed` | Closed a taken-out entry | [inventory.services](inventory.services.md) |
+| `item.taken` | Took out | [audit.sections](audit.sections.md), [inventory.services](inventory.services.md) |
+| `item.given` | Gave out | [audit.sections](audit.sections.md), [inventory.services](inventory.services.md) |
+| `item.passed` | Passed on | [audit.sections](audit.sections.md), [inventory.services](inventory.services.md) |
+| `item.closed` | Closed a taken-out entry | [audit.sections](audit.sections.md), [inventory.services](inventory.services.md) |
 | `item.owner` | Changed owner | [inventory.services](inventory.services.md) |
 | `location.checked` | Checked contents | [inventory.services](inventory.services.md) |
 | `item.archived` | Archived item | [inventory.services](inventory.services.md) |
 | `item.restored` | Restored item | [inventory.services](inventory.services.md) |
 | `item.deleted` | Deleted item | [inventory.services](inventory.services.md) |
-| `item.lent` | Lent out |  |
-| `item.returned` | Returned | [inventory.services](inventory.services.md) |
+| `item.lent` | Lent out | [audit.sections](audit.sections.md) |
+| `item.returned` | Returned | [audit.sections](audit.sections.md), [inventory.services](inventory.services.md) |
 | `itemtype.created` | Created object type |  |
 | `itemtype.updated` | Changed object type |  |
 | `itemtype.archived` | Archived object type |  |

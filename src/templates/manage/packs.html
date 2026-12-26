@@ -18,6 +18,6 @@
 {% field logos.pictures "PNG, JPEG or WebP, as many as you like. The file name becomes the name of the logo." %}{% field logos.name "Use the name of an earlier set to add to it." %}
 <div class="actions"><button class="btn btn-primary">Add logos</button></div></form>
 {% if "inventory.export" in caps %}<h2 id="share">Make a pack of your own lists</h2>
-<form method="post" action="{% url 'pack_share' %}" class="panel" novalidate>{% csrf_token %}<p>For another branch, or to share. The categories and their logos are always in it. Quantities, serial numbers, people and notes never are.</p>
+<form method="post" action="{% url 'pack_share' %}" class="panel">{% csrf_token %}<p>For another branch, or to share. The categories and their logos are always in it. Quantities, serial numbers, people and notes never are.</p>
 {% field share.name %}{% field share.brand "With one manufacturer, only its items and templates are in the pack, with their categories." %}{% field share.models %}{% field share.templates %}{% field share.groups %}{% field share.locations %}
 <div class="actions"><button class="btn btn-primary">{% icon "download" %} Download the pack</button></div></form>{% endif %}{% endblock %}
