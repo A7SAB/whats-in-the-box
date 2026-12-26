@@ -7,4 +7,4 @@
 <ul class="loan-list">{% for loan in handed %}{% include "inventory/loan_row.html" with next="mine" show_holder=True %}{% endfor %}</ul></section>{% endif %}
 <section aria-labelledby="owned-title"><div class="section-head"><h2 id="owned-title">My own things</h2>{% if caps|can:"items.add" %}<a class="btn btn-outline-primary btn-sm" href="{% url 'item_new' %}?mine=1">{% icon "plus" %} Register something of mine</a>{% endif %}</div>
 {% if owned %}<ul class="pieces">{% for item in owned %}{% include "inventory/own_row.html" %}{% endfor %}</ul>
-{% else %}<p class="quiet">Things you bring from home or bought yourself can be registered here. They don't count as the company's, and only you or an inventory manager can take, change or delete them.</p>{% endif %}</section>{% endblock %}
+{% else %}<p class="quiet">Register what you bring from home or bought yourself, and print a label with your name for it. It doesn't count as the company's, and only you or an inventory manager can change it.</p>{% endif %}</section>{% endblock %}

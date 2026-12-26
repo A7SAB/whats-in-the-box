@@ -9,7 +9,7 @@ tags: [code/module]
 
 No description in the file. 26 functions and classes.
 
-File: `src/inventory/models.py`, 745 lines.
+File: `src/inventory/models.py`, 759 lines.
 
 ## What is in it
 
@@ -35,11 +35,11 @@ File: `src/inventory/models.py`, 745 lines.
 | [class Variant](Table%20Variant.md) | A version of a model, such as the green one. It is called “version” on screen. | [core.archives](core.archives.md), [inventory.alerts](inventory.alerts.md), [inventory.editing](inventory.editing.md), [inventory.packs](inventory.packs.md), [inventory.search](inventory.search.md), [inventory.setups](inventory.setups.md), [inventory.views](inventory.views.md) | 487 |
 | `class ItemQuerySet(ArchivableQuerySet)` |  |  | 508 |
 | [class Item](Table%20Item.md) | What is really there: one piece with a number of its own, or a counted amount of a model. | [core.archives](core.archives.md), [core.management.commands.ctl](core.management.commands.ctl.md), [core.views](core.views.md), [documents.reports](documents.reports.md), [documents.services](documents.services.md), [inventory.adding](inventory.adding.md), [inventory.alerts](inventory.alerts.md), [inventory.arranging](inventory.arranging.md), [inventory.csv_io](inventory.csv_io.md), [inventory.editing](inventory.editing.md), [inventory.scan](inventory.scan.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [inventory.views](inventory.views.md) | 532 |
-| [class Stock](Table%20Stock.md) | How many of an item are at one location. Zero is kept: it remembers the usual place. | [core.archives](core.archives.md), [core.views](core.views.md), [inventory.adding](inventory.adding.md), [inventory.alerts](inventory.alerts.md), [inventory.arranging](inventory.arranging.md), [inventory.attention](inventory.attention.md), [inventory.csv_io](inventory.csv_io.md), [inventory.location_views](inventory.location_views.md), [inventory.scan](inventory.scan.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [inventory.views](inventory.views.md) | 616 |
-| [class Attachment](Table%20Attachment.md) |  | [core.archives](core.archives.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 634 |
-| `class LoanQuerySet(models.QuerySet)` |  |  | 658 |
-| [class Loan](Table%20Loan.md) | Something that a person took or got. While it is out it isn't counted as stock. | [core.archives](core.archives.md), [core.views](core.views.md), [documents.reports](documents.reports.md), [inventory.alerts](inventory.alerts.md), [inventory.arranging](inventory.arranging.md), [inventory.attention](inventory.attention.md), [inventory.scan](inventory.scan.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 676 |
-| [class SavedFilter](Table%20SavedFilter.md) | A combination of catalogue filters that someone uses often. Only they see it. | [core.archives](core.archives.md), [inventory.forms](inventory.forms.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 732 |
+| [class Stock](Table%20Stock.md) | How many of an item are at one location. Zero is kept: it remembers the usual place. | [core.archives](core.archives.md), [core.views](core.views.md), [inventory.adding](inventory.adding.md), [inventory.alerts](inventory.alerts.md), [inventory.arranging](inventory.arranging.md), [inventory.attention](inventory.attention.md), [inventory.csv_io](inventory.csv_io.md), [inventory.location_views](inventory.location_views.md), [inventory.scan](inventory.scan.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [inventory.setups](inventory.setups.md), [inventory.views](inventory.views.md) | 629 |
+| [class Attachment](Table%20Attachment.md) |  | [core.archives](core.archives.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 647 |
+| `class LoanQuerySet(models.QuerySet)` |  |  | 671 |
+| [class Loan](Table%20Loan.md) | Something that a person took or got. While it is out it isn't counted as stock. | [core.archives](core.archives.md), [core.views](core.views.md), [documents.reports](documents.reports.md), [inventory.alerts](inventory.alerts.md), [inventory.arranging](inventory.arranging.md), [inventory.attention](inventory.attention.md), [inventory.scan](inventory.scan.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 689 |
+| [class SavedFilter](Table%20SavedFilter.md) | A combination of catalogue filters that someone uses often. Only they see it. | [core.archives](core.archives.md), [inventory.forms](inventory.forms.md), [inventory.services](inventory.services.md), [inventory.views](inventory.views.md) | 746 |
 
 Only used inside: `_from_product`.
 

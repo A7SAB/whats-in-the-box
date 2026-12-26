@@ -95,7 +95,7 @@ def find_items(*, text="", category=None, brand="", model=None, group=None, loca
     if stock == "in":
         items = items.filter(total__gt=0)
     elif stock == "out":
-        items = items.filter(_none_like_it(), total=0)
+        items = items.filter(_none_like_it(), total=0, owner_name="")  # one's own thing is with them
     elif stock == "lent":
         items = items.filter(Exists(Loan.objects.in_use().filter(item=OuterRef("pk"))))
     elif stock == "low":  # a warning is about the whole model, or about one version
@@ -109,7 +109,7 @@ def _none_like_it():
     """Not an amount that is at zero because all of it got another condition label or batch."""
     others = Stock.objects.filter(item__product=OuterRef("product"), item__number=None, item__is_archived=False,
                                   item__owner_name="", quantity__gt=0)
-    return Q(number__isnull=False) | ~Q(owner_name="") | ~(
+    return Q(number__isnull=False) | ~(
         Exists(others.filter(item__variant=OuterRef("variant"))) | Q(variant=None) & Exists(others.filter(item__variant=None)))
 
 
@@ -259,7 +259,7 @@ def condition_now(item):
     A counted thing that is at zero isn't “Unused” any more: it gets the label for “we don't have this”, if there is one.
     """
     here = any(s.quantity for s in item.stock.all()) or any(not loan.for_good for loan in item.open_loans)
-    if not here and not item.is_piece and not item.product.by_label:
+    if not here and not item.is_piece and not item.product.by_label and not item.is_personal:
         return item.product.condition(item.product.first_condition("none"))
     return item.condition_label
 

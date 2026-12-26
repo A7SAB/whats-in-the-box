@@ -15,11 +15,12 @@
   {% if form.needed %}<div class="grid-2">{% for f in form.needed %}{% field f %}{% endfor %}</div>{% endif %}
   {% for ask in form.asks %}{% include "inventory/ask.html" %}{% endfor %}
   {% if form.may_detail %}{% include "inventory/detail_rows.html" with some=form.asks thing=what.name %}{% endif %}
-  <fieldset data-rows="stock"><legend>{% if form.by_label %}Where{% else %}Where, and how many{% endif %}</legend>{% include "inventory/stock_fields.html" with first_stays=True %}</fieldset>
-  {% if form.by_label %}{% include "inventory/ask.html" with ask=form.condition_ask %}{% endif %}
-  {% if form.serials and form.serials.field.must %}{% field form.serials "One on each line, or scan them one after the other." %}{% endif %}
   <fieldset class="field"><legend>Owned by</legend><div class="segments">{% for choice in form.owned %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div></fieldset>
   <div data-shown-with="owned=other"><div class="grid-2">{% field form.owner_user %}{% field form.owner_person %}</div></div>
+  <fieldset class="field" data-shown-with="owned=me owned=other"><legend>Where is it?</legend><div class="segments">{% for choice in form.kept %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div></fieldset>
+  <fieldset data-rows="stock" data-shown-with="owned=company kept=place"><legend>{% if form.by_label %}Where{% else %}Where, and how many{% endif %}</legend>{% include "inventory/stock_fields.html" with first_stays=True %}</fieldset>
+  {% if form.by_label %}{% include "inventory/ask.html" with ask=form.condition_ask %}{% endif %}
+  {% if form.serials and form.serials.field.must %}{% field form.serials "One on each line, or scan them one after the other." %}{% endif %}
   {% if form.group %}<input type="hidden" name="groups" value="{{ form.group.pk }}"><p class="field-help">It goes in the group “<bdi>{{ form.group }}</bdi>”.</p>{% endif %}
   <details class="more"{% if form.more_open %} open{% endif %}><summary>More options: {% if not form.by_label %}condition, {% endif %}{% if form.low_stock_at %}low warning, {% endif %}{% if form.serials and not form.serials.field.must %}serial numbers, {% endif %}notes</summary>
     {% for ask in form.more_asks %}{% include "inventory/ask.html" %}{% endfor %}

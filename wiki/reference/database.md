@@ -123,7 +123,7 @@ There is no column for a total. The application adds up the stock records each t
 | `inventory_stock` | item, location, quantity | One row for each pair. The quantity is never below 0 |
 | `inventory_location` | kind, room, cabinet, spot, code, checked_at, checked_by, is_archived | Room, cabinet and spot together are unique. The `id` is never used again |
 | `inventory_group` | name, description, is_archived | The name is unique |
-| `inventory_loan` | item, quantity, person, holder, for_good, source, due, note, lent_at, returned_at, ended | At least 1 |
+| `inventory_loan` | item, quantity, person, holder, for_good, source (empty if it came straight from its owner), due, note, lent_at, returned_at, ended | At least 1 |
 | `inventory_attachment` | item, file, name, content_type, size | Deleted together with its item |
 | `inventory_pack`, `inventory_logo` | The content of a pack, and its pictures | Each pack once |
 | `inventory_savedfilter` | user, name, query | |

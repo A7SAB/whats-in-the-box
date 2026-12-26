@@ -10,6 +10,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 
 | Date | What | Kind | Version | In short |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | [Your own things stay with you](2026-12-26%20Your%20own%20things%20stay%20with%20you.md) | Changed | next | What belongs to a person needs no shelf, and they never take it or put it back. |
 | 2026-12-26 | [Everybody's personal things have a page](2026-12-26%20Everybody%27s%20personal%20things%20have%20a%20page.md) | Solved | next | Administrators and managers have a page with everybody's personal things, person by person. |
 | 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |
 | 2026-12-25 | [The manual explains modular models](2026-12-25%20The%20manual%20explains%20modular%20models.md) | Changed | next | The manual describes versions, attributes, condition labels, templates, “Needs attention” and pack format 2, and says that it is for version 1.7. |

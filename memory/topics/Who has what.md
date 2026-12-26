@@ -22,6 +22,7 @@ stateDiagram-v2
 - Anybody may put back what they find. Passing on is for whoever has it, whoever gave it, or a manager.
 - “I have it now” (`take_over`) is for a piece that a colleague handed over: scan its label.
 - Closing is for lost or broken things, by a manager. A piece is archived then.
+- What is somebody's own has no row while its owner has it, see [Personal things](Personal%20things.md). `source` is empty when somebody got it straight from its owner.
 - Late means overdue, or out for more than 30 days without a date. It is on the dashboard.
 
 ## Names are private

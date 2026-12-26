@@ -9,18 +9,18 @@ tags: [code/module]
 
 Working out what goes into a report. The layout itself is in templates/pdf/report.html.
 
-File: `src/documents/reports.py`, 252 lines.
+File: `src/documents/reports.py`, 254 lines.
 
 ## What is in it
 
 | Name | What it does | Used by | Line |
 | --- | --- | --- | --- |
 | `class Section` |  |  | 39 |
-| `build(ids, options, actor)` | Sections shaped to their contents: each category gets its own columns, and a column that would be empty for a whole section is left out. | [documents.services](documents.services.md) | 146 |
-| `orientation(sections, options)` |  | [documents.services](documents.services.md) | 180 |
-| `build_holders(options)` | (number of entries, sections). Personal things of people aren't the company's business unless somebody has them. | [documents.services](documents.services.md) | 195 |
-| `shopping_rows(alerts)` | [(what, {key of SHOPPING: text})] | [documents.services](documents.services.md) | 232 |
-| `build_shopping(alerts)` | One section for the same layout as the other reports. | [documents.services](documents.services.md) | 245 |
+| `build(ids, options, actor)` | Sections shaped to their contents: each category gets its own columns, and a column that would be empty for a whole section is left out. | [documents.services](documents.services.md) | 148 |
+| `orientation(sections, options)` |  | [documents.services](documents.services.md) | 182 |
+| `build_holders(options)` | (number of entries, sections). Personal things of people aren't the company's business unless somebody has them. | [documents.services](documents.services.md) | 197 |
+| `shopping_rows(alerts)` | [(what, {key of SHOPPING: text})] | [documents.services](documents.services.md) | 234 |
+| `build_shopping(alerts)` | One section for the same layout as the other reports. | [documents.services](documents.services.md) | 247 |
 
 Only used inside: `_text`, `_details`, `_own_columns`, `_units`, `_load`, `_split`.
 

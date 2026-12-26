@@ -56,6 +56,7 @@ from inventory.models import (
     Template,
     Variant,
 )
+from inventory.own_loans import end_own_loans
 from inventory.ready_templates import add_ready
 from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
 from inventory.upgrade_to_1_7 import mend_filter
@@ -251,6 +252,7 @@ def restore_inventory(actor, path):
             _replace_rows(rows, people, renamed)
             SiteSettings.objects.update(unsorted_group=Group.objects.filter(pk=manifest.get("unsorted_group")).first())
             _reset_numbering()
+            end_own_loans(Loan)  # only an older archive has any
             if ALWAYS_ASKED not in done:
                 ask_always(ProductAttribute, Template)
             if READY_TEMPLATES not in done:

@@ -121,11 +121,11 @@ document.addEventListener("change", (event) => {
 });
 showCreate(document);
 
-// A part of a form that only matters with one choice: data-shown-with="name=value".
+// A part of a form that only matters with one choice: data-shown-with="name=value". With more than one, any will do.
 document.querySelectorAll("[data-shown-with]").forEach((part) => {
-  const [name, value] = part.dataset.shownWith.split("=");
-  const list = part.closest("form").elements[name];
-  const show = () => { part.hidden = list.value !== value; };
+  const { elements } = part.closest("form");
+  const choices = part.dataset.shownWith.split(" ").map((choice) => choice.split("="));
+  const show = () => { part.hidden = !choices.some(([name, value]) => elements[name].value === value); };
   part.closest("form").addEventListener("change", show); // also when the list is a set of radio buttons
   show();
 });

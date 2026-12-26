@@ -9,7 +9,7 @@ tags: [code/test]
 
 Taking things, giving them to people, what belongs to a person, and who may see the names.
 
-File: `src/tests/test_who_has_what.py`, 479 lines.
+File: `src/tests/test_who_has_what.py`, 603 lines.
 
 ## WhoHasWhat
 
@@ -65,6 +65,13 @@ File: `src/tests/test_who_has_what.py`, 479 lines.
 
 - registering your own
 - managers find what belongs to others
+- adding your own needs no place
+- things that are only counted or labelled
+- owners neither take nor put back
+- from the owner to a colleague and back
+- borrowed from the shelf and given to the owner
+- an administrator corrects what somebody registered
+- older entries of owners are closed
 - found by a new name
 - a model with only personal things is not missing
 - nobody claims what is registered
@@ -85,4 +92,4 @@ File: `src/tests/test_who_has_what.py`, 479 lines.
 
 ## Connections
 
-- **Uses:** [accounts.models](accounts.models.md), [accounts.services](accounts.services.md), [audit.models](audit.models.md), [core.actor](core.actor.md), [documents.models](documents.models.md), [inventory.csv_io](inventory.csv_io.md), [inventory.models](inventory.models.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
+- **Uses:** [accounts.models](accounts.models.md), [accounts.services](accounts.services.md), [audit.models](audit.models.md), [core.actor](core.actor.md), [documents.models](documents.models.md), [inventory.csv_io](inventory.csv_io.md), [inventory.models](inventory.models.md), [inventory.own_loans](inventory.own_loans.md), [inventory.search](inventory.search.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)

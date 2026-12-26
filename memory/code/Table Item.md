@@ -46,6 +46,8 @@ Defined in [inventory.models](inventory.models.md), line 532.
 - `is_consumable`: Used up when taken, such as cables and pens. Anything else is expected back, and so is what is somebody's own.
 - `condition_label`: The dict in product.conditions, or nothing.
 - `is_personal`: see the code
+- `with_owner`: Somebody's own thing that has no place here and that nobody else has. Uses `open_loans` when it was fetched.
+- `is_owner`: Whether this is whose it is: an account, or the name of somebody without one.
 - `owned_by`: see the code
 - `extra_details`: [(CategoryField or ProductAttribute, value)] for the details that are filled in.
 - `shown_details`: see the code

@@ -602,6 +602,19 @@ class Item(models.Model):
         return bool(self.owner_name)
 
     @property
+    def with_owner(self):
+        """Somebody's own thing that has no place here and that nobody else has. Uses `open_loans` when it was fetched."""
+        if not self.is_personal or any(stock.quantity for stock in self.stock.all()):
+            return False
+        return not self.open_loans if hasattr(self, "open_loans") else not self.loans.open().exists()
+
+    def is_owner(self, holder, person=""):
+        """Whether this is whose it is: an account, or the name of somebody without one."""
+        if holder or self.owner_id:
+            return bool(holder) and holder.pk == self.owner_id
+        return self.is_personal and self.owner_name.casefold() == person.strip().casefold()
+
+    @property
     def owned_by(self):
         return self.owner.display_name if self.owner_id else self.owner_name
 
@@ -691,7 +704,8 @@ class Loan(models.Model):
     holder = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                related_name="holding")
     for_good = models.BooleanField(default=False)  # given out: nobody expects it back
-    source = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="+")
+    # Where it belongs. Empty when somebody got it straight from its owner.
+    source = models.ForeignKey(Location, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     due = models.DateField("Due back", null=True, blank=True)
     note = models.CharField("What for", max_length=200, blank=True)
     lent_at = models.DateTimeField(auto_now_add=True)

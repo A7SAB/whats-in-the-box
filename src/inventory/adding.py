@@ -225,6 +225,8 @@ class AddForm(ItemForm):
                                               choices=Category.Tracking.choices)
     serials = forms.CharField(label="Serial numbers", required=False, max_length=30_000,
                               widget=forms.Textarea(attrs={"rows": 1, "autocomplete": "off", "spellcheck": "false"}))
+    kept = forms.ChoiceField(label="Where is it?", required=False, initial="owner", widget=forms.RadioSelect,
+                             choices=[("owner", "With its owner"), ("place", "In a place here")])
     condition = forms.CharField(label="Condition", max_length=40, required=False)
     condition_own = forms.CharField(label="In your own words", max_length=40, required=False,
                                     widget=forms.TextInput(attrs={"autocomplete": "off"}))
@@ -472,7 +474,8 @@ def item_new(request):
         n = min(_number(data.get("more-TOTAL_FORMS")), setups.MAX_ATTRIBUTES - 1)
         data["more-TOTAL_FORMS"], data[f"more-{n}-always"] = str(n + 1), "on"
     product = what.product
-    initial = {"name": what.name, "owned": "me" if keep.get("mine") else "company", **(what.template.details if what.template
+    initial = {"name": what.name, "owned": "me" if keep.get("mine") else "company",
+               "kept": "place" if place else "owner", **(what.template.details if what.template
                                                                                       else {})}
     if what.template and not what.template.details.get("name"):
         initial["name"] = what.name
@@ -481,23 +484,26 @@ def item_new(request):
                         else version.values.get(own.key, "") for own in product.own_attributes("version")})
     form = AddForm(data, request.FILES or None, what=what, actor=request.actor, initial=initial)
     form.group = group
+    kept = _is_kept(data)
     serials = sum(bool(line.strip()) for line in (data or {}).get("serials", "").splitlines())
-    stock = stock_formset(data, place=place or _likely_place(product), only_places=form.by_label, must=True, serials=serials,
-                          may_create=request.actor.can("locations.manage"))
+    stock = stock_formset(data, place=place or _likely_place(product), only_places=form.by_label, must=not kept,
+                          serials=serials, may_create=request.actor.can("locations.manage"))
     has_rows = form.may_detail and data is not None and "more-TOTAL_FORMS" in data
     details = detail_rows(data if has_rows else None, asked=form.asked_labels(),
                           may_name=request.actor.can("catalogue.manage"))
     if adding_row:
         _quiet(form, stock, details)
     # All of them are checked, so every problem shows at once.
-    elif data is not None and form.is_valid() & stock.is_valid() & (not has_rows or details.is_valid()):
+    elif data is not None and form.is_valid() & (kept or stock.is_valid()) & (not has_rows or details.is_valid()):
         try:
-            product, items, amount = _add(request.actor, form, stock, details.found if has_rows else [])
+            product, items, amount = _add(request.actor, form, None if kept else stock, details.found if has_rows else [])
         except ValidationError as exc:
             apply_errors(form, exc)
         else:
             messages.success(request, _added(form, product, items, amount))
-            return redirect("item", items[0].pk) if len(items) == 1 and product.items.count() == 1 else redirect(
+            # Somebody's own thing goes to its own page, because its label is there.
+            one = len(items) == 1 and (items[0].is_personal or product.items.count() == 1)
+            return redirect("item", items[0].pk) if one else redirect(
                 "model", product.pk)
     total = Product.objects.with_totals().get(pk=what.product.pk).total if what.product else 0
     return render(request, "inventory/item_form.html", {
@@ -508,11 +514,18 @@ def item_new(request):
         "ask_name": what.new_category or bool(what.template), **place_names()})
 
 
+def _is_kept(data):
+    """Whether its owner keeps it, so that it needs no place. Without an answer, the place that was chosen says it."""
+    if data is None or data.get("owned") not in ("me", "other"):
+        return False
+    return data["kept"] == "owner" if data.get("kept") else not data.get("stock-0-location")
+
+
 @transaction.atomic
 def _add(actor, form, stock, rows):
-    """All or nothing: a mistake also undoes a category or location made along the way."""
+    """All or nothing: a mistake also undoes a category or location made along the way. Without `stock` its owner has it."""
     data, serials, product = form.cleaned_data, form.serial_list(), form.chosen
-    places = stock.rows(actor, len(serials), otherwise=0 if form.is_none() else 1)
+    places = stock.rows(actor, len(serials), otherwise=0 if form.is_none() else 1) if stock else []
     try:
         product, condition = _settle(actor, form, rows) if product else _start(actor, form, rows)
         extra = form.extra_values(product)
@@ -524,12 +537,13 @@ def _add(actor, form, stock, rows):
         variant = setups.version_for(actor, product, given) if product.own_attributes("version") else None
         unsorted = SiteSettings.load().unsorted_group_id
         groups = [group for group in data.get("groups") or [] if group.pk != unsorted]
-        items = services.add_items(actor, product, stock=places, serials=serials, groups=groups, notes=data["notes"],
+        items = services.add_items(actor, product, stock=places, serials=serials, with_owner=not stock,
+                                   groups=groups, notes=data["notes"],
                                    extra=extra, variant=variant, condition=condition, **form.batch_values(),
                                    **form.owner_values())
     except ValidationError as exc:
         raise form.explain(exc, product) from exc
-    return product, items, sum(quantity for _, quantity in places)
+    return product, items, sum(quantity for _, quantity in places) if stock else len(items)
 
 
 def _with_answers(form, setup, more=()):
@@ -581,5 +595,7 @@ def _added(form, product, items, amount):
     name = items[0].variant and f"{product}, {items[0].variant}" if items else product
     if form.by_label:
         return f"Added {name or product}."
+    if items and items[0].is_personal:
+        return f"Added {amount} × {name or product}, which belongs to {items[0].owned_by}. You can print a label for it now."
     total = Product.objects.with_totals().get(pk=product.pk).total
     return f"Added {amount} × {name or product}." + (f" You now have {total}." if total > amount else "")

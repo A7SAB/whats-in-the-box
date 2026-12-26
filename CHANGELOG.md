@@ -2,7 +2,9 @@
 
 ## Next
 
-- **Everybody's personal things on one page,** for administrators and inventory managers: under My items, under In use, and on the page of a user. “My items” only had your own, so nobody could look up what belongs to somebody else.
+- **Your own things stay with you.** Registering something of your own no longer needs a shelf, and its label with your name is one click away. You don't take your own things or put them back any more, and “In use” only lists them while somebody else has them.
+- **You can lend your own thing directly** with “Give to somebody”. “I have it back” ends that.
+- **Everybody's personal things on one page,** for administrators and inventory managers: under My items, under In use, and on the page of a user. “My items” only had your own, so nobody could look up what belongs to somebody else. They can correct what people registered from there.
 - **Fixed:** an item of which there are only personal ones said “We don't have this”, and searching for an owner who got another name found nothing.
 - **Do things with several places at once.** Tick rooms, shelves or boxes, and move, print, archive or delete them together. Moving, archiving, adding and renaming have **Undo**. Printed labels keep working.
 - **Locations are easier to read:** each place has only its own name, under what it is in. Open one to tick the items in it and move them somewhere else.

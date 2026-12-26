@@ -120,7 +120,7 @@ def item_public(request, pk, code):
             return render(request, "scan/public_item.html", {
                 "item": item, "product": item.product, "used": item.loans.open().exists(),
                 "places": [s.location for s in item.stock.select_related("location") if s.quantity]
-                or list({loan.source for loan in item.loans.in_use().select_related("source")})})
+                or list({loan.source for loan in item.loans.in_use().select_related("source") if loan.source})})
     return redirect("item", pk)
 
 
@@ -147,7 +147,7 @@ def place_put(request, number):
 
 def _to_take(request, contents, ticked=()):
     """What is here: things that are used up, things that somebody will have, and other people's own things."""
-    rows = {"consumables": [], "devices": [], "locked": [], "labels": [], "stopped": []}
+    rows = {"yours": [], "consumables": [], "devices": [], "locked": [], "labels": [], "stopped": []}
     manager = request.actor.can("holders.manage")
     for row in contents:
         row.ticked = row.item_id in ticked
@@ -155,6 +155,8 @@ def _to_take(request, contents, ticked=()):
             rows["locked"].append(row)
         elif row.item.product.by_label and not row.item.is_piece:
             rows["labels"].append(row)
+        elif row.item.is_personal and row.item.owner == request.user:
+            rows["yours"].append(row)
         elif (row.item.condition_label or {}).get("stops"):
             rows["stopped"].append(row)
         else:
@@ -172,7 +174,11 @@ def place_take(request, number):
     try:
         item = get_object_or_404(Item.objects.with_product(), pk=_amount(request.POST.get("item")))
         amount = _amount(request.POST.get("amount"))
-        left = services.take_out(request.actor, spot, item, amount)
+        if item.owner_id == request.user.pk:  # one's own thing: nobody asks what for
+            services.take(request.actor, item, spot, amount, holder=request.user)
+            left = item.stock.filter(location=spot).values_list("quantity", flat=True).first()
+        else:
+            left = services.take_out(request.actor, spot, item, amount)
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
@@ -207,7 +213,8 @@ def _take_devices(request, spot):
             apply_errors(form, exc)
         else:
             messages.success(request, taken_text(loans))
-            _can_undo(request, spot, loans=[loan.pk for loan in loans])
+            _can_undo(request, spot, loans=[loan.pk for loan in loans if loan.pk],
+                      home=[[loan.item_id, loan.quantity] for loan in loans if not loan.pk])
             return redirect("place", spot.pk)
     contents = _contents(spot).filter(quantity__gt=0)
     return render(request, "scan/place.html", {
@@ -238,11 +245,11 @@ def place_undo(request, number):
         with transaction.atomic():
             for loan in Loan.objects.filter(pk__in=last.get("loans", [])):
                 services.give_back(request.actor, loan, spot)
-            if last.get("stock"):
-                item = Item.objects.with_product().filter(pk=last["stock"][0]).first()
+            for pk, amount in [*([last["stock"]] if last.get("stock") else []), *last.get("home", [])]:
+                item = Item.objects.with_product().filter(pk=pk).first()
                 if item is None:
                     raise ValidationError("This item was deleted meanwhile.")
-                services.put_in(request.actor, spot, item, last["stock"][1])
+                services.put_in(request.actor, spot, item, amount)
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:

@@ -9,7 +9,7 @@ tags: [code/module]
 
 No description in the file. 21 functions and classes.
 
-File: `src/core/templatetags/ui.py`, 170 lines.
+File: `src/core/templatetags/ui.py`, 172 lines.
 
 ## What is in it
 
@@ -34,8 +34,8 @@ File: `src/core/templatetags/ui.py`, 170 lines.
 | `model_places(product, limit=3)` | Where the listed pieces of an item, or of one line of it, are, added up by place, with the fullest place first. |  | 127 |
 | `holder_of(context, loan)` | Who has it, or nothing for people who may not know. Every page that shows a name goes through here. |  | 142 |
 | `state(item)` | One piece in a word or two. |  | 148 |
-| `must_fill(category)` | What people have to fill in besides the name, or nothing. |  | 158 |
-| `site_logo(context)` | The site's own logo, or the standard one. The name beside it is the text alternative. |  | 166 |
+| `must_fill(category)` | What people have to fill in besides the name, or nothing. |  | 160 |
+| `site_logo(context)` | The site's own logo, or the standard one. The name beside it is the text alternative. |  | 168 |
 
 
 ## Connections

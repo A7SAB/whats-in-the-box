@@ -479,9 +479,11 @@ def item_detail(request, pk):
         "no_version": " and the ".join(
             setups.in_sentence(own.label) for own in product.own_attributes("version")
             if own.required and not (item.variant and item.variant.values.get(own.key))),
-        "may_take": may_take(request.actor) and usable and item.total and not by_label and not (label and label["stops"]),
+        "may_take": may_take(request.actor) and usable and (item.total or item.with_owner) and not by_label
+        and not (label and label["stops"]),
         "may_return": may_take(request.actor),
-        "can_take_over": item.is_piece and not locked and any(
+        "is_mine": item.owner_id == request.user.pk, "with_owner": item.with_owner,
+        "can_take_over": item.is_piece and not locked and item.owner_id != request.user.pk and any(
             not loan.for_good and loan.holder != request.user for loan in loans) and may_take(request.actor),
         "groups": item.groups.all(), "stock": stock,
         "history": _history(request, "item", [item.pk]), "nav": "catalogue",
@@ -626,19 +628,23 @@ def item_take(request, pk):
     """Take one thing, or give it to somebody, from its own page."""
     item = get_object_or_404(Item.objects.with_product().with_totals(), pk=pk)
     places = [s for s in item.stock.select_related("location") if s.quantity]
-    if not places or item.is_archived:
+    lending = item.with_owner  # it goes straight from its owner to somebody else
+    if not (places or lending) or item.is_archived:
         messages.error(request, f"There is no “{item}” in stock to take.")
         return redirect("item", pk)
     if item.product.by_label and not item.is_piece or stopped(item):
         messages.error(request, stopped(item) or f"Nobody counts “{item}”. Choose how it is now.")
         return redirect("item", pk)
-    form = TakeForm(request.POST or None, actor=request.actor)
+    mine = item.owner_id == request.user.pk
+    if request.method == "POST" and mine and "keep" in request.POST:
+        return _keep(request, item, places)
+    form = TakeForm(request.POST or None, actor=request.actor, for_others=mine)
     amount = _number(request.POST.get("amount")) if request.method == "POST" else 1
     source = next((s.location for s in places if s.location_id == _number(request.POST.get("location"))), None) \
-        if request.method == "POST" else places[0].location
+        if request.method == "POST" else places[0].location if places else None
     if request.method == "POST" and form.is_valid():
         try:
-            if source is None or not amount:
+            if source is None and not lending or not amount:
                 raise ValidationError("Choose where you take it from, and how many.")
             loan = services.take(request.actor, item, source, amount, **form.details())
         except ValidationError as exc:
@@ -647,14 +653,28 @@ def item_take(request, pk):
             messages.success(request, taken_text([loan]))
             return redirect("item", pk)
     return render(request, "inventory/take.html", {
-        "item": item, "form": form, "places": places, "amount": amount, "source": source, "nav": "catalogue"})
+        "item": item, "form": form, "mine": mine, "places": places, "amount": amount, "source": source, "nav": "catalogue"})
+
+
+def _keep(request, item, places):
+    """The owner has it again, with nothing to explain and nothing to put back."""
+    place = next((s for s in places if s.location_id == _number(request.POST.get("location"))), None)
+    amount = _number(request.POST.get("amount")) or 1
+    if place is None:
+        messages.error(request, "Choose where you take it from.")
+    else:
+        attempt(request, services.take, request.actor, item, place.location, amount, holder=request.user,
+                success=f"{item} is with you now.")
+    return redirect("item", item.pk)
 
 
 def taken_text(loans):
     """What just happened, and what is expected now."""
     names = ", ".join(str(loan.item) if loan.item.is_piece else f"{loan.quantity} × {loan.item}" for loan in loans[:4])
     names += f" and {len(loans) - 4} more" if len(loans) > 4 else ""
-    first = loans[0]
+    first = next((loan for loan in loans if loan.pk), None)
+    if first is None:  # only things of the person who has them now
+        return f"Took {names}. It belongs to {loans[0].held_by}, so there is nothing to put back."
     if first.holder_id == first.lent_by_id:
         return f"Took {names}. You find it under “My items” until you put it back."
     return f"Gave {names} to {first.held_by}." + ("" if first.for_good else " It stays listed as in use.")
@@ -681,8 +701,12 @@ def _after_loan(request, loan):
 def loan_return(request, pk):
     """One tap puts it back where it came from. The page behind “Somewhere else” asks where, and how many."""
     loan = get_object_or_404(Loan.objects.with_people(), pk=pk)
+    if request.method == "POST" and "to_owner" in request.POST:
+        attempt(request, services.back_to_owner, request.actor, loan, success=f"{loan.item} is back with {loan.item.owned_by}.")
+        return _after_loan(request, loan)
     if request.method == "POST" and "location" not in request.POST:
-        attempt(request, services.give_back, request.actor, loan, success=f"Put back in {loan.source}.")
+        attempt(request, services.give_back, request.actor, loan, success=f"Put back in {loan.source}." if loan.source else
+                f"{loan.item} is back with {loan.item.owned_by}.")
         return _after_loan(request, loan)
     form = ReturnForm(request.POST or None, loan=loan)
     if request.method == "POST" and form.is_valid():
@@ -704,7 +728,7 @@ def loan_return(request, pk):
 def loan_pass(request, pk):
     """Give what you have to somebody else."""
     loan = get_object_or_404(Loan.objects.with_people().open(), pk=pk)
-    if request.user.pk not in (loan.holder_id, loan.lent_by_id):
+    if request.user.pk not in (loan.holder_id, loan.lent_by_id, loan.item.owner_id):
         request.actor.require("holders.manage")
     form = TakeForm(request.POST or None, actor=request.actor, for_others=True)
     amount = (_number(request.POST.get("amount")) or 0) if request.POST.get("amount") else loan.quantity
@@ -781,9 +805,10 @@ def personal_things(request):
     for item in _with_places(_personal()):
         # Somebody without an account is only a name, which can be typed in more than one way.
         people.setdefault(item.owner_id or item.owner_name.casefold(), []).append(item)
+    archived = Item.objects.filter(is_archived=True).exclude(owner_name="").with_product().order_by("product__name", "number")
     return render(request, "inventory/personal.html", {
         "people": sorted(people.values(), key=lambda items: items[0].owned_by.casefold()),
-        "count": sum(map(len, people.values())), "nav": "mine"})
+        "archived": archived[:200], "nav": "mine"})
 
 
 @require_safe

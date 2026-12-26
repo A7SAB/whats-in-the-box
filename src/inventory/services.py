@@ -150,8 +150,8 @@ def _settle_label(item):
     """Something that is only followed by a label: the label and the place must tell the same story."""
     here = item.stock.filter(quantity__gt=0).exists()
     meaning = (item.condition_label or {}).get("meaning")
-    if here == (meaning in ("fine", "low")):
-        return
+    if here == (meaning in ("fine", "low")) or item.is_personal and not here:
+        return  # somebody's own thing without a place is with them
     item.condition = item.product.first_condition("fine" if here else "none")
     Item.objects.filter(pk=item.pk).update(condition=item.condition)
 
@@ -422,7 +422,8 @@ def _create_item(actor, stock, values, piece=None, number=None):
         changes["groups"] = [None, names]
     if item.is_personal:
         changes["owned by"] = [None, item.owner_name]
-    record(actor, "item.created", item, {**changes, "stock": [None, _describe(_stock_of(item))]})
+    where = {"stock": [None, _describe(_stock_of(item))]} if stock or not item.is_personal else {}
+    record(actor, "item.created", item, {**changes, **where}, note="" if where else "With its owner")
     return item
 
 
@@ -432,11 +433,12 @@ def _check_variant(item):
 
 
 @transaction.atomic
-def add_items(actor, product, *, stock=(), serials=(), **values):
+def add_items(actor, product, *, stock=(), serials=(), with_owner=False, **values):
     """Add several of one model at once. Returns the records that were added or topped up.
 
     Pieces become one record each, with the serial numbers handed out in order for as far
     as they go. A counted model gets one amount, on top of what it already has.
+    `with_owner` is for somebody's own thing that they keep themselves, so it has no place.
     """
     actor.require("items.add")
     product = _lock_product(product)
@@ -446,10 +448,16 @@ def add_items(actor, product, *, stock=(), serials=(), **values):
     if values.get("variant") is None and any(own.required for own in product.own_attributes("version")):
         raise ValidationError({"variant": f"Say which “{product}” this is: "
                                           f"{', '.join(o.label for o in product.own_attributes('version') if o.required)}."})
+    if with_owner and not (values.get("owner") or values.get("owner_name")):
+        raise ValidationError("Say where it is.")
     if not product.by_piece:
         if serials:
             raise ValidationError({"serials": f"“{product.category}” is only counted, so it has no serial numbers."})
+        if with_owner:
+            return [_create_item(actor, [], {**values, "product": product}, piece=False)]
         return [_top_up(actor, product, stock, values)] if stock else []
+    if with_owner:
+        stock, amount = [(None, max(1, len(serials)))], max(1, len(serials))
     if len(serials) > amount:
         raise ValidationError({"serials": f"You entered {len(serials)} serial numbers for {amount} "
                                           f"piece{'' if amount == 1 else 's'}."})
@@ -464,7 +472,7 @@ def add_items(actor, product, *, stock=(), serials=(), **values):
     for place, quantity in stock:
         for _ in range(quantity):
             try:
-                made.append(_create_item(actor, [(place, 1)], {
+                made.append(_create_item(actor, [(place, 1)] if place else [], {
                     **values, "product": product, "serial_number": next(waiting, "")}, piece=True))
             except ValidationError as exc:
                 if "serial_number" in getattr(exc, "error_dict", {}):
@@ -951,6 +959,9 @@ def set_owner(actor, item, owner=None, owner_name=""):
         return item
     item.owner, item.owner_name = owner, name
     item.full_clean(exclude=["product"])
+    for loan in item.loans.open():
+        if item.is_owner(loan.holder, loan.person):  # whoever has it has their own thing now
+            _go_home(actor, item, loan)
     _touch(actor, item)
     record(actor, "item.owner", item, {"owned by": [before or "the company", name or "the company"]})
     return item
@@ -1007,6 +1018,9 @@ def take(actor, item, location, quantity, *, holder=None, person="", reason="", 
 
     `holder` is a user, `person` the name of somebody without an account. With `for_good`
     nobody expects it back, so it also leaves the lists.
+
+    Nobody borrows their own things. When it is for its owner it only leaves its place, and the
+    entry that is returned wasn't saved. Without a `location` it comes straight from its owner.
     """
     actor.require("boxes.use", "stock.update")
     if _quantity(quantity) == 0:
@@ -1018,15 +1032,27 @@ def take(actor, item, location, quantity, *, holder=None, person="", reason="", 
         raise ValidationError(f"“{item}” is followed by a label, not by a number. Choose how it is now.")
     _check_owner(actor, item)
     _may_go(item)
-    here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
-    if quantity > here:
-        raise ValidationError(f"There are only {here} of “{item}” at {location}, so you can't take {quantity}.")
-    _write_stock(item, [(location, here - quantity)])
+    home = item.is_owner(holder, person)
+    if location is None:
+        if not item.with_owner or home:
+            raise ValidationError(f"“{item}” is with its owner already." if item.with_owner
+                                  else "Choose where you take it from.")
+        moved = {}
+    else:
+        here = Stock.objects.filter(item=item, location=location).values_list("quantity", flat=True).first() or 0
+        if quantity > here:
+            raise ValidationError(f"There are only {here} of “{item}” at {location}, so you can't take {quantity}.")
+        _write_stock(item, [(location, here - quantity)])
+        moved = {str(location): [here, here - quantity]}
+    if home:
+        _touch(None, item)
+        record(actor, "item.taken", item, moved, note=f"{quantity} to its owner, {item.owned_by}")
+        return Loan(item=item, quantity=quantity, person=item.owned_by, holder=item.owner, source=location, lent_by=actor.user)
     loan = _open_loan(actor, item, quantity, location, holder=holder, person=person, reason=reason, due=due,
                       for_good=for_good)
     _touch(None, item)
     mine = bool(holder and actor.user and holder.pk == actor.user.pk)
-    record(actor, "item.taken" if mine else "item.given", item, {str(location): [here, here - quantity]},
+    record(actor, "item.taken" if mine else "item.given", item, moved,
            note=_loan_note(loan, f"{quantity} for own use" if mine else f"{quantity} to {loan.person}"))
     return loan
 
@@ -1066,10 +1092,16 @@ def _end(actor, loan, how, quantity=None):
 
 @transaction.atomic
 def give_back(actor, loan, location=None, quantity=None):
-    """Put it back where it came from, or in another place. Anybody who finds it may do this."""
+    """Put it back where it came from, or in another place. Anybody who finds it may do this.
+
+    What came straight from its owner goes back to them.
+    """
     actor.require("boxes.use", "stock.update")
     item, loan = _lock_loan(loan)
     location = location or loan.source
+    if location is None:
+        _go_home(actor, item, loan, quantity)
+        return loan
     if location.is_archived:
         raise ValidationError(f"{location} is archived. Choose another place.")
     quantity = _end(actor, loan, Loan.End.RETURNED, quantity)
@@ -1081,12 +1113,31 @@ def give_back(actor, loan, location=None, quantity=None):
     return loan
 
 
+def _go_home(actor, item, loan, quantity=None):
+    """Somebody's own thing is with them again, which nobody has to follow."""
+    who = loan.held_by
+    quantity = _end(actor, loan, Loan.End.RETURNED, quantity)
+    _touch(None, item)
+    record(actor, "item.returned", item, note=f"{quantity} from {who} to its owner, {item.owned_by}")
+
+
+@transaction.atomic
+def back_to_owner(actor, loan):
+    """Whoever borrowed something gave it back to the person whose it is."""
+    actor.require("boxes.use", "stock.update")
+    item, loan = _lock_loan(loan)
+    if not item.is_personal:
+        raise ValidationError(f"“{item}” belongs to the company. Put it back in its place.")
+    _go_home(actor, item, loan)
+    return loan
+
+
 @transaction.atomic
 def pass_on(actor, loan, *, holder=None, person="", reason="", due=None, for_good=False, quantity=None):
     """From one person to another, without going back to the shelf first."""
     actor.require("boxes.use", "stock.update")
     item, loan = _lock_loan(loan)
-    if not (actor.user and actor.user.pk in (loan.holder_id, loan.lent_by_id)):
+    if not (actor.user and actor.user.pk in (loan.holder_id, loan.lent_by_id, item.owner_id)):
         if not actor.can("holders.manage"):
             raise ValidationError("Only the person who has it or an inventory manager can give it to somebody.")
         actor.require("holders.manage")
@@ -1094,10 +1145,13 @@ def pass_on(actor, loan, *, holder=None, person="", reason="", due=None, for_goo
 
 
 def _pass_on(actor, item, loan, quantity, **details):
-    _check_owner(actor, item)
     old, name = loan.held_by, _recipient(details["holder"], details["person"])
     if (loan.holder, old.lower(), loan.for_good) == (details["holder"], name.lower(), details["for_good"]):
         raise ValidationError(f"{name} has it already.")
+    if item.is_owner(details["holder"], details["person"]):
+        _go_home(actor, item, loan, quantity)
+        return Loan(item=item, quantity=loan.quantity, person=name, holder=details["holder"], source=loan.source)
+    _check_owner(actor, item)
     quantity = _end(actor, loan, Loan.End.PASSED, quantity)
     new = _open_loan(actor, item, quantity, loan.source, **details)
     _touch(None, item)

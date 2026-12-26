@@ -20,6 +20,7 @@
 {% elif action == "take" %}
 <h1>What are you taking?</h1>
 {% include "partials/form_errors.html" %}
+{% if yours %}<h2>Your own things</h2><ul class="bin-list">{% for s in yours %}{% include "scan/row.html" with item=s.item here=s.quantity verb="Take" url="place_take" %}{% endfor %}</ul>{% endif %}
 {% if consumables %}{% if devices or labels %}<h2>To use up</h2>{% endif %}<ul class="bin-list">{% for s in consumables %}{% include "scan/row.html" with item=s.item here=s.quantity verb="Take" url="place_take" %}{% endfor %}</ul>{% endif %}
 {% if labels %}{% if consumables or devices %}<h2>Nobody counts these</h2>{% endif %}<p>Take what you need. Then say how it is now.</p><ul class="bin-list">{% for s in labels %}{% include "scan/label_row.html" with item=s.item current=s.item.condition %}{% endfor %}</ul>{% endif %}
 {% if devices %}{% if consumables or labels %}<h2>To use and put back</h2>{% endif %}

@@ -74,6 +74,7 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 - [inventory.icons](inventory.icons.md): Lucide icons, all of them in static/icons.svg.
 - [inventory.location_views](inventory.location_views.md): The page Locations: the list, one place with its items, adding, and what to do with everything that is ticked.
 - [inventory.models](inventory.models.md): no description in the file
+- [inventory.own_loans](inventory.own_loans.md): What belongs to somebody is with them, unless it has a place or somebody else has it.
 - [inventory.pack_views](inventory.pack_views.md): Pages for packs: ready-made lists and logos that people can add, take over and share.
 - [inventory.packs](inventory.packs.md): Packs: logos for categories, and ready-made lists of categories, groups, templates, models and places.
 - [inventory.places](inventory.places.md): Putting rooms, cabinets and what is in them in order for lists and suggestions.
