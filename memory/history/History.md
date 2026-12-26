@@ -10,6 +10,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 
 | Date | What | Kind | Version | In short |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | [The checks on GitHub pass](2026-12-26%20The%20checks%20on%20GitHub%20pass.md) | Solved | next | The security check passes, because the database and web server images are built here without the old parts, and the update check no longer trips over a taken port. |
 | 2026-12-26 | [Each item has its own choices](2026-12-26%20Each%20item%20has%20its%20own%20choices.md) | Solved | next | A detail such as “Type” offers only what was chosen or typed for the same item, and no longer the types of every other item. |
 | 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |
 | 2026-12-25 | [The manual explains modular models](2026-12-25%20The%20manual%20explains%20modular%20models.md) | Changed | next | The manual describes versions, attributes, condition labels, templates, “Needs attention” and pack format 2, and says that it is for version 1.7. |

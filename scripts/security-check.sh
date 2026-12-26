@@ -15,7 +15,7 @@ bandit --quiet --recursive src --exclude src/tests
 pip-audit --require-hashes -r requirements.txt --ignore-vuln CVE-2026-137940
 if command -v docker >/dev/null; then
     failed=""
-    for image in branch-inventory:1.6.1 postgres:17-trixie caddy:2-alpine; do
+    for image in branch-inventory:1.6.1 branch-inventory-db:17 branch-inventory-proxy:2; do
         docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image" || failed="$failed $image"
     done

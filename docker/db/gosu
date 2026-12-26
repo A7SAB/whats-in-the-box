@@ -1,0 +1,8 @@
+#!/bin/sh
+# Used by the start script of the PostgreSQL image: gosu postgres command...
+set -eu
+user="$1"
+shift
+HOME="$(getent passwd "$user" | cut -d: -f6)"
+export HOME
+exec setpriv --reuid="$user" --regid="$(id -g "$user")" --init-groups -- "$@"

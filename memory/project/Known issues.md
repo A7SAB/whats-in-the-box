@@ -10,7 +10,6 @@ As of 25 December 2026, on `main` at 1.6.1.
 What was solved is in [History](../history/History.md).
 
 **On GitHub**
-- **The `security` job is red** because of the official `postgres:17-trixie` and `caddy:2-alpine` images. Our own image is clean. Only new official images fix it.
 - `PREVIOUS` in `checks.yml` is still `v1.3.0`, while the rule is to set it to the last release.
 
 **Found while writing the manual**, all described in [Behaviour that may surprise you](../../wiki/problems/surprises.md)

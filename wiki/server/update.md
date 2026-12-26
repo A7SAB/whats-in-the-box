@@ -47,7 +47,8 @@ At the end, check:
 | --- | --- | --- |
 | It stops at the backup | The disk is full, or the folder can't be written to. Nothing was changed | `./inventoryctl health` says which. Solve it, and run `update.sh` again |
 | “git pull” says that your changes would be overwritten | Somebody edited a file of the application | `git status` shows which. Put your own changes to the containers in `docker-compose.override.yml`, which is yours |
-| It stops while building | Usually the internet connection. The old version is still running | Run it again |
+| It takes long at “go build” | The web server is made on your server when it has a new version. This takes a few minutes, more on a slow server | Wait |
+| It stops while building | Usually the internet connection. If it says “signal: killed”, the server has too little memory: 2 GB is the minimum. The old version is still running | Run it again |
 | `web` isn't there, and `migrate` says “Exited (1)” | The database couldn't be changed. A change that fails is taken back | `docker compose logs migrate`. Then [go back](#go-back-to-the-old-version), and [report it](https://github.com/A7SAB/whats-in-the-box/issues) |
 
 ## Go back to the old version

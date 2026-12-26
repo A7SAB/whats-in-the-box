@@ -123,7 +123,7 @@ sudo chown 10001:10001 /mnt/backups
 docker compose up -d --build
 ```
 
-The first time, this takes a few minutes. Docker downloads what it needs, and builds the application on your server. Then check:
+The first time, this takes 5 to 10 minutes, or longer on a slow server. Docker downloads what it needs, and builds the application and its web server here. This takes about 3 GB of disk while it builds. Then check:
 
 ```
 docker compose ps

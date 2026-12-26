@@ -69,10 +69,10 @@ If it really has to be on the internet, treat it as a project of its own, with s
 
 This checks the program itself, its libraries, and the images of the containers against public lists of known problems. It needs the internet, Python, and some minutes. At the end it says “All checks passed.”, or lists what it found.
 
-If it finds something, look whether there is a [new version](update.md). The images of the database and the proxy get their corrections with `./scripts/update.sh`, also when the version of the inventory is the same.
+If it finds something, look whether there is a [new version](update.md). The images of the database and the proxy are built on your server too, and get their corrections with `./scripts/update.sh`, also when the version of the inventory is the same.
 
 > [!NOTE]
-> At the moment, this check can report problems in the official images of PostgreSQL and Caddy that their makers haven't corrected yet. The database can't be reached from the network, which makes these less urgent. Update again when new images are available.
+> The check looks at the images as they are on your server. If it reports something in `branch-inventory-db` or `branch-inventory-proxy`, run `./scripts/update.sh` first, and check again. What is left then needs a new version of the inventory.
 
 ## Change a secret
 
