@@ -19,6 +19,7 @@ Choices that would be easy to undo by accident. Each note says what, why, and wh
 **What people see**
 - [Scanning needs no account](Scanning%20needs%20no%20account.md)
 - [Names of holders are private](Names%20of%20holders%20are%20private.md)
+- [Own things are with their owner](Own%20things%20are%20with%20their%20owner.md)
 - [Reasons in one tap](Reasons%20in%20one%20tap.md)
 - [One colour for a theme](One%20colour%20for%20a%20theme.md)
 

@@ -11,7 +11,7 @@ Something that a person took or got. While it is out it isn't counted as stock.
 
 An entry is open until the thing is back, goes on to somebody else, or a manager closes it.
 
-Defined in [inventory.models](inventory.models.md), line 677.
+Defined in [inventory.models](inventory.models.md), line 690.
 
 ## Fields
 
@@ -22,7 +22,7 @@ Defined in [inventory.models](inventory.models.md), line 677.
 | `person` | CharField |  | `max_length=120` |
 | `holder` | ForeignKey | [User](Table%20User.md) | `null=True, blank=True, PROTECT` |
 | `for_good` | BooleanField |  | `default=False` |
-| `source` | ForeignKey | [Location](Table%20Location.md) | `PROTECT` |
+| `source` | ForeignKey | [Location](Table%20Location.md) | `null=True, blank=True, PROTECT` |
 | `due` | DateField |  | `null=True, blank=True` |
 | `note` | CharField |  | `max_length=200, blank=True` |
 | `lent_at` | DateTimeField |  |  |

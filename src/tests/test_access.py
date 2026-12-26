@@ -32,7 +32,7 @@ RESTRICTED = {
     "locations": "sm", "location_new": "sm", "location_edit": "sm", "labels": "sm", "entry_action": "sm",
     "locations_together": "sm", "locations_undo": "sm", "location_items": "sm",
     "item_take": "sm", "item_take_over": "sm", "loan_return": "sm", "loan_pass": "sm", "loan_close": "m",
-    "given": "m", "holders_report": "m", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
+    "given": "m", "personal_things": "m", "holders_report": "m", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
     "model_edit": "sm", "model_serials": "sm", "model_archive": "sm", "model_delete": "sm", "pick": "sm",
     "version_new": "sm", "version_edit": "sm", "version_delete": "sm", "model_combine": "sm", "item_condition": "sm",
     "shopping_list": "sm", "shopping_csv": "sm", "report": "sm", "send": "sm", "sent": "sm",

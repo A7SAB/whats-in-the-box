@@ -149,6 +149,8 @@ def state(item):
     """One piece in a word or two."""
     if any(stock.quantity for stock in item.stock.all()):
         return format_html('<span class="state state-free">{}</span>', "Available")
+    if item.with_owner:
+        return format_html('<span class="state state-own">{}</span>', "With its owner")
     if any(not loan.for_good for loan in item.open_loans):
         return format_html('<span class="state state-used">{}</span>', "In use")
     return format_html('<span class="state">{}</span>', "Given out" if item.open_loans else "Not in stock")

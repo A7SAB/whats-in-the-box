@@ -61,6 +61,7 @@ Changes to the database, in the order in which they run. They run by themselves 
 | `0018_empty_models_to_templates` | Models that nobody ever had become templates. See inventory/upgrade_to_1_7.py. | RunPython |
 | `0019_versions_always_asked` | What makes versions was always asked. Now it can be optional, so what is here says that it isn't. | RunPython |
 | `0020_own_choices` | Each model gets its own list of choices for an attribute. See inventory/own_choices.py. | AddField, RemoveField, RunPython |
+| `0021_with_their_owner` | People don't take their own things any more, and somebody can get a thing straight from its owner. | AlterField, RunPython |
 
 ## documents
 

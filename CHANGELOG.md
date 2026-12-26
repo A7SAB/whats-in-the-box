@@ -2,6 +2,10 @@
 
 ## Next
 
+- **Your own things stay with you.** Registering something of your own no longer needs a shelf, and its label with your name is one click away. You don't take your own things or put them back any more, and “In use” only lists them while somebody else has them.
+- **You can lend your own thing directly** with “Give to somebody”. “I have it back” ends that.
+- **Everybody's personal things on one page,** for administrators and inventory managers: under My items, under In use, and on the page of a user. “My items” only had your own, so nobody could look up what belongs to somebody else. They can correct what people registered from there.
+- **Fixed:** an item of which there are only personal ones said “We don't have this”, and searching for an owner who got another name found nothing.
 - **Safer database and web server.** Old parts with known problems are gone from both. They are now built on your server, so the first update takes a few minutes longer.
 - **Fixed:** a detail such as “Type” offered the types of every other item too. Now each item offers only its own. When you update, the lists that were mixed are divided: an item keeps what it uses, and what its template offers. You can also take a choice out of a list now.
 - **Do things with several places at once.** Tick rooms, shelves or boxes, and move, print, archive or delete them together. Moving, archiving, adding and renaming have **Undo**. Printed labels keep working.

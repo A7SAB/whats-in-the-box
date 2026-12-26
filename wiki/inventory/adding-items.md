@@ -79,7 +79,7 @@ Some of the names under **Not in your list yet** are [templates](../administrati
 | --- | --- |
 | **Location**, **Quantity** | Where you put them, and how many. Select **Another location** if you divide them, and **Remove** if you don't need that row after all |
 | **Serial numbers** | One on each line. They are at the top if the category requires them, and otherwise under **More options** |
-| **Owned by** | The organisation, you, or somebody else. See [Things of your own](../everyday/my-items.md#things-of-your-own) |
+| **Owned by** | The organisation, you, or somebody else. Something personal needs no location: choose **With its owner**. See [Things of your own](../everyday/my-items.md#things-of-your-own) |
 | **Condition** | Under **More options**: the state of what you add, such as New or Used. **Another** is for [a word of your own](../concepts/versions-and-conditions.md#condition-labels-how-something-is-now) |
 | **Warn when this many are left** | Under **More options**: from this number on, it is [marked as low](quantities-and-moving.md#be-warned-when-something-runs-low). Each length or color is counted by itself |
 | **Notes** | Under **More options**: about these, such as “small scratch on the lid” |

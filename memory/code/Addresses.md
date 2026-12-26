@@ -79,6 +79,7 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/loans/<int:pk>/close/` | `loan_close` | [inventory.views](inventory.views.md) `loan_close` | Managers |
 | `/given/` | `given` | [inventory.views](inventory.views.md) `given` | Managers |
 | `/mine/` | `my_items` | [inventory.views](inventory.views.md) `my_items` | Everybody signed in |
+| `/mine/everybody/` | `personal_things` | [inventory.views](inventory.views.md) `personal_things` | Managers |
 | `/items/<int:pk>/take/` | `item_take` | [inventory.views](inventory.views.md) `item_take` | Standard users and managers |
 | `/items/<int:pk>/take-over/` | `item_take_over` | [inventory.views](inventory.views.md) `item_take_over` | Standard users and managers |
 | `/categories/<int:pk>/picture/` | `category_image` | [inventory.views](inventory.views.md) `category_image` | Everybody signed in |

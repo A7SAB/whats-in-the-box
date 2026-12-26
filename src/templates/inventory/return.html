@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Put back {{ loan.item }}{% endblock %}
 {% block content %}<div class="narrow">
 <h1 dir="auto">Put back {{ loan.item }}</h1>
-<p>It came from {% include "partials/tag.html" with place=loan.source %}</p>
+<p>It came from {% if loan.source %}{% include "partials/tag.html" with place=loan.source %}{% else %}<span dir="auto">{{ loan.item.owned_by }}</span>, whose it is.{% endif %}</p>
 {% include "partials/form_errors.html" %}
 <form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
 {% if form.amount %}{% field form.amount %}{% endif %}

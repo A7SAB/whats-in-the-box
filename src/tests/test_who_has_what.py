@@ -18,6 +18,7 @@ from documents.models import Document
 from inventory import services
 from inventory.csv_io import export_csv, import_csv
 from inventory.models import Item, Loan, Location, Product, Stock
+from inventory.own_loans import end_own_loans
 from inventory.search import find_items, find_models
 
 from .helpers import CLI, AppTestCase
@@ -334,9 +335,166 @@ class Owned(WhoHasWhat):
         self.assertContains(self.client.get("/items/"), "Personal")
         item = services.update_item(self.me, item, notes="Mine")
         services.take(self.me, item, self.shelf, 1, holder=self.standard)  # and nobody asks why
-        services.give_back(self.me, Loan.objects.get())
+        self.assertFalse(Loan.objects.exists())
         services.delete_item(self.me, item)
         self.assertFalse(Item.objects.exists())
+
+    def test_managers_find_what_belongs_to_others(self):
+        self.mine()
+        services.create_item(CLI, name="Drill", category=self.category, stock=[(self.shelf, 1)], owner_name="Khalid")
+        kept = self.make_item("Company switch", quantity=1)
+        taken = self.mine("My tablet")
+        services.take(self.me, taken, self.shelf, 1, holder=self.standard)
+        for user in (self.manager, self.admin):
+            client = self.sign_in(user, self.client_class())
+            self.assertContains(client.get("/mine/"), "Everybody's personal things (3)")
+            self.assertContains(client.get("/loans/"), "Personal things (3)")
+            page = client.get("/mine/everybody/")
+            for word in ("My laptop", "My tablet", "With its owner", "Drill", "Khalid", "no account",
+                         self.standard.display_name):
+                self.assertContains(page, word)
+            self.assertNotContains(page, kept.name)
+        self.assertContains(client.get(f"/manage/users/{self.standard.pk}/"), f"/mine/everybody/#person-{self.standard.pk}")
+        for user in (self.standard, self.viewer):
+            client = self.sign_in(user, self.client_class())
+            self.assertEqual(client.get("/mine/everybody/").status_code, 403)
+            for address in ("/mine/", "/loans/"):
+                self.assertNotContains(client.get(address), "/mine/everybody/")
+
+    def post_new(self, **values):
+        return self.client.post("/items/new/", {
+            "category": self.category.pk, "name": "Bag", "owned": "me", "kept": "owner", "stock-TOTAL_FORMS": 1,
+            "stock-INITIAL_FORMS": 0, **values}, follow=True)
+
+    def test_adding_your_own_needs_no_place(self):
+        self.sign_in(self.standard)
+        page = self.post_new()
+        item = Item.objects.get()
+        self.assertTrue(item.with_owner and item.is_piece and not item.stock.exists())
+        self.assertRedirects(page, f"/items/{item.pk}/")  # where its label is
+        self.assertContains(page, f"/labels/?item={item.pk}&amp;owner=1")
+        self.assertNotContains(page, "Not in stock")
+        self.assertContains(self.client.get("/mine/"), "With its owner")
+        self.assertContains(self.client.get("/items/"), "Bag")
+        self.assertEqual(self.client.get("/items/?stock=out").context["page"].paginator.count, 0)
+        self.assertContains(self.post_new(name="Company bag", owned="company"), "Choose where they are.")
+        self.assertContains(self.post_new(name="My bag", kept="place"), "Choose where they are.")
+        self.assertEqual(Item.objects.count(), 1)
+        self.post_new(name="Shelved bag", kept="place", **{"stock-0-location": self.shelf.pk, "stock-0-quantity": 1})
+        self.assertEqual(self.stock(Item.objects.get(product__name="Shelved bag")), 1)
+        with self.assertRaises(ValidationError):
+            services.add_items(self.me, item.product, with_owner=True)
+
+    def test_things_that_are_only_counted_or_labelled(self):
+        for name, tracking in (("Own cable", "counted"), ("Own glue", "label")):
+            kind = self.counted() if tracking == "counted" else self.category
+            product = services.create_product(CLI, name=name, category=kind)
+            Product.objects.filter(pk=product.pk).update(tracking=tracking)
+            product.refresh_from_db()
+            item, = services.add_items(self.me, product, with_owner=True, owner=self.standard)
+            self.assertTrue(Item.objects.get(pk=item.pk).with_owner)
+            for user in (self.standard, self.admin, self.viewer):
+                client = self.sign_in(user, self.client_class())
+                self.assertContains(client.get(f"/items/{item.pk}/"), self.standard.display_name)
+                self.assertEqual(client.get(f"/items/?q={name}").status_code, 200)
+
+    def test_owners_neither_take_nor_put_back(self):
+        item = self.mine()
+        self.sign_in(self.standard)
+        self.assertContains(self.client.get(f"/items/{item.pk}/"), "I have it with me")
+        self.client.post(f"/items/{item.pk}/take/", {"keep": 1, "location": self.shelf.pk})
+        self.assertFalse(Loan.objects.exists())
+        self.assertEqual(self.stock(item), 0)
+        self.assertFalse(self.client.get("/loans/").context["loans"])
+        self.assertContains(self.client.get("/mine/"), "You have nothing to put back.")
+        services.put_in(self.me, self.shelf, item, 1)
+        self.assertContains(self.client.get(reverse("place_action", args=[self.shelf.pk, "take"])), "Your own things")
+        self.client.post(reverse("place_take", args=[self.shelf.pk]), {"item": item.pk, "amount": 1})
+        self.assertEqual((self.stock(item), Loan.objects.count()), (0, 0))
+        self.client.post(reverse("place_undo", args=[self.shelf.pk]))
+        self.assertEqual(self.stock(item), 1)
+
+    def test_from_the_owner_to_a_colleague_and_back(self):
+        item, _ = services.add_items(self.me, self.make_pieces(1)[0].product, with_owner=True, serials=["A", "B"],
+                                     owner=self.standard)
+        colleague = self.other()
+        self.sign_in(self.standard)
+        address = f"/items/{item.pk}/take/"
+        self.assertContains(self.client.get(address), "to somebody")
+        self.client.post(address, {"user": colleague.pk, "why": "Repair", "back": "yes", "amount": 1})
+        loan = Loan.objects.get()
+        self.assertEqual((loan.holder, loan.source), (colleague, None))
+        self.assertFalse(Item.objects.get(pk=item.pk).with_owner)
+        self.assertContains(self.client.get("/mine/"), "I have it back")
+        for user in (self.admin, colleague):
+            client = self.sign_in(user, self.client_class())
+            for page in ("/loans/", "/mine/", f"/items/{item.pk}/", f"/loans/{loan.pk}/return/",
+                         reverse("place_action", args=[self.shelf.pk, "put"])):
+                self.assertEqual(client.get(page).status_code, 200, page)
+        self.client.logout()
+        self.assertEqual(self.client.get(f"/i/{item.pk}-{item.code}").status_code, 200)
+        self.sign_in(self.manager)
+        self.client.post(reverse("holders_report"), {"title": "Who", "show": "use", "group_by": "person"})
+        self.assertIn(f"With {self.standard.display_name}", last_pdf())
+        client = self.sign_in(colleague, self.client_class())
+        client.post(f"/loans/{loan.pk}/return/")  # it has no place, so it goes back to its owner
+        self.assertFalse(Loan.objects.open().exists())
+        self.assertTrue(Item.objects.get(pk=item.pk).with_owner)
+
+    def test_borrowed_from_the_shelf_and_given_to_the_owner(self):
+        item, colleague = self.mine(), self.other()
+        for back in (lambda loan: services.back_to_owner(Actor.web(colleague), loan),
+                     lambda loan: services.pass_on(Actor.web(colleague), loan, holder=self.standard)):
+            services.put_in(self.me, self.shelf, item, 1)
+            services.take(self.boss, item, self.shelf, 1, holder=colleague, reason="Repair")
+            back(Loan.objects.open().get())
+            self.assertTrue(Item.objects.get(pk=item.pk).with_owner)
+        company = self.make_item(quantity=1)
+        services.take(self.me, company, self.shelf, 1, holder=self.standard, reason="Repair")
+        with self.assertRaises(ValidationError):
+            services.back_to_owner(self.me, Loan.objects.open().get())
+        services.set_owner(self.boss, company, self.standard)  # it was theirs all along
+        self.assertFalse(Loan.objects.open().exists())
+
+    def test_an_administrator_corrects_what_somebody_registered(self):
+        self.sign_in(self.standard)
+        self.post_new()
+        item = Item.objects.get()
+        client = self.sign_in(self.admin, self.client_class())
+        self.assertContains(client.get("/mine/everybody/"), f"/items/{item.pk}/edit/")
+        page = client.get(f"/items/{item.pk}/edit/")
+        data = {k: "" if v is None else v for k, v in page.context["form"].initial.items()
+                if v is not False and isinstance(v, (str, int, type(None)))}
+        page = client.post(f"/items/{item.pk}/edit/", {
+            **data, "category": self.category.pk, "name": "Laptop bag", "serial_number": "X1",
+            "stock-TOTAL_FORMS": 1, "stock-INITIAL_FORMS": 0}, follow=True)
+        self.assertContains(page, "Item saved.")
+        item = Item.objects.get()
+        self.assertEqual((item.product.name, item.serial_number, item.owner), ("Laptop bag", "X1", self.standard))
+        self.assertTrue(item.with_owner)
+        services.set_item_archived(self.me, item, True)
+        self.assertContains(client.get("/mine/everybody/"), "1 archived")
+
+    def test_older_entries_of_owners_are_closed(self):
+        item, drill = self.mine(), services.create_item(CLI, name="Drill", category=self.category, owner_name="Khalid")
+        lent = self.make_item("Company switch", quantity=1)
+        for thing, holder, person in ((item, self.standard, "x"), (drill, None, "khalid"), (lent, self.standard, "x")):
+            Loan.objects.create(item=thing, quantity=1, person=person, holder=holder, source=self.shelf)
+        self.assertEqual(end_own_loans(Loan), 2)
+        self.assertEqual(Loan.objects.open().get().item, lent)
+
+    def test_found_by_a_new_name(self):
+        item = self.mine()
+        accounts.update_user(CLI, self.standard, full_name="Sara Lund")
+        self.assertEqual([i.pk for i in find_items(text="lund")], [item.pk])
+
+    def test_a_model_with_only_personal_things_is_not_missing(self):
+        item = self.mine()
+        self.sign_in(self.standard)
+        page = self.client.get(f"/models/{item.product_id}/")
+        self.assertNotContains(page, item.product.none_text, html=True)
+        self.assertNotIn("big-count", page.content.decode())
+        self.assertContains(page, "1 of these is personal")
 
     def test_nobody_claims_what_is_registered(self):
         item = self.make_item()

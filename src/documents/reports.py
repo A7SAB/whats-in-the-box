@@ -65,6 +65,8 @@ def _text(item, key, place=None):
         return f"{amount:,} {item.unit}"
     if key == "locations":
         rows = [s for s in item.stock.all() if s.quantity]
+        if item.with_owner:
+            return "With its owner"
         if not rows:
             return "In use" if any(not loan.for_good for loan in item.open_loans) else "Given out" if item.open_loans else ""
         numbers = len(rows) > 1 and not item.product.by_label
@@ -210,7 +212,7 @@ def build_holders(options):
                 ("since", "Since", f"{timezone.localtime(loan.lent_at):%d %b %Y}"),
                 ("note", "What for", loan.note),
                 ("due", "Back by", "Not coming back" if loan.for_good else f"{loan.due:%d %b %Y}" if loan.due else ""),
-                ("source", "Belongs in", "" if loan.for_good else str(loan.source))]
+                ("source", "Belongs in", "" if loan.for_good else str(loan.source or f"With {loan.item.owned_by}"))]
             section.rows.append({"item": SimpleNamespace(name=str(loan.item)), "photo": "", "all": values})
             section.units += loan.quantity
         used = [key for at, (key, _, _) in enumerate(section.rows[0]["all"]) if any(r["all"][at][2] for r in section.rows)]

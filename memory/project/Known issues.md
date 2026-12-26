@@ -29,6 +29,7 @@ What was solved is in [History](../history/History.md).
 - Two records that become the same kind, condition and batch stay two records. They are counted together, and each keeps its label.
 - Nobody can see beforehand that typing `12m` for an attribute that was a number makes it a text for all items.
 - The page “Edit” of an item shows at most 60 lines, and the catalogue 12 for each item. The rest is on their own pages.
+- The picture of “My items” in the manual still has the page from before personal things stayed with their owner.
 - Some pictures of the manual show the pages from before “Add item” was made simpler: the catalogue, the settings and the versions of the filament. The pictures of the packs and the template form are also from before the page “Categories and templates”.
 - A typed list under Packs can't be edited, only added to. To take a line out, remove the pack and type it again.
 - There is no page to tidy the shared list of names of attributes.

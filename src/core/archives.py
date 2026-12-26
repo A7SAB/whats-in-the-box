@@ -57,6 +57,7 @@ from inventory.models import (
     Variant,
 )
 from inventory.own_choices import give_own_choices
+from inventory.own_loans import end_own_loans
 from inventory.ready_templates import add_ready
 from inventory.upgrade_to_1_4 import OLD_ONLY, is_old, upgrade
 from inventory.upgrade_to_1_7 import mend_filter
@@ -255,6 +256,7 @@ def restore_inventory(actor, path):
             _replace_rows(rows, people, renamed)
             SiteSettings.objects.update(unsorted_group=Group.objects.filter(pk=manifest.get("unsorted_group")).first())
             _reset_numbering()
+            end_own_loans(Loan)  # only an older archive has any
             give_own_choices(ProductAttribute, Variant, Item, shared)
             if ALWAYS_ASKED not in done:
                 ask_always(ProductAttribute, Template)

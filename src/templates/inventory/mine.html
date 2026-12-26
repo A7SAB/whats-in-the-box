@@ -1,11 +1,10 @@
 {% extends "base.html" %}{% block title %}My items{% endblock %}
-{% block content %}<h1>My items</h1>
+{% block content %}<div class="page-head"><h1>My items</h1>{% if caps|can:"holders.view" or caps|can:"holders.manage" %}<div class="actions"><a class="btn btn-outline-primary" href="{% url 'personal_things' %}">{% icon "users" %} Everybody's personal things ({{ everybodys|commas }})</a></div>{% endif %}</div>
 <section aria-labelledby="taken-title"><h2 id="taken-title">Taken, to put back</h2>
 {% if taken %}<ul class="loan-list">{% for loan in taken %}{% include "inventory/loan_row.html" with next="mine" %}{% endfor %}</ul>
 {% else %}<p class="quiet">You have nothing to put back.</p>{% endif %}</section>
 {% if handed %}<section aria-labelledby="handed-title"><h2 id="handed-title">Given by you to others, still out</h2>
 <ul class="loan-list">{% for loan in handed %}{% include "inventory/loan_row.html" with next="mine" show_holder=True %}{% endfor %}</ul></section>{% endif %}
 <section aria-labelledby="owned-title"><div class="section-head"><h2 id="owned-title">My own things</h2>{% if caps|can:"items.add" %}<a class="btn btn-outline-primary btn-sm" href="{% url 'item_new' %}?mine=1">{% icon "plus" %} Register something of mine</a>{% endif %}</div>
-{% if owned %}<ul class="pieces">{% for item in owned %}<li><span class="piece-main"><a class="item-name" href="{% url 'item' item.pk %}" dir="auto">{{ item }}</a>{% state item %}{% if item.serial_number %}<span class="quiet">S/N {{ item.serial_number }}</span>{% endif %}</span>
-<span class="piece-where">{% include "inventory/where.html" %}{% if caps|can:"labels.print" %} <a class="nowrap" href="{% url 'labels' %}?item={{ item.pk }}&amp;owner=1">Print a label</a>{% endif %}</span></li>{% endfor %}</ul>
-{% else %}<p class="quiet">Things you bring from home or bought yourself can be registered here. They don't count as the company's, and only you or an inventory manager can take, change or delete them.</p>{% endif %}</section>{% endblock %}
+{% if owned %}<ul class="pieces">{% for item in owned %}{% include "inventory/own_row.html" %}{% endfor %}</ul>
+{% else %}<p class="quiet">Register what you bring from home or bought yourself, and print a label with your name for it. It doesn't count as the company's, and only you or an inventory manager can change it.</p>{% endif %}</section>{% endblock %}

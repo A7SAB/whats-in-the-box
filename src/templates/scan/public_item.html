@@ -3,7 +3,7 @@
 <main id="main" class="page"><div class="bin">
 <h1 dir="auto">{{ item }}</h1>
 <p>{% if item.total %}<span class="state state-free">{% if item.is_piece or product.by_label %}Available{% else %}{{ item.total|commas }} {{ product.unit }} available{% endif %}</span>{% endif %}
-{% if used %}<span class="state state-used">Used by someone</span>{% elif not item.total %}<span class="state">Not in stock</span>{% endif %}
+{% if used %}<span class="state state-used">Used by someone</span>{% elif not item.total %}<span class="state">{% if item.is_personal %}With its owner{% else %}Not in stock{% endif %}</span>{% endif %}
 {% if item.is_personal %}<span class="state state-own">Personal</span>{% endif %}</p>
 <dl class="facts"><dt>Category</dt><dd dir="auto">{{ product.category.name }}</dd>
 {% if product.manufacturer %}<dt>Brand</dt><dd dir="auto">{{ product.manufacturer }}</dd>{% endif %}
