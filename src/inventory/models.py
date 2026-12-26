@@ -129,7 +129,8 @@ def show_value(kind, value):
 
 
 class Attribute(models.Model):
-    """A fact that people can add to any model, such as “Color”. It exists once, and everybody uses the same one."""
+    """A fact that people can add to any model, such as “Color”. The name and kind are shared, so that a filter finds
+    the same thing everywhere. The choices aren't: those are in ProductAttribute."""
 
     class Kind(models.TextChoices):
         TEXT = "text", "Text"
@@ -141,8 +142,6 @@ class Attribute(models.Model):
 
     label = models.CharField("Name", max_length=40)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEXT)
-    # For a list and a color: [{"name": "Green", "colour": "green"}]. The second is a key of COLOURS, or empty.
-    choices = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = [Lower("label")]
@@ -202,7 +201,7 @@ class CategoryField(models.Model):
     required = models.BooleanField(default=False)
     warn_days = models.PositiveSmallIntegerField("Warn this many days before", null=True, blank=True)  # for dates
     order = models.PositiveSmallIntegerField(default=0)
-    choices = ()  # as an Attribute has; a category only asks for texts, numbers and dates
+    choices = ()  # as a ProductAttribute has; a category only asks for texts, numbers and dates
 
     class Meta:
         ordering = ["order", "id"]
@@ -462,6 +461,9 @@ class ProductAttribute(models.Model):
     warn_days = models.PositiveSmallIntegerField(null=True, blank=True)  # for dates
     is_off = models.BooleanField(default=False)  # switched off; what was filled in stays
     order = models.PositiveSmallIntegerField(default=0)
+    # For a list and a color: [{"name": "Green", "colour": "green"}]. The second is a key of COLOURS, or empty.
+    # Of this model alone: the types of a drill have nothing to do with those of a cable.
+    choices = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["order", "id"]
@@ -474,7 +476,6 @@ class ProductAttribute(models.Model):
     label = property(lambda self: self.attribute.label)
     kind = property(lambda self: self.attribute.kind)
     key = property(lambda self: self.attribute.key)
-    choices = property(lambda self: self.attribute.choices)
 
     def show(self, value):
         return self.attribute.show(value)

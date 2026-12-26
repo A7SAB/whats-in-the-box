@@ -25,7 +25,18 @@ from core import archives
 from core.actor import Actor
 from inventory import csv_io, packs, services, setups
 from inventory.alerts import find_alerts
-from inventory.models import Attribute, Category, Item, Loan, Location, Product, SavedFilter, Stock, Template
+from inventory.models import (
+    Attribute,
+    Category,
+    Item,
+    Loan,
+    Location,
+    Product,
+    ProductAttribute,
+    SavedFilter,
+    Stock,
+    Template,
+)
 from inventory.ready_templates import READY
 from inventory.upgrade_to_1_7 import _setup, mend_filter, upgrade
 
@@ -248,7 +259,7 @@ class Archives(AppTestCase):
             services.set_item_archived(CLI, item, False)
             services.delete_item(CLI, item)
         setups.save_template(CLI, name="Later")
-        Attribute.objects.filter(label="Color").update(choices=[])
+        ProductAttribute.objects.filter(attribute__label="Color").update(choices=[])
         for _ in range(2):
             archives.restore_inventory(CLI, path)
             after = everything()
@@ -489,7 +500,7 @@ class NewerPacks(AppTestCase):
         self.assertEqual((bottle.category.name, bottle.details, bottle.setup["alert"]["at"], bottle.setup["locks"]),
                          ("Glassware", {"manufacturer": "Acme", "unit": "sets"}, 3, ["alert"]))
         self.assertEqual([c["name"] for c in bottle.setup["attributes"][0]["choices"]][:2], ["Mint", "Clear"])
-        self.assertIn({"name": "Mint", "colour": "green"}, Attribute.objects.get(label="Color").choices)
+        self.assertIn({"name": "Mint", "colour": "green"}, bottle.setup["attributes"][0]["choices"])
         self.assertIsNone(Template.objects.get(name="Anything").category)
         self.assertEqual(packs.count_new(packs.plan(CLI, packs.check(data))), 0)
 

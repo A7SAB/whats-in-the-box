@@ -409,7 +409,7 @@ def _values(to, given, where, attributes):
     for own in attributes:
         value = to.text(given, own["label"], where, 200)
         try:
-            value = setups.clean_value(Attribute(label=own["label"], kind=own["kind"], choices=own["choices"]), value)
+            value = setups.clean_value(setups.asked_as(own), value)
         except ValidationError as exc:
             to.wrong(where, exc.messages[0])
         if value:
@@ -901,11 +901,14 @@ def take_over(actor, content, pack, chosen):
 
 
 def _setup(row, library):
-    """The settings of a template or model in full: with its number for the alert, and all choices of its attributes."""
+    """The settings of a template or model in full: with its number for the alert, and the choices of its attributes.
+
+    `library` has those for the whole pack. They are for an attribute that doesn't have choices of its own here.
+    """
     setup = setups.clean_setup(row["settings"])
     setup["alert"]["at"] = row["low_stock_at"]
     for own in setup["attributes"]:
-        own["choices"] = setups.clean_choices([*library.get(own["label"].casefold(), []), *own["choices"]])
+        own["choices"] = own["choices"] or library.get(own["label"].casefold(), [])
     return setup
 
 
@@ -986,11 +989,10 @@ def _share_category(category, logo=""):
 
 
 def _share_settings(setup, library):
-    """{"settings", "low_stock_at"} of a setup. Its attributes go into the library as well, with their choices."""
+    """{"settings", "low_stock_at"} of a setup. The kinds of its attributes go into the library."""
     low, setup["alert"]["at"] = setup["alert"]["at"], None
     for own in setup["attributes"]:
-        row = library.setdefault(own["label"].casefold(), {"label": own["label"], "kind": own["kind"], "choices": []})
-        row["choices"], own["choices"] = setups.clean_choices([*row["choices"], *own["choices"]]), []
+        library.setdefault(own["label"].casefold(), {"label": own["label"], "kind": own["kind"], "choices": []})
     return {"settings": setup if setup != setups.clean_setup({}) else {}, "low_stock_at": low}
 
 

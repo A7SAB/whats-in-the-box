@@ -148,7 +148,7 @@ class Editor(EditorCase):
         form = self.send(data, {"check_days": 1})
         self.assertTrue(form.is_valid(), form.errors)
         row, = form.setup["attributes"]
-        self.assertEqual((row["kind"], row["choices"][0]["name"]), ("colour", "Black"))
+        self.assertEqual((row["kind"], row["choices"]), ("colour", []))  # not those of another item
         data["setup-attributes-0-kind"] = "text"  # somebody wants this one, so it stays
         form = self.send(data, {"check_days": 1})
         self.assertTrue(form.is_valid(), form.errors)

@@ -9,7 +9,7 @@ tags: [code/table]
 
 Settings to start a new model from. They are copied, so changing a template leaves what was made with it alone.
 
-Defined in [inventory.models](inventory.models.md), line 164.
+Defined in [inventory.models](inventory.models.md), line 163.
 
 ## Fields
 

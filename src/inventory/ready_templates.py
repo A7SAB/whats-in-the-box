@@ -51,5 +51,5 @@ def add_ready(Attribute, Template):
             continue
         for row in setup["attributes"]:
             if not Attribute.objects.filter(label__iexact=row["label"]).exists():
-                Attribute.objects.create(label=row["label"], kind=row["kind"], choices=row["choices"])
+                Attribute.objects.create(label=row["label"], kind=row["kind"])
         Template.objects.create(name=name, setup=setup)

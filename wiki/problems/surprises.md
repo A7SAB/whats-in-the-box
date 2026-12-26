@@ -58,11 +58,11 @@ You type a number for the black filament, and no warning comes. The settings of 
 
 **What to do:** choose **Each version** under **What to count**.
 
-## A choice that you remove comes back
+## A choice that you remove is still offered
 
-You take “Pink” out of the choices of the attribute **Color** in one model, and save. It is still offered. Attributes and their choices are shared by all models, and removing a choice in one of them has no effect. There is no page yet on which to tidy the shared list.
+You take “Pink” out of the choices of the attribute **Color** in one model, and save. It is still offered, because something pink is in the list of that model. What exists is always offered.
 
-**What to do:** ignore it. Check the spelling before you add a new choice.
+**What to do:** change what is pink to another color first.
 
 ## Giving an old record a version can leave two of the same
 

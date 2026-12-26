@@ -9,7 +9,7 @@ tags: [code/table]
 
 An attribute that one model uses.
 
-Defined in [inventory.models](inventory.models.md), line 449.
+Defined in [inventory.models](inventory.models.md), line 448.
 
 ## Fields
 
@@ -23,6 +23,7 @@ Defined in [inventory.models](inventory.models.md), line 449.
 | `warn_days` | PositiveSmallIntegerField |  | `null=True, blank=True` |
 | `is_off` | BooleanField |  | `default=False` |
 | `order` | PositiveSmallIntegerField |  | `default=0` |
+| `choices` | JSONField |  | `default=list, blank=True` |
 
 ## Properties and methods
 

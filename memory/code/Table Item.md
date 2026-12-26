@@ -11,7 +11,7 @@ What is really there: one piece with a number of its own, or a counted amount of
 
 The primary key is in printed labels (/i/12-XXXXXXXXXX), so it never changes.
 
-Defined in [inventory.models](inventory.models.md), line 532.
+Defined in [inventory.models](inventory.models.md), line 533.
 
 ## Fields
 

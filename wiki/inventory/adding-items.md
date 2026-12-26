@@ -51,7 +51,7 @@ You can add more than one detail: length, color, connector, and so on. Select **
 
 You can change this later under [**Edit**](changing-and-removing.md#change-everything-on-one-page).
 
-You can type any text: `12m`, `1.5 mm²` or `L (men)`. The names of details are shared, so a filter finds every cable of 2m. Making a name that nobody used before needs the permission “Manage categories and groups”. Without it, you can use the ones in the list.
+You can type any text: `12m`, `1.5 mm²` or `L (men)`. The names of details are shared, so a filter finds every cable of 2m. What you type is only offered again for the same item. Making a name that nobody used before needs the permission “Manage categories and groups”. Without it, you can use the ones in the list.
 
 ### Something that nobody counts
 

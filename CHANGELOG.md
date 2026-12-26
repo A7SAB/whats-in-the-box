@@ -2,6 +2,7 @@
 
 ## Next
 
+- **Fixed:** a detail such as “Type” offered the types of every other item too. Now each item offers only its own. When you update, the lists that were mixed are divided: an item keeps what it uses, and what its template offers. You can also take a choice out of a list now.
 - **Do things with several places at once.** Tick rooms, shelves or boxes, and move, print, archive or delete them together. Moving, archiving, adding and renaming have **Undo**. Printed labels keep working.
 - **Locations are easier to read:** each place has only its own name, under what it is in. Open one to tick the items in it and move them somewhere else.
 - **One page to add places.** It says what you will get, and where, before you add it. It takes the place of “Add location” and “Add numbered places”.

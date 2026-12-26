@@ -147,9 +147,6 @@ class AttributeRow(Row):
             data["choices"] = choices_from_text(data.get("choices", ""), kind) if kind in ("choice", "colour") else []
         except ValidationError as exc:
             self.add_error("choices", exc)
-        else:
-            if attribute and not data["choices"] and attribute.kind == kind:
-                data["choices"] = attribute.choices
         return data
 
 

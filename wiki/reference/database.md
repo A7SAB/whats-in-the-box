@@ -42,7 +42,6 @@ erDiagram
   ATTRIBUTE {
     string label "Color"
     string kind
-    json choices
   }
   ITEM {
     int number "1, or empty when counted"
@@ -115,8 +114,8 @@ There is no column for a total. The application adds up the stock records each t
 | `inventory_category` | name, icon, colour, tracking, what is asked for, is_archived | The name is unique, without looking at capitals |
 | `inventory_categoryfield` | category, label, kind, required, warn_days | The label is unique within its category |
 | `inventory_product` | category, name, manufacturer, model_number, part_number, unit, description, image, usual_location, low_stock_at, next_number, version. The settings: tracking, comes_back, alert_on, alert_scope, alert_place, conditions, batches, expiry_days, check_days, locks, template | Category, name, brand, numbers and unit together are unique. A category that is used can't be deleted |
-| `inventory_attribute` | label, kind, choices | The label is unique, without looking at capitals |
-| `inventory_productattribute` | product, attribute, level, value, required, warn_days, is_off | Each attribute once for a model. `level` is item, version or piece |
+| `inventory_attribute` | label, kind | The label is unique, without looking at capitals |
+| `inventory_productattribute` | product, attribute, level, value, choices, required, warn_days, is_off | Each attribute once for a model, with choices of its own. `level` is item, version or piece |
 | `inventory_variant` | product, name, values, low_stock_at, alert_on, is_archived | The name is unique within its model |
 | `inventory_template` | name, category, details, setup, image, is_archived | The name is unique within its category. A category that is used can't be deleted |
 | `inventory_item` | product, number, variant, condition, batch, expires, checked_at, serial_number, description, notes, extra, owner, owner_name, code, is_archived, version | The number is unique within its model |

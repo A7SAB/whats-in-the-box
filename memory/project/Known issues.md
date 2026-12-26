@@ -32,7 +32,7 @@ What was solved is in [History](../history/History.md).
 - The page “Edit” of an item shows at most 60 lines, and the catalogue 12 for each item. The rest is on their own pages.
 - Some pictures of the manual show the pages from before “Add item” was made simpler: the catalogue, the settings and the versions of the filament. The pictures of the packs and the template form are also from before the page “Categories and templates”.
 - A typed list under Packs can't be edited, only added to. To take a line out, remove the pack and type it again.
-- There is no page to tidy the shared list of attributes and their choices.
+- There is no page to tidy the shared list of names of attributes.
 - A number to warn at on a version does nothing while the alert of the model counts everything together, and the page doesn't say so.
 - A date attribute that makes versions gives no warning.
 - Without JavaScript, adding a row in the settings loses a chosen picture, and deleting a template doesn't ask first.
