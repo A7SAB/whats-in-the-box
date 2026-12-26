@@ -33,7 +33,7 @@ This needs the permission “Add items”, so View Only accounts can't do it.
 
 - They don't count as stock. The total of a model doesn't include them.
 - Only you, or an inventory manager, can take, change, move or delete them. A colleague who tries sees ““ThinkPad T14 #3” belongs to Tom Becker, so only they or an inventory manager can do this.”
-- Everybody who is signed in can see whose they are. That is their purpose.
+- Everybody who is signed in can see whose they are. That is their purpose. Inventory managers and administrators also have [a list of all of them](../inventory/who-has-what.md#see-what-belongs-to-people).
 - Somebody who scans the label without an account doesn't see an owner on the page.
 
 > [!NOTE]

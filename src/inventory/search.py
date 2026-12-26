@@ -25,7 +25,8 @@ from .models import Attribute, Item, Loan, Need, Product, ProductAttribute, Stoc
 from .places import natural
 
 MODEL_TEXT = ["name", "manufacturer", "model_number", "part_number", "description", "attribute_text", "category__name"]
-ITEM_TEXT = ["serial_number", "extra_text", "variant__name", "notes", "owner_name"]
+ITEM_TEXT = ["serial_number", "extra_text", "variant__name", "notes",
+             "owner_name", "owner__full_name", "owner__username"]  # the name it was registered under can be an old one
 CANT_USE = ":stops"  # the filter for every condition label that stops people from taking
 # With one of these, only what is really there can match.
 PIECE_FILTERS = ("group", "location", "room", "serial", "condition", "attribute", "archived")

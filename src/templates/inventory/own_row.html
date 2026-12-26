@@ -1,0 +1,2 @@
+<li><span class="piece-main"><a class="item-name" href="{% url 'item' item.pk %}" dir="auto">{{ item }}</a>{% state item %}{% if item.serial_number %}<span class="quiet">S/N {{ item.serial_number }}</span>{% endif %}</span>
+<span class="piece-where">{% include "inventory/where.html" %}{% if caps|can:"labels.print" %} <a class="nowrap" href="{% url 'labels' %}?item={{ item.pk }}&amp;owner=1">Print a label</a>{% endif %}</span></li>

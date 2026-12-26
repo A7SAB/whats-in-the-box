@@ -9,7 +9,7 @@ tags: [code/test]
 
 Taking things, giving them to people, what belongs to a person, and who may see the names.
 
-File: `src/tests/test_who_has_what.py`, 445 lines.
+File: `src/tests/test_who_has_what.py`, 479 lines.
 
 ## WhoHasWhat
 
@@ -64,6 +64,9 @@ File: `src/tests/test_who_has_what.py`, 445 lines.
 
 
 - registering your own
+- managers find what belongs to others
+- found by a new name
+- a model with only personal things is not missing
 - nobody claims what is registered
 - only the owner and managers touch it
 - a counted thing of somebody is followed too

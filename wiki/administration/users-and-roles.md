@@ -86,7 +86,7 @@ Open the person's page under **Users**, and look under **Sign-in**:
 
 ## Somebody leaves
 
-1. Open their page. It says how much they still have to put back, and how many personal things are under their name.
+1. Open their page. It says how much they still have to put back, and how many personal things are under their name. **Show them** lists those.
 2. Get everything back. Put it back in the inventory, or hand it to somebody else.
 3. For personal things that they take along, archive them, or change the owner if the thing stays.
 4. Select **Deactivate account**.

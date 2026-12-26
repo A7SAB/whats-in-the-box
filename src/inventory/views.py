@@ -257,6 +257,7 @@ def model_detail(request, pk):
         "places": any(q.quantity for i in current for q in i.stock.all()),
         "lent": sum(loan.quantity for i in current if not i.is_personal for loan in i.open_loans if not loan.for_good),
         "personal": sum(1 for i in current if i.is_personal),
+        "only_personal": bool(current) and all(i.is_personal for i in current),
         "without_serial": sum(1 for i in current if i.is_piece and not i.serial_number),
         "label_ids": ",".join(str(i.pk) for i in current[:MAX_TICKED]),
         "history": _history(request, "product", [product.pk])})
@@ -270,7 +271,8 @@ def _by_version(product, items, alerts):
     versions = [v for v in product.variants.all() if not v.is_archived or v.pk in held]
     return [{"version": version, "facts": facts_of(product, version),
              "items": held.get(version and version.pk, []), "alert": alerts.get(version),
-             "total": sum(i.total for i in held.get(version and version.pk, []) if not i.is_personal)}
+             "total": sum(i.total for i in held.get(version and version.pk, []) if not i.is_personal),
+             "is_stock": not all(i.is_personal for i in held.get(version and version.pk, []))}
             for version in [*versions, None] if version or held.get(None)]
 
 
@@ -734,6 +736,7 @@ def loans(request):
     return render(request, "inventory/loans.html", {
         "loans": Loan.objects.in_use().with_people(), "nav": "loans", "names": request.actor.can("holders.view"),
         "may_return": may_take(request.actor), "given_count": Loan.objects.given().count(),
+        "personal_count": _personal().count() if may_see_all_personal(request.actor) else 0,
         "returned": ended[:15] if request.actor.can("holders.view") else []})
 
 
@@ -752,10 +755,35 @@ def my_items(request):
     return render(request, "inventory/mine.html", {
         "taken": Loan.objects.in_use().filter(holder=me).with_people(),
         "handed": Loan.objects.in_use().filter(lent_by=me).exclude(holder=me).with_people(),
-        "owned": me.owned_items.active().with_product().with_totals().prefetch_related(
-            "stock__location", "groups", Prefetch("loans", Loan.objects.open().select_related("holder"),
-                                                  to_attr="open_loans")).order_by("product__name", "number", "pk"),
-        "may_return": may_take(request.actor), "nav": "mine"})
+        "owned": _with_places(me.owned_items.active()), "may_return": may_take(request.actor), "nav": "mine",
+        "everybodys": _personal().count() if may_see_all_personal(request.actor) else 0})
+
+
+def may_see_all_personal(actor):
+    return actor.can("holders.view") or actor.can("holders.manage")
+
+
+def _personal():
+    return Item.objects.active().exclude(owner_name="")
+
+
+def _with_places(items):
+    return items.with_product().with_totals().prefetch_related(
+        "stock__location", "groups", Prefetch("loans", Loan.objects.open().select_related("holder"),
+                                              to_attr="open_loans")).order_by("product__name", "number", "pk")
+
+
+@needs("holders.view", "holders.manage")
+@require_safe
+def personal_things(request):
+    """What belongs to people, person by person. Also what they gave away: it is still theirs."""
+    people = {}
+    for item in _with_places(_personal()):
+        # Somebody without an account is only a name, which can be typed in more than one way.
+        people.setdefault(item.owner_id or item.owner_name.casefold(), []).append(item)
+    return render(request, "inventory/personal.html", {
+        "people": sorted(people.values(), key=lambda items: items[0].owned_by.casefold()),
+        "count": sum(map(len, people.values())), "nav": "mine"})
 
 
 @require_safe

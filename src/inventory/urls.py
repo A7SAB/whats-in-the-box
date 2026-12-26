@@ -23,6 +23,7 @@ urlpatterns = [
     path("loans/<int:pk>/close/", views.loan_close, name="loan_close"),
     path("given/", views.given, name="given"),
     path("mine/", views.my_items, name="my_items"),
+    path("mine/everybody/", views.personal_things, name="personal_things"),
     path("items/<int:pk>/take/", views.item_take, name="item_take"),
     path("items/<int:pk>/take-over/", views.item_take_over, name="item_take_over"),
     path("categories/<int:pk>/picture/", views.category_image, name="category_image"),

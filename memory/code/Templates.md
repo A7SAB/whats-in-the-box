@@ -54,7 +54,7 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `inventory/loan_buttons.html` |  |  |  |
 | `inventory/loan_row.html` |  | `inventory/loan_buttons.html`, `partials/tag.html` |  |
 | `inventory/loans.html` | `base.html` | `inventory/loan_row.html` | [inventory.views](inventory.views.md) |
-| `inventory/mine.html` | `base.html` | `inventory/loan_row.html`, `inventory/where.html` | [inventory.views](inventory.views.md) |
+| `inventory/mine.html` | `base.html` | `inventory/loan_row.html`, `inventory/own_row.html` | [inventory.views](inventory.views.md) |
 | `inventory/model.html` | `base.html` | `inventory/item_alert.html`, `inventory/item_condition.html`, `inventory/kind_facts.html`, `inventory/model_facts.html`, `inventory/model_links.html`, `inventory/piece_facts.html`, `inventory/where.html`, `manage/events.html` | [inventory.views](inventory.views.md) |
 | `inventory/model_combine.html` | `base.html` |  | [inventory.views](inventory.views.md) |
 | `inventory/model_delete.html` | `base.html` |  | [inventory.views](inventory.views.md) |
@@ -65,8 +65,10 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `inventory/model_setup.html` | `base.html` | `inventory/setup_fields.html` | [inventory.template_views](inventory.template_views.md) |
 | `inventory/model_version.html` | `base.html` | `partials/form_errors.html` | [inventory.views](inventory.views.md) |
 | `inventory/own_fields.html` |  |  |  |
+| `inventory/own_row.html` |  | `inventory/where.html` |  |
 | `inventory/owner_fields.html` |  |  |  |
 | `inventory/pass.html` | `base.html` | `inventory/take_fields.html`, `partials/form_errors.html` | [inventory.views](inventory.views.md) |
+| `inventory/personal.html` | `base.html` | `inventory/own_row.html` | [inventory.views](inventory.views.md) |
 | `inventory/piece_facts.html` |  |  |  |
 | `inventory/return.html` | `base.html` | `partials/form_errors.html`, `partials/place_names.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
 | `inventory/setup_attribute.html` |  | `inventory/setup_tools.html` |  |

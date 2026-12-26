@@ -10,6 +10,7 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 
 | Date | What | Kind | Version | In short |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | [Everybody's personal things have a page](2026-12-26%20Everybody%27s%20personal%20things%20have%20a%20page.md) | Solved | next | Administrators and managers have a page with everybody's personal things, person by person. |
 | 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |
 | 2026-12-25 | [The manual explains modular models](2026-12-25%20The%20manual%20explains%20modular%20models.md) | Changed | next | The manual describes versions, attributes, condition labels, templates, “Needs attention” and pack format 2, and says that it is for version 1.7. |
 | 2026-12-25 | [The audit log has sections](2026-12-25%20The%20audit%20log%20has%20sections.md) | Changed | next | The audit log is divided into five sections, with a heading for each day and a filter for one person. |

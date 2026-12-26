@@ -24,6 +24,14 @@ Select **In use** at the top. With the permission, the page is called “Who has
 - **5** It went on to somebody else.
 - **6** End it, because it is lost or broken.
 
+## See what belongs to people
+
+**My items** only lists your own things. For those of everybody, select **Everybody's personal things** there, or **Personal things** under **In use**. You need one of the two permissions above.
+
+**What you see:** each person with the things that belong to them, where those are, and who has them now. People without an account are in the list too. What was archived isn't.
+
+The page of a user, under **Administration**, says how many things are registered under their name. **Show them** leads to the same list. To change whose something is, see [Change the owner of something](#change-the-owner-of-something).
+
 ## Get things back
 
 The dashboard has a list **Time to ask for these back**. A thing is in it:

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Personal things{% endblock %}
+{% block content %}<nav class="crumbs" aria-label="Where this page belongs"><a href="{% url 'my_items' %}">My items</a></nav>
+<h1>Personal things</h1>
+<p>What belongs to people, and not to the company. It doesn't count as stock.{% if caps|can:"holders.manage" and caps|can:"items.edit" %} To change whose something is, open it and select Edit.{% endif %}</p>
+{% for items in people %}{% with first=items.0 %}<section{% if first.owner_id %} id="person-{{ first.owner_id }}"{% endif %}><div class="section-head"><h2><span dir="auto">{{ first.owned_by }}</span></h2><span class="quiet">{{ items|length|commas }} thing{{ items|length|pluralize }}{% if not first.owner_id %}, no account{% elif not first.owner.is_active %}, account deactivated{% endif %}</span></div>
+<ul class="pieces">{% for item in items %}{% include "inventory/own_row.html" %}{% endfor %}</ul></section>{% endwith %}
+{% empty %}<div class="empty"><h2>Nobody registered anything of their own</h2><p>Something is personal when “Owned by” isn't the company. People choose that when they add it.</p></div>{% endfor %}{% endblock %}

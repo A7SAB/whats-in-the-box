@@ -338,6 +338,40 @@ class Owned(WhoHasWhat):
         services.delete_item(self.me, item)
         self.assertFalse(Item.objects.exists())
 
+    def test_managers_find_what_belongs_to_others(self):
+        self.mine()
+        services.create_item(CLI, name="Drill", category=self.category, stock=[(self.shelf, 1)], owner_name="Khalid")
+        kept = self.make_item("Company switch", quantity=1)
+        taken = self.mine("My tablet")
+        services.take(self.me, taken, self.shelf, 1, holder=self.standard)
+        for user in (self.manager, self.admin):
+            client = self.sign_in(user, self.client_class())
+            self.assertContains(client.get("/mine/"), "Everybody's personal things (3)")
+            self.assertContains(client.get("/loans/"), "Personal things (3)")
+            page = client.get("/mine/everybody/")
+            for word in ("My laptop", "My tablet", "In use", "Drill", "Khalid", "no account", self.standard.display_name):
+                self.assertContains(page, word)
+            self.assertNotContains(page, kept.name)
+        self.assertContains(client.get(f"/manage/users/{self.standard.pk}/"), f"/mine/everybody/#person-{self.standard.pk}")
+        for user in (self.standard, self.viewer):
+            client = self.sign_in(user, self.client_class())
+            self.assertEqual(client.get("/mine/everybody/").status_code, 403)
+            for address in ("/mine/", "/loans/"):
+                self.assertNotContains(client.get(address), "/mine/everybody/")
+
+    def test_found_by_a_new_name(self):
+        item = self.mine()
+        accounts.update_user(CLI, self.standard, full_name="Sara Lund")
+        self.assertEqual([i.pk for i in find_items(text="lund")], [item.pk])
+
+    def test_a_model_with_only_personal_things_is_not_missing(self):
+        item = self.mine()
+        self.sign_in(self.standard)
+        page = self.client.get(f"/models/{item.product_id}/")
+        self.assertNotContains(page, item.product.none_text, html=True)
+        self.assertNotIn("big-count", page.content.decode())
+        self.assertContains(page, "1 of these is personal")
+
     def test_nobody_claims_what_is_registered(self):
         item = self.make_item()
         with self.assertRaises(PermissionDenied):
