@@ -9,7 +9,7 @@ tags: [code/test]
 
 Administration in the browser, start to finish.
 
-File: `src/tests/test_admin_pages.py`, 128 lines.
+File: `src/tests/test_admin_pages.py`, 129 lines.
 
 ## AdministrationPages
 

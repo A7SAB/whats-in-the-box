@@ -836,13 +836,22 @@ def _adjust(actor, item, location, delta, note, action):
 
 @transaction.atomic
 def move_stock(actor, item, source, target, quantity, note=""):
+    return _move_stock(actor, item, source, target, quantity, note)
+
+
+def _move_stock(actor, item, source, target, quantity, note="", *, archived_too=False, leave=False):
+    """Returns how many were at the target before.
+
+    `archived_too` is for emptying a place, because an archived item can't be left behind in one that goes.
+    `leave` puts back a label that was at both places, without taking it from the first.
+    """
     actor.require("stock.update")
     if source.pk == target.pk:
         raise ValidationError("Choose two different locations.")
     if _quantity(quantity) == 0:
         raise ValidationError("Enter how many to move.")
     item = _lock(item)
-    if item.is_archived:
+    if item.is_archived and not archived_too:
         raise ValidationError("This item is archived. Restore it before moving its stock.")
     _check_owner(actor, item)
     before = _stock_of(item)
@@ -850,9 +859,11 @@ def move_stock(actor, item, source, target, quantity, note=""):
     if quantity > here:
         raise ValidationError(f"There are only {here} at {source}, so you can't move {quantity}.")
     after = 1 if item.product.by_label and not item.is_piece else _quantity(there + quantity)
-    _write_stock(item, [(source, here - quantity), (target, after)])
+    left = here if leave else here - quantity
+    _write_stock(item, [(source, left), (target, after)])
     _touch(actor, item)
-    record(actor, "item.moved", item, {str(source): [here, here - quantity], str(target): [there, after]}, note=note)
+    record(actor, "item.moved", item, {str(source): [here, left], str(target): [there, after]}, note=note)
+    return there
 
 
 @transaction.atomic
@@ -1458,6 +1469,24 @@ def _rename_inside(before, place):
         raise ValidationError("There is already a place with this name that has the same things in it.") from exc
 
 
+def places_inside(place):
+    """What is in a room, cabinet or shelf, archived places too. They only have its name in common."""
+    if place.cabinet:
+        return Location.objects.none()  # the lowest level
+    if place.spot:
+        return Location.objects.filter(room=place.room, cabinet=place.spot)
+    return Location.objects.filter(room=place.room).exclude(pk=place.pk)
+
+
+def _nothing_inside(obj, places):
+    """A place can't go while others are in it: they would keep the name of something that is gone."""
+    names = [p.within_room or p.room for p in places[:4]]
+    if names:
+        more = " and more" if len(names) > 3 else ""
+        raise ValidationError(f"“{obj}” still has other places in it: {'; '.join(names[:3])}{more}. "
+                              "Choose those too, or move them first.")
+
+
 def _in_use(obj):
     if isinstance(obj, Category):
         return Item.objects.active().filter(product__category=obj).exists()
@@ -1475,6 +1504,8 @@ def set_entry_archived(actor, obj, archived):
         return obj
     if archived and _in_use(obj):
         raise ValidationError(f"“{obj}” still has items in it. Move or archive them first.")
+    if archived and isinstance(obj, Location):
+        _nothing_inside(obj, places_inside(obj).active())
     obj.is_archived = archived
     obj.save(update_fields=["is_archived"])
     record(actor, f"{label}.archived" if archived else f"{label}.restored", obj)
@@ -1485,6 +1516,8 @@ def set_entry_archived(actor, obj, archived):
 def delete_entry(actor, obj):
     capability, label, fields = KINDS[type(obj)]
     actor.require(capability)
+    if isinstance(obj, Location):
+        _nothing_inside(obj, places_inside(obj))
     gone = {k: [v, None] for k, v in snapshot(obj, fields).items()}
     if isinstance(obj, Group):
         gone["items"] = [obj.items.count(), None]  # they stay; only the group goes

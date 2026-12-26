@@ -29,7 +29,7 @@ class AdministrationPages(AppTestCase):
                      "/labels/?all=1", "/loans/", "/manage/groups/",
                      f"/models/{self.item.product_id}/edit/", f"/models/{self.item.product_id}/delete/",
                      f"/models/{self.item.product_id}/serials/",
-                     "/manage/locations/add-boxes/", "/manage/audit/", "/manage/backups/",
+                     f"/manage/locations/{self.box.pk}/items/", "/manage/audit/", "/manage/backups/",
                      "/manage/settings/", *(f"/b/{self.box.pk}{a}" for a in ("", "/put", "/take", "/check"))):
             self.assertEqual(self.client.get(path).status_code, 200, path)
         self.assertRedirects(self.client.get("/manage/"), "/manage/users/")
@@ -69,8 +69,9 @@ class AdministrationPages(AppTestCase):
         self.client.post("/manage/groups/new/", {"name": "Core"})
         group = Group.objects.get(name="Core")
         self.client.post(f"/manage/groups/{group.pk}/", {"name": "Core switches", "description": "For the backbone"})
-        self.client.post("/manage/locations/new/", {"kind": "drawer", "room": "Desk", "spot": ""})
-        drawer = Location.objects.get(room="Desk")
+        self.client.post("/manage/locations/new/", {
+            "kind": "drawer", "count": "1", "to": "new", "new_room": "Desk"})
+        drawer = Location.objects.get(room="Desk", kind="drawer")
         self.assertEqual(drawer.spot, f"Drawer {drawer.pk}")
         for action, gone in (("archive", False), ("restore", False), ("delete", True)):
             self.client.post(f"/manage/location/{drawer.pk}/action/", {"action": action})

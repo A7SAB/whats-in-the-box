@@ -66,11 +66,13 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 - [inventory.adding](inventory.adding.md): The page “Add item”. First somebody says what it is: something from the list, or something new. Then the page asks only for what is always asked about that, where it is and how many. Everything else is folded away.
 - [inventory.alerts](inventory.alerts.md): What runs low, and what else needs attention. Nothing here changes anything.
 - [inventory.always_asked](inventory.always_asked.md): Attributes that make versions had to be filled in for every version. Now that is a choice, so the ones that are here already say so. For the migration, and for a backup that was made before it.
+- [inventory.arranging](inventory.arranging.md): Places, several at once: add, move, archive, restore, delete, and take the last step back.
 - [inventory.attention](inventory.attention.md): The page “Needs attention”: what runs low, ran out, expires, can't be used or wasn't checked. It changes nothing.
 - [inventory.csv_io](inventory.csv_io.md): CSV import and export.
 - [inventory.editing](inventory.editing.md): The page “Edit” of an item: its name, which details are asked, and what there is of it, all in one place.
 - [inventory.forms](inventory.forms.md): no description in the file
 - [inventory.icons](inventory.icons.md): Lucide icons, all of them in static/icons.svg.
+- [inventory.location_views](inventory.location_views.md): The page Locations: the list, one place with its items, adding, and what to do with everything that is ticked.
 - [inventory.models](inventory.models.md): no description in the file
 - [inventory.pack_views](inventory.pack_views.md): Pages for packs: ready-made lists and logos that people can add, take over and share.
 - [inventory.packs](inventory.packs.md): Packs: logos for categories, and ready-made lists of categories, groups, templates, models and places.
@@ -120,6 +122,7 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 - [tests.test_documents](tests.test_documents.md)
 - [tests.test_inventory](tests.test_inventory.md)
 - [tests.test_labels_in_public](tests.test_labels_in_public.md)
+- [tests.test_locations_together](tests.test_locations_together.md)
 - [tests.test_models_and_loans](tests.test_models_and_loans.md)
 - [tests.test_packs](tests.test_packs.md)
 - [tests.test_places_and_address](tests.test_places_and_address.md)

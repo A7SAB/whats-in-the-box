@@ -46,7 +46,7 @@ There are four kinds of pages, because there are four different reasons to open 
 | Tom Becker | View Only | Looks things up |
 | Maya Lind | No account | Borrows a laptop now and then |
 
-**Words in bold** are words that you see on the screen, such as **Take** or **Save location**.
+**Words in bold** are words that you see on the screen, such as **Take** or **Add places**.
 
 **Three kinds of notices** stand out from the text. The colour tells you how careful to be:
 

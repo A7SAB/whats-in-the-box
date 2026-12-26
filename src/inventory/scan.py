@@ -7,17 +7,15 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_POST, require_safe
 
 from core.models import SiteSettings
-from core.web import apply_errors, attempt, needs
+from core.web import apply_errors, attempt
 
 from . import services
-from .forms import NumberedForm, TakeForm
+from .forms import TakeForm
 from .models import Category, Item, Loan, Location, Product, ProductAttribute, Stock
-from .places import place_names
 from .search import find_items, find_models, sort_items, sort_models
 from .services import MAX_QUANTITY
 from .views import _number, taken_text
@@ -265,20 +263,3 @@ def place_check(request, number):
     messages.success(request, f"Checked. {changed} count{'s' if changed != 1 else ''} corrected." if changed
                      else "Checked. Everything was right.")
     return redirect("place", number)
-
-
-# --- Labels -----------------------------------------------------------------
-
-@needs("locations.manage")
-def add_numbered(request):
-    form = NumberedForm(request.POST or None, initial={
-        name: request.GET.get(name, "")[:80] for name in ("room", "cabinet")} | {"count": 10})
-    if request.method == "POST" and form.is_valid():
-        try:
-            made = services.add_numbered(request.actor, **form.cleaned_data)
-        except ValidationError as exc:
-            apply_errors(form, exc)
-        else:
-            messages.success(request, f"Added {len(made)}. Print these labels and stick them on.")
-            return redirect(f"{reverse('labels')}?{'&'.join(f'n={s.pk}' for s in made)}")
-    return render(request, "scan/add_numbered.html", {"form": form, "section": "locations", **place_names()})

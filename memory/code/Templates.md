@@ -93,8 +93,15 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `manage/events.html` |  | `manage/deltas.html` |  |
 | `manage/group_form.html` | `manage/base.html` | `partials/form_errors.html` | [inventory.views](inventory.views.md) |
 | `manage/groups.html` | `manage/base.html` | `manage/entry_buttons.html` | [inventory.views](inventory.views.md) |
-| `manage/location_form.html` | `manage/base.html` | `partials/form_errors.html`, `partials/place_names.html` | [inventory.views](inventory.views.md) |
-| `manage/locations.html` | `manage/base.html` | `manage/entry_buttons.html`, `partials/tag.html` | [inventory.views](inventory.views.md) |
+| `manage/location_edit.html` | `manage/base.html` | `manage/location_problem.html` | [inventory.location_views](inventory.location_views.md) |
+| `manage/location_gone.html` | `manage/base.html` | `manage/location_problem.html`, `partials/where.html` |  |
+| `manage/location_items.html` | `manage/base.html` | `partials/just_done.html` | [inventory.location_views](inventory.location_views.md) |
+| `manage/location_items_move.html` | `manage/base.html` | `manage/location_problem.html`, `partials/where.html` | [inventory.location_views](inventory.location_views.md) |
+| `manage/location_move.html` | `manage/base.html` | `manage/location_problem.html`, `partials/where.html` |  |
+| `manage/location_new.html` | `manage/base.html` | `manage/location_problem.html`, `partials/where.html` | [inventory.location_views](inventory.location_views.md) |
+| `manage/location_problem.html` |  |  |  |
+| `manage/location_row.html` |  |  |  |
+| `manage/locations.html` | `manage/base.html` | `manage/location_row.html`, `partials/just_done.html` | [inventory.location_views](inventory.location_views.md) |
 | `manage/pack.html` | `manage/base.html` | `manage/pack_brands.html` | [inventory.pack_views](inventory.pack_views.md) |
 | `manage/pack_brands.html` |  |  |  |
 | `manage/pack_card.html` |  |  |  |
@@ -111,14 +118,15 @@ The pages, in `src/templates`. `pdf/` holds the layouts of printed documents.
 | `manage/users.html` | `manage/base.html` |  | [accounts.views](accounts.views.md) |
 | `partials/field.html` |  |  | [core.templatetags.ui](core.templatetags.ui.md) |
 | `partials/form_errors.html` |  |  |  |
+| `partials/just_done.html` |  |  |  |
 | `partials/messages.html` |  |  |  |
 | `partials/pages.html` |  |  |  |
 | `partials/place_names.html` |  |  |  |
 | `partials/tag.html` |  |  |  |
+| `partials/where.html` |  |  |  |
 | `pdf/labels.html` |  |  | [documents.services](documents.services.md) |
 | `pdf/report.html` |  |  | [documents.services](documents.services.md) |
 | `pdf/strips.html` |  |  | [documents.services](documents.services.md) |
-| `scan/add_numbered.html` | `manage/base.html` | `partials/form_errors.html`, `partials/place_names.html` | [inventory.scan](inventory.scan.md) |
 | `scan/label_row.html` |  | `inventory/item_labels.html` |  |
 | `scan/loan_row.html` |  |  |  |
 | `scan/matches.html` |  | `scan/label_row.html`, `scan/loan_row.html`, `scan/row.html` | [inventory.scan](inventory.scan.md) |

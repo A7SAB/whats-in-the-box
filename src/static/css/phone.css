@@ -128,3 +128,11 @@ input, select, textarea { font-size: max(1rem, 16px) !important; }
 .loan-buttons { column-gap: 1.25rem; }
 .loan-buttons .btn-link { padding-inline: 0; }
 .stock-row.only-places, .combine-list li { grid-template-columns: minmax(0, 1fr); }
+/* Places: what is known goes under the name. */
+.places li { grid-template-columns: auto minmax(0, 1fr) auto; padding: .35rem .2rem; }
+.places .in-1 { padding-left: 1.3rem; }
+.places .in-2 { padding-left: 2.6rem; }
+.places .edit { grid-column: 3; grid-row: 1; }
+.places .facts { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 .8rem; font-size: .925rem; }
+#together.has-picks .btn { flex: 1 1 40%; }
+#together.has-picks .btn-link { flex: 0 1 auto; }

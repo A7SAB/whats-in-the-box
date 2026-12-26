@@ -13,7 +13,7 @@ from accounts.models import Capability, Role, User
 from core import backups
 from core.actor import Actor
 from core.models import SiteSettings
-from inventory import services
+from inventory import arranging, services
 from inventory.models import Category, Item, Location
 
 from .helpers import CLI, PASSWORD, AppTestCase
@@ -29,7 +29,8 @@ RESTRICTED = {
     "item_new": "sm", "item_edit": "sm", "item_adjust": "sm", "item_move": "sm", "attachment_add": "sm",
     "attachment_delete": "sm", "export": "sm", "import": "sm", "import_template": "sm", "item_archive": "sm",
     "item_delete": "sm", "categories": "sm", "category_new": "sm", "category_edit": "sm", "group_new": "sm", "group_edit": "sm",
-    "locations": "sm", "location_new": "sm", "location_edit": "sm", "labels": "sm", "add_numbered": "sm", "entry_action": "sm",
+    "locations": "sm", "location_new": "sm", "location_edit": "sm", "labels": "sm", "entry_action": "sm",
+    "locations_together": "sm", "locations_undo": "sm", "location_items": "sm",
     "item_take": "sm", "item_take_over": "sm", "loan_return": "sm", "loan_pass": "sm", "loan_close": "m",
     "given": "m", "holders_report": "m", "groups": "sm", "bulk_groups": "sm", "item_split": "sm",
     "model_edit": "sm", "model_serials": "sm", "model_archive": "sm", "model_delete": "sm", "pick": "sm",
@@ -147,6 +148,14 @@ class ServicesCheckToo(AppTestCase):
             lambda: services.save_entry(actor, Location, room="X"),
             lambda: services.set_entry_archived(actor, self.box, True),
             lambda: services.delete_entry(actor, self.box),
+            lambda: arranging.add_places(actor, "place", name="New"),
+            lambda: arranging.change_place(actor, self.box, name="Changed"),
+            lambda: arranging.move_places(actor, [self.box], "new", "New"),
+            lambda: arranging.archive_places(actor, [self.box]),
+            lambda: arranging.restore_place(actor, self.box),
+            lambda: arranging.delete_places(actor, [self.box]),
+            lambda: arranging.move_items(actor, self.shelf, {item.pk: 1}, str(self.box.pk)),
+            lambda: arranging.undo(actor, {"added": [self.box.pk]}),
             lambda: accounts.create_user(actor, username="x", role=self.viewer.role, password=PASSWORD),
             lambda: accounts.set_active(actor, self.manager, False),
             lambda: backups.request_backup(actor),

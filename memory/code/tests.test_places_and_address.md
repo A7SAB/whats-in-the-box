@@ -9,7 +9,7 @@ tags: [code/test]
 
 No description in the file. 4 functions and classes.
 
-File: `src/tests/test_places_and_address.py`, 150 lines.
+File: `src/tests/test_places_and_address.py`, 151 lines.
 
 ## Levels
 

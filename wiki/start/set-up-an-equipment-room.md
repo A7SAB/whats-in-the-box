@@ -38,25 +38,24 @@ You work from large to small: first the room, then the cabinet, then the boxes.
 
 **The room**
 
-1. Open **Administration**, then **Locations**, and select **Add location**.
-2. Leave **What is it** on **Room or other place**.
-3. Type `Equipment room` under **Room**, and leave the other two fields empty.
-4. Select **Save location**.
+1. Open **Administration**, then **Locations**, and select **Add places**.
+2. Choose **Room**.
+3. Type `Equipment room` under **Name**, and select **Add**.
 
 **The cabinet**
 
-1. Select **Add location** again.
-2. Choose **Cabinet** under **What is it**.
-3. Type `Equipment room` under **Room**. The field suggests rooms that you already have. Use the suggestion, so that you don't create a second room by a typing mistake.
-4. Type `Cabinet A` under **Its own name**, and save.
+1. Select **Add to Equipment room** under the room.
+2. Choose **Cabinet**.
+3. Under **Where does it go?**, leave **Equipment room** chosen.
+4. Type `Cabinet A` under **Name**, and select **Add**.
 
 Do the same for `Cabinet B`.
 
 **The boxes**
 
-1. Select **Add location** and choose **Box**.
-2. Type `Equipment room` under **Room**, and `Cabinet A` under **Inside which cabinet, rack or shelf**.
-3. Type `Box A-01` under **Its own name**, and save.
+1. Select **Add places** and choose **Box**.
+2. Under **Where does it go?**, choose **Cabinet A**.
+3. Type `Box A-01` under **Name**. The gray box says what you will get, and where. Select **Add**.
 4. Repeat this for `Box A-02`, `Box A-03`, and for `Box B-01` in Cabinet B.
 
 The list of locations now looks like this. Every place got a number of its own (**3**).
@@ -64,7 +63,7 @@ The list of locations now looks like this. Every place got a number of its own (
 ![The Locations page with the equipment room, its two cabinets and their boxes. Each place has a number](../../docs/images/manual-locations.png)
 
 > [!NOTE]
-> Do the names of the boxes not matter to you? Then select **Add numbered places** (**1**). It creates up to 60 boxes at once, named after their numbers.
+> Do the names of the boxes not matter to you? Then type how many you want under **How many**, up to 60. They are named after their numbers.
 
 ## Step 3: Decide what to follow, and what to count
 
@@ -83,7 +82,7 @@ If you are unsure about something, ask yourself: do people bring it back? Then f
 ## Step 4: Print the labels
 
 1. Go back to **Locations** and tick the four boxes.
-2. Select **Labels for ticked** at the bottom.
+2. Select **Print labels** at the bottom.
 3. The page shows a real preview on A4. The standard size suits a box, so you can leave it.
 4. Read the first sentence on the page. It shows the address that is inside the codes. It must be the one from step 1.
 5. Select **Open to print**. In the print window, choose **A4** and **100%**, or **Actual size**.

@@ -49,7 +49,7 @@ An account with at least one permission from **Administration** has *administrat
 | Print labels | `labels.print` | **Label**, **Labels** |
 | Manage categories and groups | `catalogue.manage` | The pages Categories, Groups and Packs, and making attributes that don't exist yet |
 | Manage templates, and change what they lock | `templates.manage` | The templates on the page Categories and templates, and changing locked parts in the settings of a model. Using a template needs only “Add items” |
-| Manage locations | `locations.manage` | The page Locations, **Add numbered places**, adding a place while adding an item |
+| Manage locations | `locations.manage` | The page Locations: adding, moving, archiving and deleting places. Also adding a place while adding an item |
 | See who has what, and what was given out | `holders.view` | Names and reasons, **Given out**, the report on who has what |
 | Change owners, manage personal items, and close taken-out entries | `holders.manage` | **Owned by** on existing things, personal things of others, **Close** |
 | View the audit log | `audit.view` | The audit log, and **History** on the pages of items and models |

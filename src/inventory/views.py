@@ -18,7 +18,7 @@ from audit.models import AuditEvent
 from core.models import SiteSettings
 from core.web import apply_errors, attempt, needs, paginate
 
-from . import csv_io, services, setups
+from . import arranging, csv_io, services, setups
 from .alerts import find_alerts
 from .forms import (
     AdjustForm,
@@ -27,7 +27,6 @@ from .forms import (
     EditForm,
     GroupForm,
     ImportForm,
-    LocationForm,
     MoveForm,
     ReturnForm,
     SaveFilterForm,
@@ -980,24 +979,6 @@ def group_form(request, pk=None):
     return _entry_form(request, Group, GroupForm, pk, "manage/group_form.html", "groups")
 
 
-@needs("locations.manage")
-@require_safe
-def locations(request):
-    places = list(Location.objects.prefetch_related("stock"))
-    for place in places:
-        place.records = sum(1 for s in place.stock.all() if s.quantity)
-    return render(request, "manage/locations.html", {"section": "locations", "rooms": by_room(places)})
-
-
-@needs("locations.manage")
-def location_form(request, pk=None):
-    start = {name: request.GET.get(name, "")[:80] for name in ("room", "cabinet")}
-    if start["room"]:
-        start["kind"] = Location.Kind.BOX if start["cabinet"] else Location.Kind.SHELF
-    return _entry_form(request, Location, LocationForm, pk, "manage/location_form.html", "locations",
-                       place_names(), initial=start if not pk else None)
-
-
 ENTRY_KINDS = {"category": (Category, "categories"), "group": (Group, "groups"),
                "location": (Location, "locations")}
 
@@ -1011,7 +992,9 @@ def entry_action(request, kind, pk):
     request.actor.require(services.KINDS[model][0])
     entry = get_object_or_404(model, pk=pk)
     action = request.POST.get("action")
-    if action == "delete":
+    if action == "restore" and model is Location:
+        attempt(request, arranging.restore_place, request.actor, entry, success=f"Restored {entry}.")
+    elif action == "delete":
         attempt(request, services.delete_entry, request.actor, entry, success=f"Deleted {entry}.")
     elif action in {"archive", "restore"}:
         attempt(request, services.set_entry_archived, request.actor, entry, action == "archive",

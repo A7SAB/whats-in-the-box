@@ -428,7 +428,6 @@ details > summary { cursor: pointer; }
 .cell-pick { width: 2.75rem; padding-right: 0 !important; }
 .cell-pick label { display: grid; place-items: center; min-height: 2.5rem; }
 .cell-pick input { margin: 0; }
-.tick-place { display: flex; align-items: center; gap: .75rem; }
 .pickbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--beam); padding: .65rem .9rem; margin-top: 1rem; }
 .pick-count { flex: 1 1 8rem; font-weight: 600; }
 .asked { flex: 1 0 100%; margin: 0 0 .75rem; padding: .65rem .9rem; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); font-weight: 600; max-width: none; }
@@ -582,8 +581,6 @@ a.group-chip:hover { border-color: var(--accent); color: var(--accent); }
 .pick-logo > span:not(.visually-hidden) { place-items: center; border-radius: var(--radius); }
 .icon-set { margin-bottom: .2rem; }
 
-/* A cabinet or shelf within a room. */
-.cabinet { font-size: 1.05rem; margin: 1.1rem 0 .3rem; overflow-wrap: anywhere; }
 
 /* Who has what. The word says it; the colour only helps to find it. */
 .state { display: inline-block; padding: .05rem .5rem; border-radius: 1rem; background: var(--sunken); color: var(--ink); font: 600 .875rem/1.5 var(--font-text); overflow-wrap: anywhere; }
@@ -659,3 +656,54 @@ label.form-check input { flex: none; float: none; margin: .25em 0 0; }
 .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 1rem; }
 .cells .field:has(select[name*="-place"]) { grid-column: span 2; }
 .line-link { font-size: .925rem; margin-bottom: .4rem; }
+
+/* Places: one line each, indented under what they are in. */
+.places { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.places li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(2.75rem, auto) minmax(5rem, auto) minmax(2.5rem, auto); gap: 0 1rem; align-items: center; min-height: 3.1rem; padding: calc(var(--row) - .5rem) .6rem; border-bottom: 1px solid var(--line); }
+.places li:has([data-tick]:checked) { background: var(--label); color: var(--label-ink); }
+.places li:has([data-tick]:checked) :is(.quiet, .link-button, a) { color: inherit; }
+.places .in-1 { padding-left: 2.4rem; }
+.places .in-2 { padding-left: 4.8rem; }
+.places .in-0 .open { font: 700 1.2rem/1.3 var(--font-label); }
+.places .facts { display: contents; }
+.box-tick { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; margin: 0 -.8rem; cursor: pointer; }
+.box-tick input { margin: 0; width: 1.3rem; height: 1.3rem; }
+span.box-tick { cursor: default; }
+.open { display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 2.5rem; color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.open > span { min-width: 0; }
+.open .icon { opacity: .75; }
+a.open:hover { color: inherit; text-decoration: underline; }
+.num-col { text-align: right; font-variant-numeric: tabular-nums; }
+.things li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.things li > :first-child:not(.box-tick) { grid-column: 1 / 3; }
+.notice-done { flex-wrap: wrap; align-items: center; }
+.notice-done > span { flex: 1 1 12rem; }
+.notice-done .icon { margin: 0; }
+.notice-done form { margin: 0; }
+.notice-done .link-button { color: inherit; }
+
+/* Where to put it: a list of places to choose one from. */
+.where-find { margin-bottom: .5rem; }
+.dests { border: 1px solid var(--line); border-radius: var(--radius); max-height: 18rem; overflow: auto; margin-bottom: .9rem; }
+.dests label { display: flex; gap: .7rem; align-items: center; min-height: 2.75rem; padding: .3rem .9rem; margin: 0; cursor: pointer; }
+.dests label[hidden] { display: none; }
+.dests label + label { border-top: 1px solid var(--line); }
+.dests .in-1 { padding-left: 2.4rem; }
+.dests .in-2 { padding-left: 3.9rem; }
+.dests label > span { min-width: 0; overflow-wrap: anywhere; }
+.dests input { margin: 0; }
+.dests label:has(:checked) { background: var(--label); color: var(--label-ink); font-weight: 600; }
+.dests label:has(:disabled) { color: var(--muted); cursor: default; }
+.dests .end { margin-left: auto; font-size: .9rem; font-weight: 400; text-align: right; }
+.where:has([data-new-room]:not(:checked)) .new-room { display: none; }
+.outcome { background: var(--sunken); border-radius: var(--radius); padding: .75rem .9rem; max-width: none; overflow-wrap: anywhere; }
+.field input.how-many, .how-many { width: 6rem !important; text-align: center; display: inline-block; }
+.amount { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.amount label { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+
+/* A question about places, as a page or on top of the list. */
+.ask h1 { font-size: 1.45rem; overflow-wrap: anywhere; }
+.ask .actions { margin-top: 1.1rem; }
+.also { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; border-top: 1px solid var(--line); margin-top: 1.1rem; padding-top: .6rem; }
+.ask-dialog { width: min(36rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-top: 3px solid var(--beam); border-radius: var(--radius); padding: 1.25rem; }
+.ask-dialog::backdrop { background: rgb(0 0 0 / .55); }

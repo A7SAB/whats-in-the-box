@@ -82,7 +82,9 @@ This works for things with [condition labels](../concepts/versions-and-condition
 > [!WARNING]
 > That faster way is for pieces only. For counted things, **Put** adds to the total. If you put 5 cables in the new box this way, the inventory believes that you own 5 more.
 
-**A whole box.** Don't move the contents. [Edit the box](locations.md#move-a-box-to-another-cabinet), and change its cabinet. Everything in it comes along.
+**A whole box.** Don't move the contents. [Move the box](locations.md#move-a-box-to-another-cabinet) to its new cabinet. Everything in it comes along.
+
+**Several things from one place.** Open the place on the page Locations, and [move what you tick](locations.md#move-the-items-in-a-place).
 
 ## Be warned when something runs low
 

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import adding, attention, editing, pack_views, scan, template_views, views
+from . import adding, attention, editing, location_views, pack_views, scan, template_views, views
 
 urlpatterns = [
     # Short, because it goes into printed QR codes: fewer characters make bigger squares.
@@ -12,7 +12,6 @@ urlpatterns = [
     path("b/<int:number>/do/label", scan.place_label, name="place_label"),
     path("b/<int:number>/do/undo", scan.place_undo, name="place_undo"),
     path("b/<int:number>/do/check", scan.place_check, name="place_check"),
-    path("manage/locations/add-boxes/", scan.add_numbered, name="add_numbered"),
     path("items/", views.catalogue, name="catalogue"),
     path("attention/", attention.attention, name="attention"),
     path("items/new/", adding.item_new, name="item_new"),
@@ -69,9 +68,12 @@ urlpatterns = [
     path("manage/pack/<slug:slug>/", pack_views.detail, name="pack"),
     path("manage/pack/<slug:slug>/download/", pack_views.download, name="pack_download"),
     path("manage/pack/<slug:slug>/remove/", pack_views.remove, name="pack_remove"),
-    path("manage/locations/", views.locations, name="locations"),
-    path("manage/locations/new/", views.location_form, name="location_new"),
-    path("manage/locations/<int:pk>/", views.location_form, name="location_edit"),
+    path("manage/locations/", location_views.locations, name="locations"),
+    path("manage/locations/new/", location_views.location_new, name="location_new"),
+    path("manage/locations/together/", location_views.together, name="locations_together"),
+    path("manage/locations/undo/", location_views.locations_undo, name="locations_undo"),
+    path("manage/locations/<int:pk>/", location_views.location_edit, name="location_edit"),
+    path("manage/locations/<int:pk>/items/", location_views.location_items, name="location_items"),
     path("models/<int:pk>/settings/", template_views.model_setup, name="model_setup"),
     path("manage/templates/", template_views.listing, name="templates"),
     path("manage/templates/new/", template_views.template_form, name="template_new"),

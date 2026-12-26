@@ -89,9 +89,10 @@ class Levels(AppTestCase):
     def test_pages_and_command_line(self):
         place = add("Lab", "Cabinet 2", "Drawer 1")
         self.sign_in(self.standard)
-        self.assertContains(self.client.get("/manage/locations/"), "Add to Cabinet 2")
+        self.assertContains(self.client.get("/manage/locations/"), "Cabinet 2")
         self.assertContains(self.client.get(f"/b/{place.pk}"), "Lab, Cabinet 2")
-        self.assertContains(self.client.get("/manage/locations/new/?room=Lab&cabinet=Cabinet+2"), 'value="Cabinet 2"')
+        page = self.client.get("/manage/locations/new/?room=Lab&cabinet=Cabinet+2")
+        self.assertContains(page, 'data-path="Lab, Cabinet 2" checked')
         call_command("ctl", "location", "add-boxes", "--room", "Lab", "--cabinet", "Cabinet 2", "--kind", "shelf",
                      stdout=StringIO())
         call_command("ctl", "item", "add", "--name", "Tube", "--category", "Stationery", "--room", "Lab", "--cabinet",

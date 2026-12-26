@@ -9,7 +9,7 @@ tags: [code/test]
 
 Who can reach what. Every URL in the application must be covered here.
 
-File: `src/tests/test_access.py`, 251 lines.
+File: `src/tests/test_access.py`, 260 lines.
 
 ## EveryAddress
 
@@ -54,4 +54,4 @@ Nobody can give away, or take over, more access than they have.
 
 ## Connections
 
-- **Uses:** [accounts.capabilities](accounts.capabilities.md), [accounts.models](accounts.models.md), [accounts.services](accounts.services.md), [core.actor](core.actor.md), [core.backups](core.backups.md), [core.models](core.models.md), [inventory.models](inventory.models.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)
+- **Uses:** [accounts.capabilities](accounts.capabilities.md), [accounts.models](accounts.models.md), [accounts.services](accounts.services.md), [core.actor](core.actor.md), [core.backups](core.backups.md), [core.models](core.models.md), [inventory.arranging](inventory.arranging.md), [inventory.models](inventory.models.md), [inventory.services](inventory.services.md), [tests.helpers](tests.helpers.md)

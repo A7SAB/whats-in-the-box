@@ -48,7 +48,7 @@ Every kind of entry in the audit log, from [audit.log](audit.log.md). An empty l
 | `pack.made` | Made a pack to share | [inventory.packs](inventory.packs.md) |
 | `pack.removed` | Removed pack | [inventory.packs](inventory.packs.md) |
 | `location.created` | Created location |  |
-| `location.updated` | Changed location |  |
+| `location.updated` | Changed location | [inventory.arranging](inventory.arranging.md) |
 | `location.archived` | Archived location |  |
 | `location.restored` | Restored location |  |
 | `location.deleted` | Deleted location |  |

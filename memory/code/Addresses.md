@@ -68,7 +68,6 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/b/<int:number>/do/label` | `place_label` | [inventory.scan](inventory.scan.md) `place_label` | Everybody signed in |
 | `/b/<int:number>/do/undo` | `place_undo` | [inventory.scan](inventory.scan.md) `place_undo` | Everybody signed in |
 | `/b/<int:number>/do/check` | `place_check` | [inventory.scan](inventory.scan.md) `place_check` | Everybody signed in |
-| `/manage/locations/add-boxes/` | `add_numbered` | [inventory.scan](inventory.scan.md) `add_numbered` | Standard users and managers |
 | `/items/` | `catalogue` | [inventory.views](inventory.views.md) `catalogue` | Everybody signed in |
 | `/attention/` | `attention` | [inventory.attention](inventory.attention.md) `attention` | Everybody signed in |
 | `/items/new/` | `item_new` | [inventory.adding](inventory.adding.md) `item_new` | Standard users and managers |
@@ -125,9 +124,12 @@ Every page and button of the application. Administrators may use all of them. Wh
 | `/manage/pack/<slug:slug>/` | `pack` | [inventory.pack_views](inventory.pack_views.md) `detail` | Standard users and managers |
 | `/manage/pack/<slug:slug>/download/` | `pack_download` | [inventory.pack_views](inventory.pack_views.md) `download` | Standard users and managers |
 | `/manage/pack/<slug:slug>/remove/` | `pack_remove` | [inventory.pack_views](inventory.pack_views.md) `remove` | Standard users and managers |
-| `/manage/locations/` | `locations` | [inventory.views](inventory.views.md) `locations` | Standard users and managers |
-| `/manage/locations/new/` | `location_new` | [inventory.views](inventory.views.md) `location_form` | Standard users and managers |
-| `/manage/locations/<int:pk>/` | `location_edit` | [inventory.views](inventory.views.md) `location_form` | Standard users and managers |
+| `/manage/locations/` | `locations` | [inventory.location_views](inventory.location_views.md) `locations` | Standard users and managers |
+| `/manage/locations/new/` | `location_new` | [inventory.location_views](inventory.location_views.md) `location_new` | Standard users and managers |
+| `/manage/locations/together/` | `locations_together` | [inventory.location_views](inventory.location_views.md) `together` | Standard users and managers |
+| `/manage/locations/undo/` | `locations_undo` | [inventory.location_views](inventory.location_views.md) `locations_undo` | Standard users and managers |
+| `/manage/locations/<int:pk>/` | `location_edit` | [inventory.location_views](inventory.location_views.md) `location_edit` | Standard users and managers |
+| `/manage/locations/<int:pk>/items/` | `location_items` | [inventory.location_views](inventory.location_views.md) `location_items` | Standard users and managers |
 | `/models/<int:pk>/settings/` | `model_setup` | [inventory.template_views](inventory.template_views.md) `model_setup` | Standard users and managers |
 | `/manage/templates/` | `templates` | [inventory.template_views](inventory.template_views.md) `listing` | Managers |
 | `/manage/templates/new/` | `template_new` | [inventory.template_views](inventory.template_views.md) `template_form` | Managers |

@@ -94,10 +94,11 @@ This page lists the messages of the application, in the words that you see on th
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| This location already exists. | The same room, cabinet and name. Perhaps archived | Use or restore that one |
-| … still has items in it. Move or archive them first. | You can only archive what is empty | Empty it |
-| … is used by items, so it can't be deleted. | Something was in it once, and the history points to it | Archive it instead |
-| There are boxes, drawers or shelves in this one, so it can't go inside another cabinet. | There are only [three levels](../concepts/locations.md#three-levels) | Move its boxes first |
+| There is already a “Box A-03” in …. | The same room, cabinet and name. The message says if it is archived | Use another name, or restore that one |
+| … still has items in it. Move or archive them first. | You can only archive a category that is empty | Empty it |
+| Choose a place first. | You didn't say where the places or items go | Choose one from the list |
+| … can't be deleted, because the records of items still need it. | Something was borrowed from there, or that place is the last one an item had | Archive it instead |
+| There are other places in Cabinet A, so that can only go straight into a room. | There are only [three levels](../concepts/locations.md#three-levels) | Move its boxes first |
 | There is already a category with this name. | Capitals make no difference | Use another name |
 | Some items in this category have no serial number, or share one. Correct them first. | You want to require serial numbers | Filter by **Serial number: Missing**, and fill them in |
 | “Drones” is used by templates, so it can't be deleted. Move those templates first, or archive it instead. | You delete a category with [templates](../administration/templates.md) | Give them another category, or delete them |

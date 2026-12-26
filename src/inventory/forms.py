@@ -571,14 +571,6 @@ class SaveFilterForm(forms.Form):
     name = forms.CharField(max_length=SavedFilter._meta.get_field("name").max_length)
 
 
-class LocationForm(forms.ModelForm):
-    class Meta:
-        model = Location
-        fields = ["kind", "room", "cabinet", "spot"]
-        widgets = {"room": forms.TextInput(attrs={"list": "rooms", "autocomplete": "off"}),
-                   "cabinet": forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"})}
-
-
 class DetailForm(forms.Form):
     id = forms.IntegerField(required=False, widget=forms.HiddenInput)
     label = forms.CharField(label="Name of the detail", max_length=40)
@@ -678,15 +670,6 @@ class ReturnForm(forms.Form):
         if data["location"] != NEW:
             return data["location"]
         return services.place_for(actor, data["new_room"], data["new_cabinet"], data["new_spot"])
-
-
-class NumberedForm(forms.Form):
-    count = forms.IntegerField(label="How many", min_value=1, max_value=60, initial=10)
-    kind = forms.ChoiceField(label="Of what", choices=[("box", "Boxes"), ("drawer", "Drawers"), ("shelf", "Shelves")])
-    room = forms.CharField(label="Room they are in", max_length=80,
-                           widget=forms.TextInput(attrs={"list": "rooms", "autocomplete": "off"}))
-    cabinet = forms.CharField(label="Inside which cabinet, rack or shelf", max_length=80, required=False,
-                              widget=forms.TextInput(attrs={"list": "cabinets", "autocomplete": "off"}))
 
 
 class ImportForm(forms.Form):

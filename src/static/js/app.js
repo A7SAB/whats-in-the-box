@@ -439,3 +439,142 @@ document.querySelectorAll("[data-tick-all]").forEach((part) => {
   part.querySelector("[data-tick-here], ul").before(button);
   show();
 });
+
+// --- Places -------------------------------------------------------------------
+
+// The buttons for what is ticked appear with the first tick. Shift takes everything in between along.
+document.querySelectorAll("form[data-ticks]").forEach((bar) => {
+  const ticks = [...document.querySelectorAll(`[data-tick][form="${bar.id}"]`)];
+  const count = bar.querySelector(".pick-count");
+  const hint = count.textContent;
+  const inside = [...document.querySelectorAll("[data-inside]")].map((button) => {
+    const numbers = new Set(button.dataset.inside.split(","));
+    return { button, own: ticks.filter((tick) => numbers.has(tick.value)) };
+  });
+  let last = null;
+  function show() {
+    const picked = ticks.filter((tick) => tick.checked).length;
+    bar.classList.toggle("has-picks", picked > 0);
+    bar.querySelectorAll("button").forEach((button) => { button.hidden = !picked; });
+    count.textContent = picked ? `${picked} ticked` : hint;
+    inside.forEach(({ button, own }) => {
+      const all = own.every((tick) => tick.checked);
+      button.textContent = `${all ? "Untick" : "Tick"} the ${own.length > 1 ? own.length : "one"} inside`;
+    });
+  }
+  ticks.forEach((tick) => tick.addEventListener("click", (event) => {
+    if (event.shiftKey && last && last !== tick) {
+      const ends = [ticks.indexOf(last), ticks.indexOf(tick)];
+      ticks.slice(Math.min(...ends), Math.max(...ends) + 1).forEach((other) => { other.checked = tick.checked; });
+    }
+    last = tick;
+    show();
+  }));
+  inside.forEach(({ button, own }) => button.addEventListener("click", () => {
+    const on = !own.every((tick) => tick.checked);
+    own.forEach((tick) => { tick.checked = on; });
+    show();
+  }));
+  bar.querySelector("[data-untick]").addEventListener("click", () => {
+    ticks.forEach((tick) => { tick.checked = false; });
+    show();
+  });
+  window.addEventListener("pageshow", show); // the browser puts ticks back after “Back”
+  show();
+});
+
+// Choosing a place: what will happen is said before it happens, and a long list can be searched.
+function prepareWhere(root) {
+  root.querySelectorAll("[data-where]").forEach((where) => {
+    const form = where.closest("form");
+    const find = where.querySelector("[data-where-find]");
+    const outcome = form.querySelector("[data-outcome]");
+    const room = where.querySelector("[name=new_room]");
+    if (find) {
+      find.hidden = false;
+      find.addEventListener("input", () => {
+        const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+        where.querySelectorAll("[data-path]").forEach((choice) => {
+          const path = choice.dataset.path.toLowerCase();
+          choice.parentElement.hidden = !choice.checked && !words.every((word) => path.includes(word));
+        });
+      });
+      find.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
+    }
+    function show() {
+      const chosen = where.querySelector("[name=to]:checked");
+      room.required = Boolean(chosen && chosen.value === "new" && !form.noValidate);
+      const path = chosen && (chosen.value === "new" ? room.value.trim() || "the new room" : chosen.dataset.path);
+      let what = "";
+      if (form.matches("[data-add-places]")) {
+        const kind = form.querySelector("[name=kind]:checked");
+        const isRoom = kind.value === "place";
+        const count = Number(form.elements.count.value);
+        const several = !isRoom && count > 1;
+        form.querySelector("[data-not-room]").hidden = isRoom;
+        form.querySelector("[data-place-name]").hidden = several;
+        form.elements.name.disabled = several;
+        what = several ? `${count} ${kind.dataset.many}, named after their numbers,`
+          : form.elements.name.value.trim() || kind.dataset.one;
+        outcome.hidden = isRoom || !path || !Number.isInteger(count) || count < 1 || count > 60;
+        outcome.querySelector("[data-outcome-what]").textContent = what;
+      } else if (outcome) {
+        outcome.hidden = !path;
+      }
+      if (outcome) outcome.querySelector("[data-outcome-path]").textContent = path || "";
+    }
+    form.addEventListener("input", show);
+    form.addEventListener("change", (event) => {
+      show();
+      if (event.target.value === "new" && event.target.name === "to") room.focus();
+    });
+    show();
+  });
+}
+prepareWhere(document);
+
+// A question that is a page of its own opens on top of the list. Without this script, or without an answer, the
+// browser simply goes to that page. What the question leads to is always a normal page again.
+(() => {
+  if (!window.HTMLDialogElement || !document.querySelector("[data-in-dialog]")) return;
+  const dialog = document.createElement("dialog");
+  dialog.className = "ask-dialog";
+  document.body.append(dialog);
+
+  async function open(address, options, otherwise) {
+    let body = null;
+    try {
+      const answer = await fetch(address, options);
+      if (answer.ok) body = new DOMParser().parseFromString(await answer.text(), "text/html").querySelector("[data-ask-body]");
+    } catch { /* no connection: the browser says so */ }
+    if (!body) { otherwise(); return; }
+    const title = body.querySelector("h1");
+    title.id = "ask-title";
+    dialog.setAttribute("aria-labelledby", "ask-title");
+    dialog.replaceChildren(document.importNode(body, true));
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    prepareWhere(dialog);
+  }
+  document.addEventListener("submit", (event) => {
+    const form = event.target.closest("form[data-in-dialog]");
+    const button = event.submitter;
+    if (!form || event.defaultPrevented || (button && "wholePage" in button.dataset)) return;
+    event.preventDefault();
+    open(form.action, { method: "POST", body: new URLSearchParams(new FormData(form, button)) }, () => {
+      form.removeAttribute("data-in-dialog");
+      form.requestSubmit(button);
+    });
+  });
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-in-dialog]");
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      open(link.href, {}, () => { location.href = link.href; });
+    }
+    if (event.target === dialog || (dialog.contains(event.target) && event.target.closest("[data-close]"))) {
+      event.preventDefault();
+      dialog.close();
+    }
+  });
+})();

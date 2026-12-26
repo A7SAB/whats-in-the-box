@@ -12,12 +12,6 @@ A room, something in the room, and something in that. If you have a room, a cabi
 
 **What to do:** [What if you have room, cabinet, shelf and box?](../concepts/locations.md#what-if-you-have-room-cabinet-shelf-and-box) shows two ways that work well.
 
-## Archiving a cabinet doesn't archive its boxes
-
-The application checks whether something is in the cabinet itself. It doesn't mention boxes that are in the cabinet. After you archive or delete the cabinet, they are still active, and still have its name.
-
-**What to do:** start with the boxes. If it has happened already, restore the cabinet. If you deleted it, add it again with the same name.
-
 ## An import creates categories that are only counted
 
 If you let an import create missing categories, all of them are **only counted**, even if the rows have serial numbers. The imported rows do become pieces. But when somebody adds another device in this category, it becomes an amount.

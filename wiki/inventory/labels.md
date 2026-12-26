@@ -12,7 +12,7 @@ A label turns a box into a page that everybody can open with a phone. This page 
 ## Print labels
 
 1. Choose what you want labels for:
-    - **Places:** open **Locations**, tick them, and select **Labels for ticked**. **Print all labels** takes every place.
+    - **Places:** open **Locations**, tick them, and select **Print labels** at the bottom. **Print all labels** takes every place.
     - **Things:** tick them in the catalogue, and select **Labels**.
     - **One thing:** open it, and select **Label**.
 2. Choose the shape and the size, and select **Update the preview**.
@@ -72,7 +72,7 @@ The name is always on the label. You can add the number of the box, the serial n
 
 | Message | Cause | What to do |
 | --- | --- | --- |
-| “Which places? Tick the ones you want labels for, or use “Print all labels” at the top.” | You selected **Labels for ticked**, and nothing was ticked | Tick the places. The boxes are marked in red |
+| “Tick the places first, and then choose what to do with them.” | You selected **Print labels** on the page Locations, and nothing was ticked | Tick the places in the list |
 | “Tick the items or places you want labels for first.” | Nothing was ticked | Go back and tick something |
 | A message below the width or height, such as “Ensure this value is greater than or equal to 45.” | The label is too small for a code that can be read | Use the smallest size that is allowed, or a strip |
 

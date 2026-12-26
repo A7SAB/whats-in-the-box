@@ -8,11 +8,11 @@ A location is a place where things can be. This page explains how rooms, cabinet
 
 A location has up to three levels, from large to small:
 
-| Level | On the form | Needed? | Examples |
+| Level | What it is | Needed? | Examples |
 | --- | --- | --- | --- |
 | **1. Room** | Room | Always | Equipment room, Front office |
-| **2. In the room** | Inside which cabinet, rack or shelf | No | Cabinet A, Rack 1, Tall shelf |
-| **3. In that** | Its own name | No | Box A-02, Drawer 3, Shelf 2 |
+| **2. In the room** | A cabinet, rack or shelf, or a box that stands in the room | No | Cabinet A, Rack 1, Tall shelf |
+| **3. In that** | A box, drawer or shelf | No | Box A-02, Drawer 3, Shelf 2 |
 
 This is the example equipment room:
 
@@ -37,7 +37,7 @@ flowchart TD
 
 That is four levels, and the application supports three. You have two good ways to write it down:
 
-| Your situation | Room | Inside which | Its own name |
+| Your situation | Room | In the room | In that |
 | --- | --- | --- | --- |
 | **You always look for the box.** Leave the shelf out, or put it in the name of the box | Equipment room | Cabinet A | Box A-02, or “Shelf 2, Box A-02” |
 | **The shelf is what you look for first.** Let the cabinet and the shelf be one level | Equipment room | Cabinet A, shelf 2 | Box A-02 |
@@ -62,7 +62,7 @@ Most organisations are happiest with the first way. A cabinet door shows all its
 
 ### The kind of a place
 
-Under **What is it** you choose room or other place, cabinet, shelf, box or drawer. This is a description. It decides the name that a place gets when you don't type one, such as “Box 14”. It doesn't limit what you can put in, and the application doesn't stop you from calling a shelf a box.
+You choose room, cabinet, shelf, box or drawer when you add a place, and can change it with **Edit**. It decides the name that a place gets when you don't type one, such as “Box 14”. New places can go into rooms, cabinets and shelves, so a box or drawer isn't in the list of where to put something new. Items can be in any place.
 
 ## The number of a place
 
@@ -111,16 +111,15 @@ It follows that:
 | You do this | What happens to the place | What happens to what is inside |
 | --- | --- | --- |
 | **Rename Box A-02** to “Firewalls” | New name, same number 4 | Nothing changes |
-| **Move Box A-02 to Cabinet B** (edit it, and change the cabinet) | New place, same number 4 | Everything in the box comes along |
+| **Move Box A-02 to Cabinet B** (tick it, and select **Move**) | New place, same number 4 | Everything in the box comes along |
 | **Rename Cabinet A** to “Cabinet North” | New name, same number 2 | Its boxes now say “Cabinet North”. Their numbers stay |
 | **Rename the room** | New name, same number 1 | All cabinets and boxes in it follow |
-| **Archive a box** | It leaves the lists. Nothing can go in or out | It must be empty first |
-| **Delete a box** | It is gone, and its number is not used again | Only possible if nothing was ever kept in it |
+| **Archive a box** | It leaves the lists. Nothing can go in or out | You choose where it goes |
+| **Delete a box** | It is gone, and its number is not used again | You choose where it goes. Not possible if the records of an item still need the box |
 
 Scan any label after such a change, and it opens the right place.
 
-> [!WARNING]
-> **Archive or delete the boxes before the cabinet.** The application checks whether a cabinet itself holds items. It doesn't check whether there are boxes in it. If you delete Cabinet A while its boxes still exist, the boxes stay, and still say “Cabinet A”. Nothing is lost, but the cabinet has no number or label of its own any more. Restore it, or add it again with the same name, to repair this.
+**A cabinet with boxes in it** can't be archived or deleted alone. The application names the boxes, and you choose: those too, or move them first.
 
 ## When a place is refused
 
@@ -128,15 +127,14 @@ The application compares the room, the cabinet and the name together, and ignore
 
 **You add “box a-02” to Cabinet A, but there is a Box A-02 already**
 
-- **What you see:** “This location already exists.”
+- **What you see:** “There is already a “Box A-02” in Equipment room, Cabinet A.”, and what you can do.
 - **What changes:** nothing. The form stays open with what you typed.
 - **What to do:** use the existing box, or choose another name. Two boxes may have the same name when they are in different cabinets.
 
 **You try to put Cabinet A inside Cabinet B**
 
-- **What you see:** “There are boxes, drawers or shelves in this one, so it can't go inside another cabinet.”
+- **What you see:** Cabinet B is in the list, but you can't choose it. It says “Too deep”.
 - **Why:** the boxes of Cabinet A would end up at a fourth level.
-- **What changes:** nothing.
 - **What to do:** first move the boxes of Cabinet A somewhere else. An empty cabinet can go inside another.
 
 [Manage locations](../inventory/locations.md) has the steps for each task, and the other messages.

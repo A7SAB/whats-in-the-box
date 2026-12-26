@@ -1,0 +1,5 @@
+{% extends "manage/base.html" %}{% block title %}Move items{% endblock %}
+{% block body %}<div class="narrow ask" data-ask-body><h1 dir="auto">Move {{ ticked|length }} item{{ ticked|pluralize }} out of {{ place.short_name }}</h1>{% include "manage/location_problem.html" %}
+<form method="post" action="{% url 'location_items' place.pk %}">{% csrf_token %}{% for row in ticked %}<div class="amount"><input type="hidden" name="item" value="{{ row.item_id }}"><label{% if row.is_counted %} for="amount-{{ row.item_id }}"{% endif %} dir="auto">{{ row.item }}</label>{% if row.is_counted %}<span><input class="form-control how-many" id="amount-{{ row.item_id }}" name="amount_{{ row.item_id }}" value="{{ row.typed }}" inputmode="numeric" maxlength="10" autocomplete="off"> <span class="quiet">of {{ row.quantity|commas }}</span></span>{% endif %}</div>{% endfor %}
+<p>Where to?</p>{% include "partials/where.html" %}
+<div class="actions"><button class="btn btn-primary" name="sure" value="1">Move</button><a class="btn btn-link" href="{% url 'location_items' place.pk %}" data-close>Cancel</a></div></form></div>{% endblock %}

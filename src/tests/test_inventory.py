@@ -355,8 +355,9 @@ class Scanning(AppTestCase):
 
     def test_adding_boxes_leads_to_their_labels(self):
         client = self.sign_in(self.admin, self.client_class())
-        page = client.post("/manage/locations/add-boxes/", {"count": 4, "kind": "box", "room": "Store"}, follow=True)
-        self.assertContains(page, "4 labels")
+        page = client.post("/manage/locations/new/", {"count": 4, "kind": "box", "to": "room=Store&cabinet="}, follow=True)
+        labels = client.post("/manage/locations/together/", {"do": "labels", "n": page.context["done"]["labels"]}, follow=True)
+        self.assertContains(labels, "4 labels")
 
 
 class Audit(AppTestCase):

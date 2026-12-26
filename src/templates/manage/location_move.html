@@ -1,0 +1,10 @@
+{% extends "manage/base.html" %}{% block title %}Move places{% endblock %}
+{% block body %}<div class="narrow ask" data-ask-body>{% if not moving %}<h1>Rooms can't be moved</h1><p>A room can't go inside another place. Tick the shelves, cabinets or boxes in it instead.</p><div class="actions"><a class="btn btn-primary" href="{% url 'locations' %}" data-close>Back to the list</a></div>
+{% else %}<h1 dir="auto">Move {{ names }}</h1>{% include "manage/location_problem.html" %}
+{% if rooms %}<p class="notice">{% icon "info" %}<span dir="auto">{{ rooms }} {{ many_rooms|yesno:"are rooms and stay where they are,is a room and stays where it is" }}.</span></p>{% endif %}
+<form method="post" action="{% url 'locations_together' %}">{% csrf_token %}<input type="hidden" name="n" value="{{ numbers }}"><input type="hidden" name="do" value="move"><p>Where to?</p>
+{% include "partials/where.html" %}
+{% if full %}<p class="field-help" dir="auto">There are other places in {{ full }}, so that can only go straight into a room.</p>{% endif %}
+<p class="outcome" data-outcome hidden><strong dir="auto">{{ names }}</strong> will be in <strong dir="auto" data-outcome-path></strong>.</p>
+<p>{% if inside %}What is inside goes along, also the {{ inside }} place{{ inside|pluralize }}.{% else %}What is inside goes along.{% endif %} The numbers don't change, so the QR codes on your labels keep working.</p>
+<div class="actions"><button class="btn btn-primary" name="sure" value="1">Move{% if moving|length > 1 %} {{ moving|length }} places{% endif %}</button><a class="btn btn-link" href="{% url 'locations' %}" data-close>Cancel</a></div></form>{% endif %}</div>{% endblock %}

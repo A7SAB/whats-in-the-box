@@ -15,6 +15,7 @@ tags: [how-to]
 | [tests.test_who_has_what](../code/tests.test_who_has_what.md) | Taking, giving back, hidden names, owners |
 | [tests.test_labels_in_public](../code/tests.test_labels_in_public.md) | What a label shows without an account |
 | [tests.test_places_and_address](../code/tests.test_places_and_address.md) | Three levels of places, the address |
+| [tests.test_locations_together](../code/tests.test_locations_together.md) | Several places or items at once, and Undo |
 | [tests.test_packs](../code/tests.test_packs.md) | Packs, and whether the guide and the skill match the code |
 | [tests.test_documents](../code/tests.test_documents.md) | Paper sizes, codes read back, email |
 | [tests.test_archives](../code/tests.test_archives.md) | Partial backups |

@@ -7,9 +7,9 @@ tags: [code/module]
 
 # inventory.forms
 
-No description in the file. 32 functions and classes.
+No description in the file. 30 functions and classes.
 
-File: `src/inventory/forms.py`, 743 lines.
+File: `src/inventory/forms.py`, 726 lines.
 
 ## What is in it
 
@@ -38,14 +38,12 @@ File: `src/inventory/forms.py`, 743 lines.
 | `class GroupForm(forms.ModelForm)` |  | [inventory.views](inventory.views.md) | 549 |
 | `class BulkGroupsForm(forms.Form)` | Putting many things in groups at once, or taking them out. | [inventory.views](inventory.views.md) | 555 |
 | `class SaveFilterForm(forms.Form)` |  | [inventory.views](inventory.views.md) | 570 |
-| `class LocationForm(forms.ModelForm)` |  | [inventory.views](inventory.views.md) | 574 |
-| `class DetailForm(forms.Form)` |  |  | 582 |
-| `details_formset(data=None, category=None)` |  | [inventory.views](inventory.views.md) | 589 |
-| `class TakeForm(forms.Form)` | Who gets it and what for. One tap each in the usual case, because typed answers become “asdf”. | [inventory.scan](inventory.scan.md), [inventory.views](inventory.views.md) | 602 |
-| `class ReturnForm(forms.Form)` | Putting something back in another place, or only a part of it. | [inventory.views](inventory.views.md) | 650 |
-| `class NumberedForm(forms.Form)` |  | [inventory.scan](inventory.scan.md) | 683 |
-| `class ImportForm(forms.Form)` |  | [inventory.views](inventory.views.md) | 692 |
-| `class VersionForm(forms.Form)` | One kind of an item, called a version in the code: what makes it different, and its own alert. | [inventory.views](inventory.views.md) | 704 |
+| `class DetailForm(forms.Form)` |  |  | 574 |
+| `details_formset(data=None, category=None)` |  | [inventory.views](inventory.views.md) | 581 |
+| `class TakeForm(forms.Form)` | Who gets it and what for. One tap each in the usual case, because typed answers become “asdf”. | [inventory.scan](inventory.scan.md), [inventory.views](inventory.views.md) | 594 |
+| `class ReturnForm(forms.Form)` | Putting something back in another place, or only a part of it. | [inventory.views](inventory.views.md) | 642 |
+| `class ImportForm(forms.Form)` |  | [inventory.views](inventory.views.md) | 675 |
+| `class VersionForm(forms.Form)` | One kind of an item, called a version in the code: what makes it different, and its own alert. | [inventory.views](inventory.views.md) | 687 |
 
 Only used inside: `_numeric`.
 

@@ -2,6 +2,10 @@
 
 ## Next
 
+- **Do things with several places at once.** Tick rooms, shelves or boxes, and move, print, archive or delete them together. Moving, archiving, adding and renaming have **Undo**. Printed labels keep working.
+- **Locations are easier to read:** each place has only its own name, under what it is in. Open one to tick the items in it and move them somewhere else.
+- **One page to add places.** It says what you will get, and where, before you add it. It takes the place of “Add location” and “Add numbered places”.
+- **Fixed:** archiving or deleting a cabinet left its boxes behind, with the name of a cabinet that was gone. Now it asks what to do with them, and where the items should go.
 - **Categories and templates are on one page.** Each category shows its own templates, with those for every category below. “Add template” and “Use” are right there.
 - **Fixed:** templates for every category, such as “Filament” and “Tool”, seemed to do nothing, because “Add item” showed them only to who typed their name. They are now under “Start from a template”.
 - **Lists by manufacturer.** Under Packs, type or paste what you buy from one manufacturer, choose a template for it if you like, and tick what you want. You can look at packs by manufacturer, and share only the things of one.
@@ -15,7 +19,7 @@
 - **The audit log has sections:** items and stock, taken and returned, places and lists, people and sign-in, system and reports, each with its number of entries. Entries stand under their day, and you can choose one person.
 - **Fixed:** after a group was deleted, the audit log only said “Something went wrong”.
 - **Fixed:** “Remove” takes a location or a detail off the form at once. It was a tick box that left the row standing there. If something was saved in that row, a line with “Undo” stays until you save.
-- **Fixed:** “Labels for ticked” with nothing ticked could show the labels of last time. Now it asks which places you mean.
+- **Fixed:** printing labels for ticked places could show the labels of last time when nothing was ticked. Now it says that you should tick the places first.
 - **Buttons ask for what they need.** If you forgot to tick or fill in something, the page stays as it is, says so beside the button, and marks where to tick.
 - **Models you can shape yourself.** Give a model your own attributes, and versions such as colors or sizes, each with its own count. Add your own condition labels, such as “New” or “To be repaired”. Follow a thing by count, piece by piece, or with only a label: there, running low, none.
 - **Better low alerts:** for everything, for each version or for one place. It says “Refill” when there is more somewhere else, and “Buy” when there isn't. Or switch the alert off.
