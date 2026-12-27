@@ -30,12 +30,6 @@ A row says that a laptop is in the box, but Sara has it at the moment. The messa
 
 **What to do:** nothing. It also gives you the chance to choose the corrected file.
 
-## A damaged inventory backup gives a general error
-
-If a `.zip` backup is damaged on the inside, you see “Something went wrong”, instead of “This is not an inventory backup, or it is damaged.” On the command line, you see a long error text.
-
-**What to do:** use another copy. Nothing has changed.
-
 ## The menu has two names
 
 Standard Users see **Manage** in the menu. Everybody with administrative access, which includes Inventory Managers, sees **Administration** in the same place. The pages behind it are the same, but each person sees only those that they may use.

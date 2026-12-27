@@ -9,7 +9,7 @@ tags: [code/test]
 
 No description in the file. 7 functions and classes.
 
-File: `src/tests/test_packs.py`, 338 lines.
+File: `src/tests/test_packs.py`, 343 lines.
 
 ## Reading
 
@@ -45,6 +45,7 @@ File: `src/tests/test_packs.py`, 338 lines.
 Lists of one maker: choosing from a pack, typing one, and sharing one.
 
 - choosing only one maker
+- a manufacturer called items
 - typing a list
 - a template for all of them
 - mistakes keep what was typed

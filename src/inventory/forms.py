@@ -672,15 +672,19 @@ class ReturnForm(forms.Form):
         return services.place_for(actor, data["new_room"], data["new_cabinet"], data["new_spot"])
 
 
+MAX_IMPORT_MB = 5
+
+
 class ImportForm(forms.Form):
-    file = forms.FileField(label="CSV file", widget=forms.FileInput(attrs={"accept": ".csv,text/csv"}))
+    file = forms.FileField(label="CSV file", widget=forms.FileInput(
+        attrs={"accept": ".csv,text/csv", "data-max-mb": MAX_IMPORT_MB}))
     create_missing = forms.BooleanField(label="Create what is missing, such as categories, locations and versions",
                                         required=False)
 
     def clean_file(self):
         upload = self.cleaned_data["file"]
-        if upload.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("This file is larger than 5 MB. Split it into smaller files.")
+        if upload.size > MAX_IMPORT_MB * 1024 * 1024:
+            raise forms.ValidationError(f"This file is larger than {MAX_IMPORT_MB} MB. Split it into smaller files.")
         return read_text(upload.read())
 
 

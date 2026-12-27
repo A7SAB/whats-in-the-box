@@ -16,6 +16,7 @@ import re
 import tempfile
 import uuid
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -201,7 +202,7 @@ def read_inventory(path):
                     raise ArchiveError("This archive contains an unexpected file.")
                 if hashlib.sha256(archive.read(f"files/{name}")).hexdigest() != digest:
                     raise ArchiveError("This archive is damaged: a picture or file doesn't match its checksum.")
-    except (zipfile.BadZipFile, KeyError, ValueError, TypeError, OSError) as exc:
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, KeyError, ValueError, TypeError, OSError) as exc:
         raise ArchiveError("This is not an inventory backup, or it is damaged.") from exc
     allowed = {f"inventory.{model._meta.model_name}" for model in MODELS} | OLD_ONLY
     for row in rows:

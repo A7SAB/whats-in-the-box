@@ -513,7 +513,7 @@ def _owner(row):
     """A username, or the name of somebody without an account. Empty means the company."""
     text = row.get("owner", "")
     user = User.objects.filter(username__iexact=text).first() if text else None
-    return {"owner": user, "owner_name": "" if user else text[:120]}
+    return {"owner": user, "owner_name": "" if user else text}
 
 
 def _import_row(actor, row, lookup):

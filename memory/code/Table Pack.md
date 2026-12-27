@@ -9,7 +9,7 @@ tags: [code/table]
 
 A pack that somebody added: logos, and lists to start from. The ones that come with the app are files.
 
-Defined in [inventory.models](inventory.models.md), line 41.
+Defined in [inventory.models](inventory.models.md), line 43.
 
 ## Fields
 

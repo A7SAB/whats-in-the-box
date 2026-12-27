@@ -10,7 +10,7 @@ tags: [code/table]
 A fact that people can add to any model, such as “Color”. The name and kind are shared, so that a filter finds
 the same thing everywhere. The choices aren't: those are in ProductAttribute.
 
-Defined in [inventory.models](inventory.models.md), line 131.
+Defined in [inventory.models](inventory.models.md), line 133.
 
 ## Fields
 

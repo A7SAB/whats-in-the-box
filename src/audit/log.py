@@ -110,6 +110,11 @@ ACTIONS = {
 }
 
 
+def _short(text, most=300):
+    """The label of an entry is only a reminder, so a long one ends in “…”."""
+    return text if len(text) <= most else f"{text[:most - 1]}…"
+
+
 def record(actor, action, obj=None, changes=None, note=""):
     """Append one event. Call inside the same transaction as the change itself."""
     if action not in ACTIONS:
@@ -118,8 +123,8 @@ def record(actor, action, obj=None, changes=None, note=""):
         actor=actor.user, actor_name=actor.name, source=actor.source, ip=actor.ip, action=action,
         object_type=obj._meta.model_name if obj is not None else "",
         object_id=obj.pk if obj is not None else None,
-        object_label=str(obj)[:300] if obj is not None else "",
-        changes=changes or {}, note=note[:300],
+        object_label=_short(str(obj)) if obj is not None else "",
+        changes=changes or {}, note=_short(note),
     )
 
 

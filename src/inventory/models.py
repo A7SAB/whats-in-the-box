@@ -10,6 +10,8 @@ from django.db.models import Exists, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce, Lower, Upper
 from django.utils import timezone
 
+from core.limits import LimitedTexts
+
 from .icons import CATEGORY_ICONS
 
 COLOURS = [("blue", "Blue"), ("sky", "Sky"), ("teal", "Teal"), ("green", "Green"), ("olive", "Olive"),
@@ -332,7 +334,7 @@ class ProductQuerySet(models.QuerySet):
         return self.with_totals().filter(pk__in={alert.product.pk for alert in find_alerts()})
 
 
-class Product(models.Model):
+class Product(LimitedTexts, models.Model):
     """A model: what identical things have in common. “FortiGate 40F” is one, however many there are.
 
     It is called “model” everywhere people can see it. In the code that word already
@@ -530,7 +532,7 @@ def _from_product(name):
     return property(lambda self: getattr(self.product, name))
 
 
-class Item(models.Model):
+class Item(LimitedTexts, models.Model):
     """What is really there: one piece with a number of its own, or a counted amount of a model.
 
     The primary key is in printed labels (/i/12-XXXXXXXXXX), so it never changes.

@@ -12,7 +12,7 @@ from inventory import csv_io, packs, services, setups
 from inventory.alerts import find_alerts
 from inventory.always_asked import ask_always
 from inventory.forms import value_name
-from inventory.models import Attribute, Category, Item, Product, ProductAttribute, Template, Variant
+from inventory.models import Attribute, Category, Item, Location, Product, ProductAttribute, Template, Variant
 from inventory.own_choices import give_own_choices
 
 from .helpers import CLI, AppTestCase
@@ -272,6 +272,15 @@ class Details(AppTestCase):
         self.assertEqual([own["required"] for own in back["settings"]["attributes"]], [True, False])
         self.assertEqual([version["values"] for version in back["versions"]],
                          [{"Length": "2m"}, {"Length": "2m", "Color": "Red"}])
+
+    def test_a_room_and_a_detail_called_items(self):
+        room = services.save_entry(CLI, Location, room="items", kind="place")
+        product = self.cable(0, attributes=[{"label": "items", "level": "version"}])
+        version = setups.version_for(CLI, product, {product.own_attributes("version")[0].key: "2m"})
+        services.add_items(CLI, product, variant=version, stock=[(room, 1)])
+        page = self.client.get("/items/")
+        self.assertContains(page, 'optgroup label="items"', count=2)
+        self.assertContains(page, "items: 2m")
 
 
 class StartFromTemplate(AppTestCase):

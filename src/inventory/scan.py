@@ -62,7 +62,7 @@ def place(request, number, action=""):
     may_use = (request.actor.can("boxes.use") or request.actor.can("stock.update")) and not spot.is_archived
     if action not in ("", "put", "take", "check") or (action and not may_use):
         return redirect("place", number)
-    text = request.GET.get("q", "").strip()[:160]
+    text = request.GET.get("q", "").strip()
     contents = _contents(spot)
     context = {
         "place": spot, "action": action, "may_use": may_use, "q": text,

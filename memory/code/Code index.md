@@ -28,6 +28,7 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 - [core.context](core.context.md): no description in the file
 - [core.forms](core.forms.md): no description in the file
 - [core.health](core.health.md): Checks used by `inventoryctl health`.
+- [core.limits](core.limits.md): How long a text may be, counted in one way everywhere.
 - [core.management.commands.build_assets](core.management.commands.build_assets.md): Developer command: rebuild themes.css, fonts.css and icons.svg from their sources.
 - [core.management.commands.ctl](core.management.commands.ctl.md): The administrative command line, normally started through ./inventoryctl.
 - [core.management.commands.run_scheduler](core.management.commands.run_scheduler.md): A small loop that runs backups and housekeeping. Runs in its own container.
@@ -123,6 +124,7 @@ Made from version **1.6.1**. Run `python memory/refresh.py` after the code chang
 - [tests.test_documents](tests.test_documents.md)
 - [tests.test_inventory](tests.test_inventory.md)
 - [tests.test_labels_in_public](tests.test_labels_in_public.md)
+- [tests.test_limits](tests.test_limits.md)
 - [tests.test_locations_together](tests.test_locations_together.md)
 - [tests.test_models_and_loans](tests.test_models_and_loans.md)
 - [tests.test_packs](tests.test_packs.md)

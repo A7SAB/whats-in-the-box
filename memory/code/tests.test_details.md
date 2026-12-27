@@ -9,7 +9,7 @@ tags: [code/test]
 
 Details that people add along the way: as many as they like, always asked or not, and never mixed up.
 
-File: `src/tests/test_details.py`, 409 lines.
+File: `src/tests/test_details.py`, 418 lines.
 
 ## Details
 
@@ -35,6 +35,7 @@ File: `src/tests/test_details.py`, 409 lines.
 - versions from before stay required
 - csv with a detail that is left out
 - a pack with a detail that is left out
+- a room and a detail called items
 
 ## StartFromTemplate
 

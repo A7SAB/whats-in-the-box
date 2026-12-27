@@ -506,7 +506,7 @@ def read_file(upload):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             return _read_zip(archive)
-    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, EOFError, OSError, ValueError) as exc:
+    except (zipfile.BadZipFile, zlib.error, RuntimeError, EOFError, OSError, ValueError) as exc:
         raise PackError("This zip file is damaged, or protected with a password.") from exc
 
 

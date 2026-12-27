@@ -9,7 +9,7 @@ tags: [code/table]
 
 A picture in a pack, for categories. It never changes: a newer version of a pack brings a new one.
 
-Defined in [inventory.models](inventory.models.md), line 58.
+Defined in [inventory.models](inventory.models.md), line 60.
 
 ## Fields
 

@@ -21,7 +21,8 @@
 .attention-list li:has(.place) > :first-child { flex-basis: 100%; }
 .attention-list li > :last-child { text-align: left; white-space: normal; }
 .ledger-3 { display: block; }
-.ledger-3 li { display: flex; }
+.ledger-3 li { display: flex; flex-wrap: wrap; }
+.ledger-3 li > :first-child { flex-basis: 11rem; }
 .ledger-entries .entry-facts > :empty { display: none; }
 /* The place on its own line, and below it what is known on the left and the buttons on the right. */
 .ledger-entries { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: .8rem; }

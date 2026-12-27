@@ -365,6 +365,13 @@ class Combining(ModularPages):
         self.assertContains(self.client.get(f"{self.page}?all=1"), "Tape")
         self.assertNotContains(self.client.get(f"{self.page}?all=1"), pieces.name)
 
+    def test_a_comma_in_the_names_is_left_out(self):
+        small, large = (services.create_product(CLI, name=name, category=self.counting)
+                        for name in ("Gripper finger, small", "Gripper finger large"))
+        page = self.client.get(f"/models/{small.pk}/combine/")
+        self.assertEqual([(r["product"], r["value"]) for r in page.context["rows"]], [(small, "small"), (large, "large")])
+        self.assertContains(page, 'name="name" value="Gripper finger"')
+
     def test_combining(self):
         self.assertRedirects(self.combine(self.models[1]), f"/models/{self.models[0].pk}/")
         self.assertEqual({str(i): self.quantity(i) for i in Item.objects.all()},

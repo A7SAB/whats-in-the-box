@@ -9,7 +9,7 @@ tags: [code/test]
 
 The two partial backups: made, damaged, moved to another server, and restored.
 
-File: `src/tests/test_archives.py`, 379 lines.
+File: `src/tests/test_archives.py`, 390 lines.
 
 ## InventoryArchive
 
@@ -20,6 +20,7 @@ File: `src/tests/test_archives.py`, 379 lines.
 - restoring twice gives the same
 - people who do not exist here are left blank
 - damaged or altered files change nothing
+- damage inside the compressed data
 - only inventory tables can be written
 - a failure half way changes nothing
 - permissions
