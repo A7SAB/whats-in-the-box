@@ -9,7 +9,7 @@ tags: [code/table]
 
 An attribute that one model uses.
 
-Defined in [inventory.models](inventory.models.md), line 448.
+Defined in [inventory.models](inventory.models.md), line 450.
 
 ## Fields
 

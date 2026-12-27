@@ -18,7 +18,8 @@ SECTIONS = [("categories", "Categories"), ("groups", "Groups"), ("locations", "L
 
 class AddPackForm(forms.Form):
     file = forms.FileField(label="Pack file", required=False, widget=forms.FileInput(
-        attrs={"accept": ".json,.zip,application/json,application/zip"}))
+        attrs={"accept": ".json,.zip,application/json,application/zip",
+               "data-max-mb": packs.MAX_BYTES // 1024 // 1024}))
     text = forms.CharField(label="Or paste the pack here", required=False, max_length=packs.MAX_JSON,
                            widget=forms.Textarea(attrs={"rows": 4, "spellcheck": "false", "dir": "ltr"}))
 
@@ -39,7 +40,8 @@ class ManyFiles(forms.FileField):
 
 class LogosForm(forms.Form):
     name = forms.CharField(label="Name of the set", max_length=80, initial="Our logos")
-    pictures = ManyFiles(label="Pictures", widget=ManyFiles.widget(attrs={"accept": PICTURES}))
+    pictures = ManyFiles(label="Pictures", widget=ManyFiles.widget(
+        attrs={"accept": PICTURES, "data-max-mb": packs.MAX_PICTURE // 1024 // 1024}))
 
 
 class ShareForm(forms.Form):
@@ -130,7 +132,7 @@ def _page(request, *, add=None, logos=None, problems=(), source=""):
     return render(request, "manage/packs.html", {
         "section": "packs", "add": add or AddPackForm(), "logos": logos or LogosForm(), "share": ShareForm(),
         "ready": [card for card in cards if not card["pack"]], "own": [card for card in cards if card["pack"]],
-        "brands": known, "brand": brand,
+        "brands": list(known.items()), "brand": brand,
         "problems": problems, "question": _question(problems, source) if problems else ""},
         status=400 if problems else 200)
 
@@ -250,7 +252,7 @@ def detail(request, slug):
         "looks": sum(bool(entry["looks_key"]) for entry in planned["categories"]),
         "versions": sum(bool(entry["versions_key"]) for entry in planned["models"]),
         "parts": [(name, label, _by_category(planned[name]) if name in ("templates", "models") else [("", planned[name])])
-                  for name, label in SECTIONS if planned[name]], "brands": known, "brand": brand,
+                  for name, label in SECTIONS if planned[name]], "brands": list(known.items()), "brand": brand,
         "blocked": [label.lower() for name, label in SECTIONS
                     if any(not (e["here"] or e["can"] or e.get("missing") or e.get("clash")) for e in planned[name])]},
         status=400 if problems else 200)

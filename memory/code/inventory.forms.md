@@ -9,7 +9,7 @@ tags: [code/module]
 
 No description in the file. 30 functions and classes.
 
-File: `src/inventory/forms.py`, 726 lines.
+File: `src/inventory/forms.py`, 730 lines.
 
 ## What is in it
 
@@ -42,8 +42,8 @@ File: `src/inventory/forms.py`, 726 lines.
 | `details_formset(data=None, category=None)` |  | [inventory.views](inventory.views.md) | 581 |
 | `class TakeForm(forms.Form)` | Who gets it and what for. One tap each in the usual case, because typed answers become “asdf”. | [inventory.scan](inventory.scan.md), [inventory.views](inventory.views.md) | 594 |
 | `class ReturnForm(forms.Form)` | Putting something back in another place, or only a part of it. | [inventory.views](inventory.views.md) | 642 |
-| `class ImportForm(forms.Form)` |  | [inventory.views](inventory.views.md) | 675 |
-| `class VersionForm(forms.Form)` | One kind of an item, called a version in the code: what makes it different, and its own alert. | [inventory.views](inventory.views.md) | 687 |
+| `class ImportForm(forms.Form)` |  | [inventory.views](inventory.views.md) | 678 |
+| `class VersionForm(forms.Form)` | One kind of an item, called a version in the code: what makes it different, and its own alert. | [inventory.views](inventory.views.md) | 691 |
 
 Only used inside: `_numeric`.
 

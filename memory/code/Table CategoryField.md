@@ -9,7 +9,7 @@ tags: [code/table]
 
 An extra detail of every piece in one category, such as “MAC address” or “Warranty until”.
 
-Defined in [inventory.models](inventory.models.md), line 190.
+Defined in [inventory.models](inventory.models.md), line 192.
 
 ## Fields
 

@@ -45,10 +45,6 @@ You chose a file under **Restore from a file**, and selected **Check the file**.
 | Only an administrator can restore a configuration. Or: … a full backup. | It contains all accounts | Ask an administrator |
 | This backup has no active administrator, so restoring it would lock everyone out. | | Use another file |
 
-### “Something went wrong” while you check a file
-
-If the inside of a `.zip` file is damaged, the application shows the general message “Something went wrong” instead of a helpful one. This is a [known mistake](surprises.md#a-damaged-inventory-backup-gives-a-general-error). Nothing has changed. Download the file again from its original place, or use an older backup.
-
 ## The restore fails
 
 | Message | Cause | What to do |

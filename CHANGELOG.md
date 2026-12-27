@@ -19,6 +19,13 @@
 - **Fixed:** a 12m cable added with the same name as a 2m one was counted with the 2m ones, and the 12m was lost. Now each has its own count.
 - **Fixed:** a forgotten quantity or place left the page without adding anything. Now it says what is missing, and keeps what you typed.
 - **The audit log has sections:** items and stock, taken and returned, places and lists, people and sign-in, system and reports, each with its number of entries. Entries stand under their day, and you can choose one person.
+- **Fixed:** a room, a detail or a manufacturer with the name “items” broke the catalogue or the page Packs.
+- **Fixed:** a backup or a pack that is damaged on the inside only said “Something went wrong”. Now it says what is wrong with the file.
+- **Fixed:** the names of places broke in the middle of words, on the page of an item that is counted and in the catalogue on a small screen. A place that doesn't fit on one line now has a line for each part. The names under “Your devices” stay whole on a phone too.
+- **Texts that are too long are no longer cut off.** Near a limit the page says how many characters are left. Too much is refused, with the length and the limit, and what you typed stays. This is the same for typing, importing and scanning, and a line break counts as one character everywhere.
+- **Files that are too large are refused before they are sent.**
+- **Fixed:** a very long word made some pages wider than the screen.
+- **Fixed:** combining “Gripper finger, small” and “Gripper finger, large” suggested the name “Gripper finger,” with the comma.
 - **Fixed:** after a group was deleted, the audit log only said “Something went wrong”.
 - **Fixed:** “Remove” takes a location or a detail off the form at once. It was a tick box that left the row standing there. If something was saved in that row, a line with “Undo” stays until you save.
 - **Fixed:** printing labels for ticked places could show the labels of last time when nothing was ticked. Now it says that you should tick the places first.

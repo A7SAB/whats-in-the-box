@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 
 from accounts.models import User
 
@@ -45,7 +46,8 @@ class PassphraseForm(forms.Form):
 
 class RestoreForm(forms.Form):
     file = forms.FileField(label="Backup file",
-                           widget=forms.FileInput(attrs={"accept": ".tar,.zip,.config"}))
+                           widget=forms.FileInput(attrs={"accept": ".tar,.zip,.config",
+                                                       "data-max-mb": settings.MAX_RESTORE_MB}))
     passphrase = forms.CharField(label="Passphrase", max_length=200, strip=False, required=False, help_text=(
         "Only for a configuration backup."), widget=forms.PasswordInput(attrs={"autocomplete": "off"}))
 

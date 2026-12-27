@@ -10,6 +10,10 @@ Changes and solved issues, newest first. What is still open is in [Known issues]
 
 | Date | What | Kind | Version | In short |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | [Names broke in the middle of words](2026-12-28%20Names%20broke%20in%20the%20middle%20of%20words.md) | Solved | next | Names of places and devices break between words again, and combining leaves out a comma at the end. |
+| 2026-12-28 | [Long texts were cut off](2026-12-28%20Long%20texts%20were%20cut%20off.md) | Solved | next | One way to count characters everywhere, and a text that is too long is refused instead of cut off. |
+| 2026-12-28 | [A room called items broke the catalogue](2026-12-28%20A%20room%20called%20items%20broke%20the%20catalogue.md) | Solved | next | The catalogue and the page Packs open, whatever a room, a detail or a manufacturer is called. |
+| 2026-12-28 | [A damaged zip gave a general error](2026-12-28%20A%20damaged%20zip%20gave%20a%20general%20error.md) | Solved | next | A backup or pack that is damaged inside its compressed data gets the message about a damaged file. |
 | 2026-12-26 | [The checks on GitHub pass](2026-12-26%20The%20checks%20on%20GitHub%20pass.md) | Solved | next | The security check passes, because the database and web server images are built here without the old parts, and the update check no longer trips over a taken port. |
 | 2026-12-26 | [Each item has its own choices](2026-12-26%20Each%20item%20has%20its%20own%20choices.md) | Solved | next | A detail such as “Type” offers only what was chosen or typed for the same item, and no longer the types of every other item. |
 | 2026-12-25 | [The wiki became the manual](2026-12-25%20The%20wiki%20became%20the%20manual.md) | Changed | next | The wiki was written again as the primary documentation, with tutorials, concepts, diagrams, error messages and a complete reference. |

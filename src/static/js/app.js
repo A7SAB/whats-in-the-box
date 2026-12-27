@@ -578,3 +578,55 @@ prepareWhere(document);
     }
   });
 })();
+
+// How much room is left in a text. `maxlength` drops the end of what is pasted without a word, so with this script
+// the whole text stays, and the page says what is too much. The server counts in the same way: core/limits.py.
+(() => {
+  const counted = new WeakMap();
+  const isText = (el) => el instanceof HTMLTextAreaElement
+    || (el instanceof HTMLInputElement && ["text", "email", "url"].includes(el.type) && el.inputMode !== "numeric");
+
+  function watch(el) {
+    if (counted.has(el)) return counted.get(el);
+    if (!isText(el) || el.maxLength < 1 || el.readOnly) return null;
+    const note = document.createElement("p");
+    note.className = "room-left";
+    note.setAttribute("role", "status");
+    counted.set(el, { most: el.maxLength, note });
+    el.removeAttribute("maxlength");
+    return counted.get(el);
+  }
+  function count(el) {
+    const { most, note } = watch(el) || {};
+    if (!most) return;
+    const length = [...el.value.trim()].length; // an emoji is one, as on the server
+    const left = most - length;
+    const text = left < 0 ? `Use up to ${most} characters. This is ${length}.` : `${left} character${left === 1 ? "" : "s"} left`;
+    el.setCustomValidity(left < 0 ? text : "");
+    note.classList.toggle("is-over", left < 0);
+    if (left > Math.max(10, most / 10)) note.remove();
+    else if (note.textContent !== text || !note.isConnected) {
+      note.textContent = text;
+      if (!note.isConnected) el.after(note);
+    }
+  }
+  document.addEventListener("focusin", (event) => count(event.target));
+  document.addEventListener("input", (event) => count(event.target));
+  if (document.activeElement) count(document.activeElement);
+})();
+
+// A file that is too large is refused before it is sent, which can take minutes on a phone. The server checks it too.
+document.addEventListener("change", ({ target: input }) => {
+  if (input.type !== "file") return;
+  const most = Number(input.dataset.maxMb || (input.accept.includes("image/") && document.body.dataset.uploadMb));
+  const next = input.nextElementSibling;
+  if (next && next.classList.contains("file-problem")) next.remove();
+  const large = most && [...input.files].find((file) => file.size > most * 1024 * 1024);
+  if (!large) return;
+  const note = document.createElement("p");
+  note.className = "field-error file-problem";
+  note.setAttribute("role", "alert");
+  note.textContent = `“${large.name}” is ${Math.ceil(large.size / 1024 / 102.4) / 10} MB. The limit is ${most} MB.`;
+  input.value = "";
+  input.after(note);
+});

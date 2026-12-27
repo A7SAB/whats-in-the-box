@@ -9,7 +9,7 @@ tags: [code/table]
 
 The top level. It says what people are asked for, and whether things are followed piece by piece.
 
-Defined in [inventory.models](inventory.models.md), line 74.
+Defined in [inventory.models](inventory.models.md), line 76.
 
 ## Fields
 

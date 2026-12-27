@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
 from audit.log import diff, record
+from core import limits
 
 from . import services
 from .models import Item, Loan, Location, Stock
@@ -49,8 +50,23 @@ def _changed_places(before):
     return [[pk, was, now[pk]] for pk, was in before.items() if was != now[pk]]
 
 
+def _fits(name):
+    """Said here, because the name of a place is the field “room” for one and “spot” for another."""
+    return limits.check(name.strip(), limits.of(Location, "spot"))
+
+
+def _name(text):
+    try:
+        return _fits(text)
+    except ValidationError as exc:
+        raise ValidationError({"name": exc.messages}) from exc
+
+
 def _new_room(actor, name):
-    name = name.strip()
+    try:
+        name = _fits(name)
+    except ValidationError as exc:
+        raise ValidationError(f"The name of the new room is too long. {exc.messages[0]}") from exc
     if not name:
         raise ValidationError("Give the new room a name.")
     if Location.objects.filter(room__iexact=name).exists():
@@ -98,7 +114,7 @@ def _shelf(actor, to, new_room, without):
 @transaction.atomic
 def add_places(actor, kind, *, name="", count=1, to="", new_room=""):
     actor.require("locations.manage")
-    name = name.strip()
+    name = _name(name)
     if kind == Location.Kind.PLACE:
         if not name:
             raise ValidationError({"name": "Give the room a name."})
@@ -122,7 +138,7 @@ def add_places(actor, kind, *, name="", count=1, to="", new_room=""):
 def change_place(actor, place, *, name, kind=None):
     """Its name and what it is. Where it is, is for `move_places`."""
     actor.require("locations.manage")
-    place, name = _locked([place])[0], name.strip()
+    place, name = _locked([place])[0], _name(name)
     before = _where(_with_inside([place]))
     if not place.spot:
         if not name:

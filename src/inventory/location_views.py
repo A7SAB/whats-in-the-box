@@ -83,9 +83,9 @@ def location_new(request):
     kind = given.get("kind", "")
     if kind not in ICONS:
         kind = "place" if not nodes else "box" if from_key(to)[1] else "shelf"
-    typed = {"kind": kind, "name": given.get("name", "")[:80], "count": given.get("count", "1")[:4],
+    typed = {"kind": kind, "name": given.get("name", ""), "count": given.get("count", "1")[:4],
              "to_new": to == "new", "to": to or (nodes[0].key if len(nodes) == 1 else ""),
-             "new_room": given.get("new_room", "")[:80]}
+             "new_room": given.get("new_room", "")}
     errors = {}
     if request.method == "POST":
         try:
@@ -106,7 +106,7 @@ def location_edit(request, pk):
     place = get_object_or_404(Location, pk=pk)
     typed, errors = {"name": place.short_name, "kind": place.kind}, {}
     if request.method == "POST":
-        typed = {"name": request.POST.get("name", "")[:80], "kind": request.POST.get("kind", place.kind)}
+        typed = {"name": request.POST.get("name", ""), "kind": request.POST.get("kind", place.kind)}
         try:
             if typed["kind"] not in ICONS:
                 raise ValidationError("Choose what it is.")
@@ -140,7 +140,7 @@ def together(request):
         request.session["label_targets"] = {"places": [p.pk for p in places]}
         return redirect("labels")
     problem = ""
-    to, new_room = request.POST.get("to", ""), request.POST.get("new_room", "")[:80]
+    to, new_room = request.POST.get("to", ""), request.POST.get("new_room", "")
     if "sure" in request.POST:
         change = {"move": arranging.move_places, "archive": arranging.archive_places, "delete": arranging.delete_places}[act]
         try:
@@ -235,7 +235,7 @@ def _move_items(request, place, stock):
     if not ticked:
         messages.error(request, "Tick the items first.")
         return redirect("location_items", place.pk)
-    problem, to, new_room = "", request.POST.get("to", ""), request.POST.get("new_room", "")[:80]
+    problem, to, new_room = "", request.POST.get("to", ""), request.POST.get("new_room", "")
     for row in ticked:
         row.typed = request.POST.get(f"amount_{row.item_id}", str(row.quantity)) if row.is_counted else str(row.quantity)
     if "sure" in request.POST:

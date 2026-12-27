@@ -145,6 +145,17 @@ class InventoryArchive(AppTestCase):
                 archives.restore_inventory(CLI, self.path)
         self.assertEqual(everything(), self.before)
 
+    def test_damage_inside_the_compressed_data(self):
+        with zipfile.ZipFile(self.path) as archive:
+            info = archive.getinfo("data.json")
+        content = bytearray(self.path.read_bytes())
+        start = info.header_offset + 30 + len(info.filename)
+        content[start:start + 20] = b"\xff" * 20
+        self.path.write_bytes(content)
+        with self.assertRaisesMessage(ValidationError, "This is not an inventory backup, or it is damaged."):
+            archives.restore_inventory(CLI, self.path)
+        self.assertEqual(everything(), self.before)
+
     def test_only_inventory_tables_can_be_written(self):
         import hashlib
 

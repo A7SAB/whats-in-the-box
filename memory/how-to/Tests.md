@@ -5,7 +5,7 @@ tags: [how-to]
 
 # Tests
 
-328 tests, on a real PostgreSQL. They need no internet.
+576 tests, on a real PostgreSQL. They need no internet.
 
 | File | About |
 | --- | --- |
@@ -19,6 +19,7 @@ tags: [how-to]
 | [tests.test_packs](../code/tests.test_packs.md) | Packs, and whether the guide and the skill match the code |
 | [tests.test_documents](../code/tests.test_documents.md) | Paper sizes, codes read back, email |
 | [tests.test_archives](../code/tests.test_archives.md) | Partial backups |
+| [tests.test_limits](../code/tests.test_limits.md) | How long texts may be, on every way in |
 | [tests.test_system](../code/tests.test_system.md) | Themes, headers, command line, complete backups |
 | [tests.test_auth](../code/tests.test_auth.md) | Passwords, two-step, remembered phones |
 | [tests.test_admin_pages](../code/tests.test_admin_pages.md) | Administration from start to finish |

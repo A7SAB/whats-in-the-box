@@ -9,7 +9,7 @@ tags: [code/test]
 
 Adding, seeing and using things that have versions, condition labels, batches, or only a label.
 
-File: `src/tests/test_adding_and_using.py`, 481 lines.
+File: `src/tests/test_adding_and_using.py`, 488 lines.
 
 ## ModularPages
 
@@ -60,6 +60,7 @@ File: `src/tests/test_adding_and_using.py`, 481 lines.
 
 
 - similar ones are suggested
+- a comma in the names is left out
 - combining
 - what can go wrong changes nothing
 - both permissions are needed

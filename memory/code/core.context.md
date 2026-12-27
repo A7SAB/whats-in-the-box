@@ -9,13 +9,13 @@ tags: [code/module]
 
 No description in the file. 1 functions and classes.
 
-File: `src/core/context.py`, 12 lines.
+File: `src/core/context.py`, 15 lines.
 
 ## What is in it
 
 | Name | What it does | Used by | Line |
 | --- | --- | --- | --- |
-| `site(request)` |  |  | 5 |
+| `site(request)` |  |  | 7 |
 
 
 ## Connections

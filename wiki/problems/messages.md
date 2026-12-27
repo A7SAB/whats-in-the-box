@@ -32,7 +32,7 @@ This page lists the messages of the application, in the words that you see on th
 
 **What to do:** try once more. If it happens again, tell an administrator **what you did and at what time**.
 
-**For administrators:** the details are in `docker compose logs web --since 1h`. One known cause is a damaged [inventory backup](backup-fails.md#something-went-wrong-while-you-check-a-file). For anything else, please [report it](https://github.com/A7SAB/whats-in-the-box/issues), without names or serial numbers.
+**For administrators:** the details are in `docker compose logs web --since 1h`. Please [report it](https://github.com/A7SAB/whats-in-the-box/issues), without names or serial numbers.
 
 ### “Confirm it's you”
 

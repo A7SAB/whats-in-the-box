@@ -291,6 +291,11 @@ class ByManufacturer(AppTestCase):
         found = self.client.get("/items/new/", {"category": Category.objects.get(name="Glassware").pk})
         self.assertContains(found, 'data-name="Burner acme"')
 
+    def test_a_manufacturer_called_items(self):
+        page = self.type_list("Label printer", brand="items")
+        self.assertContains(page, "?brand=items")
+        self.assertContains(self.client.get("/manage/packs/"), "?brand=items")
+
     def test_typing_a_list(self):
         page = self.type_list("Label printer, LP-200\n\n  Label  tape\tLT-12\nLabel tape, lt-12\nInk")
         self.assertEqual(page.redirect_chain[-1][0], "/manage/pack/acme/")

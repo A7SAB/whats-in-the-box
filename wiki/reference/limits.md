@@ -4,6 +4,8 @@
 
 All sizes, numbers and times in one place. “Settings” means that an administrator can change it in the browser, and “`.env`” that it is in the [configuration file](configuration.md). The others are fixed.
 
+**How characters are counted:** a letter, a space, a line break and most emoji each count as one. Spaces at the start and the end don't count. Near a limit the page says how many are left. A text that is too long is refused, with its length and the limit. It is never cut off.
+
 ## Items and stock
 
 | What | Limit |
@@ -50,6 +52,8 @@ All sizes, numbers and times in one place. “Settings” means that an administ
 | Files for each item | 12 | |
 | Size of an image | 40 million pixels. It is stored with at most 2,000 pixels on its longest side | |
 | Kinds of files | JPEG, PNG, WebP, PDF | |
+
+A file that is too large is refused before it is sent.
 
 ## Import, reports, labels and email
 
@@ -98,7 +102,7 @@ All sizes, numbers and times in one place. “Settings” means that an administ
 | Categories, groups | 300 each |
 | Locations | 1,000 |
 | Models | 2,000 |
-| Logos | 300, each up to 5 MB |
+| Logos | 300, each up to 5 MB, and up to 25 MB in one go |
 | Size of a pack | 2 MB for the list, 20 MB with logos |
 
 ## Server

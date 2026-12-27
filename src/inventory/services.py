@@ -11,6 +11,7 @@ from django.db.models import ProtectedError, Sum
 from django.utils import timezone
 
 from audit.log import diff, record, snapshot
+from core import limits
 from core.models import SiteSettings
 
 from .models import Attachment, Category, CategoryField, Group, Item, Loan, Location, Need, Product, SavedFilter, Stock
@@ -1546,6 +1547,8 @@ def save_filter(user, name, query):
     saved = SavedFilter.objects.filter(user=user, name__iexact=name.strip()).first() or SavedFilter(user=user)
     if saved.pk is None and user.saved_filters.count() >= 30:
         raise ValidationError("You can save up to 30 filters. Remove one first.")
+    if len(query) > limits.of(SavedFilter, "query"):
+        raise ValidationError("These filters are too long to save. Search for fewer words.")
     saved.name, saved.query = name.strip(), query
     saved.full_clean()
     saved.save()

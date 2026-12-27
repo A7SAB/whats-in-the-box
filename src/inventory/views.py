@@ -113,7 +113,8 @@ def _room(value):
 
 def _choices(filters):
     """What the filter lists offer. Brands and models follow the category and the brand."""
-    rooms = by_room(Location.objects.active())
+    # As lists, because a template takes “rooms.items” for the room with that name.
+    rooms = list(by_room(Location.objects.active()).items())
     # What was never added is only in the lists when somebody asks for it.
     everything = filters["archived"] or filters["stock"] == "never"
     models = Product.objects.all() if everything else Product.objects.listed()
@@ -129,7 +130,7 @@ def _choices(filters):
     return {"rooms": rooms, "brands": [brands[key] for key in sorted(brands)], "models": models[:500],
             "categories": categories, "groups": Group.objects.active(),
             "conditions": condition_choices(filters["category"]),
-            "attributes": attribute_choices(filters["category"], filters["attribute"])}
+            "attributes": list(attribute_choices(filters["category"], filters["attribute"]).items())}
 
 
 @require_safe
@@ -171,7 +172,7 @@ def _tidy_query(given):
 @require_POST
 def filter_save(request):
     """Saved filters are personal, so everyone may keep some."""
-    form, query = SaveFilterForm(request.POST), _tidy_query(QueryDict(request.POST.get("query", "")[:2000]))
+    form, query = SaveFilterForm(request.POST), _tidy_query(QueryDict(request.POST.get("query", "")))
     if form.is_valid():
         attempt(request, services.save_filter, request.user, form.cleaned_data["name"], query,
                 success=f"Saved the filter “{form.cleaned_data['name']}”.")
@@ -290,7 +291,7 @@ def model_serials(request, pk):
     pieces = list(product.items.active().pieces().prefetch_related("stock__location"))
     problem = ""
     if request.method == "POST":
-        typed = {i.pk: request.POST.get(f"serial_{i.pk}", "").replace("\0", "")[:200] for i in pieces}
+        typed = {i.pk: request.POST.get(f"serial_{i.pk}", "").replace("\0", "") for i in pieces}
         try:
             changed = services.set_serial_numbers(request.actor, product, typed)
         except ValidationError as exc:
@@ -355,24 +356,24 @@ def model_combine(request, pk):
     found = Product.objects.filter(category=product.category, unit=product.unit, variants=None).exclude(pk=pk) \
         .select_related("category").with_totals()
     others = [other for other in found if other.follow == product.follow]
-    near = [other for other in others if _words(other)[0].lower() == _words(product)[0].lower()]
+    near = [other for other in others if _bare(_words(other)[0]) == _bare(_words(product)[0])]
     if near and "all" not in request.GET:
         others, more = near, len(others) - len(near)
     else:
         more = 0
     others = others[:MAX_COMBINED]
     # What all of them have in the name is the model. The rest is what makes each different.
-    same = set.intersection(*({w.lower() for w in _words(one)} for one in [product, *(near or others)]))
-    rows = [{"product": one, "ticked": False, "value": " ".join(w for w in _words(one) if w.lower() not in same)}
+    same = set.intersection(*({_bare(w) for w in _words(one)} for one in [product, *(near or others)]))
+    rows = [{"product": one, "ticked": False, "value": _tidy(w for w in _words(one) if _bare(w) not in same)}
             for one in [product, *others]]
-    typed = {"name": " ".join(w for w in _words(product) if w.lower() in same) or product.name, "label": ""}
+    typed = {"name": _tidy(w for w in _words(product) if _bare(w) in same) or product.name, "label": ""}
     problem = "This is counted by details already, such as a color." if product.variants.exists() else ""
     if request.method == "POST":
-        typed = {name: request.POST.get(name, "").replace("\0", "").strip()[:160] for name in typed}
+        typed = {name: request.POST.get(name, "").replace("\0", "").strip() for name in typed}
         for row in rows:
             key = str(row["product"].pk)
             row["ticked"] = key in request.POST.getlist("with")
-            row["value"] = request.POST.get(f"value_{key}", "").replace("\0", "").strip()[:200]
+            row["value"] = request.POST.get(f"value_{key}", "").replace("\0", "").strip()
         try:
             _combine(request.actor, product, [row for row in rows[1:] if row["ticked"]], rows[0], typed)
         except ValidationError as exc:
@@ -387,6 +388,16 @@ def model_combine(request, pk):
 
 def _words(product):
     return product.name.split()
+
+
+def _bare(word):
+    """“Finger,” and “finger” are the same word."""
+    return word.lower().strip(",;:")
+
+
+def _tidy(words):
+    """“Gripper finger, small” leaves “Gripper finger”, without the comma."""
+    return " ".join(words).strip(" ,;:")
 
 
 @transaction.atomic

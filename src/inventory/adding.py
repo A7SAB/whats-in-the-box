@@ -14,6 +14,7 @@ from django.forms.utils import ErrorDict
 from django.shortcuts import redirect, render
 from django.utils.http import urlencode
 
+from core import limits
 from core.models import SiteSettings
 from core.web import apply_errors, needs
 
@@ -53,12 +54,17 @@ def _has_identity(category):
 
 def what_is_it(request):
     given = request.GET if request.method == "GET" else request.POST
-    name = " ".join(given.get("name", "").replace("\0", "").split())[:160]
+    name = " ".join(given.get("name", "").replace("\0", "").split())
     product = Product.objects.filter(pk=_number(given.get("model")), category__is_archived=False) \
         .select_related("category", "usual_location").prefetch_related("attributes__attribute").first()
     if product:
         return What(product.category, product, name=product.name, is_ready=True)
-    if given.get("category") == NEW and request.actor.can("catalogue.manage"):
+    try:
+        limits.check(name, limits.of(Product, "name"))
+        too_long = ""
+    except ValidationError as exc:
+        too_long = exc.messages[0]
+    if given.get("category") == NEW and not too_long and request.actor.can("catalogue.manage"):
         return What(name=name, new_category=True, is_ready=True)
     template = Template.objects.active().filter(pk=_number(given.get("template"))).select_related("category").first()
     category = Category.objects.active().filter(pk=_number(given.get("category"))).first()
@@ -69,6 +75,9 @@ def what_is_it(request):
     what = What(category, template=template, name=name)
     if category is None and request.method == "POST":
         what.problem = "Choose a category."
+    if too_long:
+        what.problem = too_long
+        return what
     if category is None or not (template or "start" in given or request.method == "POST"):
         return what
     # What somebody typed to find a template isn't the name of the new thing.

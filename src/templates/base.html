@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="{% static 'css/phone.css' %}" media="(max-width: {{ look.phone_below }}px)">
 <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-upload-mb="{{ upload_mb }}">
 {% block page %}
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="topbar">
